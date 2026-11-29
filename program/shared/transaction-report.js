@@ -13,7 +13,7 @@ export function createReportPage({ path, type, title, emoji, tone, addHref }) {
     title,
     render(el) {
       el.innerHTML = `
-        ${pageHeader({ title, subtitle: 'Pilih periode untuk melihat data', emoji, tone, back: '#/finance' })}
+        ${pageHeader({ eye: true, title, subtitle: 'Pilih periode untuk melihat data', emoji, tone, back: '#/finance' })}
         <div data-period></div>
         <div data-content></div>`;
 

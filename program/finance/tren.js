@@ -30,7 +30,7 @@ export default {
     const keep = () => sessionStorage.setItem(STATE, JSON.stringify(st));
 
     el.innerHTML = `
-      ${pageHeader({ title: 'Trends', subtitle: 'Pengeluaran & harga dari bulan ke bulan', emoji: '📊', tone: 'sky', back: '#/finance' })}
+      ${pageHeader({ title: 'Trends', subtitle: 'Pengeluaran & harga dari bulan ke bulan', emoji: '📊', tone: 'sky', back: '#/finance', eye: true })}
       ${prices ? `<div class="segmented" role="tablist">
         <button data-tab="spend">📉 Spending</button>
         <button data-tab="price">🏷️ Prices</button>

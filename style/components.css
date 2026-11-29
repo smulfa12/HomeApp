@@ -565,3 +565,9 @@ select.input {
 .toggle input:checked + span::after { transform: translateX(20px); }
 .toggle input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .notif-types { display: flex; flex-direction: column; gap: 4px; }
+
+/* ---------- Tombol mata (sembunyikan nominal) ---------- */
+.eye-btn { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; color: var(--t-ink, var(--accent-ink)); background: var(--glass-strong); flex: none; margin-left: auto; position: relative; z-index: 1; }
+.eye-btn:active { transform: scale(0.94); }
+.eye-btn--light { color: #fff; background: rgba(255, 255, 255, 0.18); margin-left: 0; }
+.page-head { align-items: center; }

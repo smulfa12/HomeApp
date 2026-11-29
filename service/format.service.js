@@ -5,11 +5,33 @@
 const rupiahFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
 const numFmt = new Intl.NumberFormat('id-ID');
 
-export const rupiah = (n) => rupiahFmt.format(Math.round(Number(n) || 0));
+/* ---------- Sembunyikan nominal (ikon 👁) ---------- */
+// Disimpan per HP. Saat aktif, semua nominal uang tampil "Rp •••••".
+const HIDE_KEY = 'rumahku-hide-amounts';
+export const MASK = 'Rp •••••';
+let hidden = (() => {
+  try {
+    return localStorage.getItem(HIDE_KEY) === '1';
+  } catch {
+    return false;
+  }
+})();
+export const amountsHidden = () => hidden;
+export function setAmountsHidden(v) {
+  hidden = Boolean(v);
+  try {
+    localStorage.setItem(HIDE_KEY, hidden ? '1' : '0');
+  } catch { /* mode privat */ }
+  document.documentElement.classList.toggle('amounts-hidden', hidden);
+}
+if (typeof document !== 'undefined') document.documentElement.classList.toggle('amounts-hidden', hidden);
+
+export const rupiah = (n) => (hidden ? MASK : rupiahFmt.format(Math.round(Number(n) || 0)));
 export const number = (n) => numFmt.format(Number(n) || 0);
 
 /** "Rp 1,2 jt" — ringkas untuk kartu statistik. */
 export function rupiahShort(n) {
+  if (hidden) return MASK;
   const v = Number(n) || 0;
   const abs = Math.abs(v);
   const sign = v < 0 ? '-' : '';

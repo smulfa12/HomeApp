@@ -1,7 +1,7 @@
 /**
  * Menu Utama Financial Rumah
  */
-import { pageHeader } from '../../service/ui.service.js';
+import { pageHeader, eyeButton } from '../../service/ui.service.js';
 import { rupiah, rupiahShort, thisMonth, monthLabel } from '../../service/format.service.js';
 import * as fin from '../../service/finance.service.js';
 
@@ -34,7 +34,7 @@ export default {
       ${pageHeader({ title: 'Home Finance', subtitle: monthLabel(month), emoji: '💰', tone: 'lavender' })}
 
       <section class="balance-card">
-        <span>Saldo kas, bank & e-wallet</span>
+        <div class="balance-card__label"><span>Saldo kas, bank & e-wallet</span>${eyeButton({ light: true })}</div>
         <strong>${rupiah(s.cash)}</strong>
         <div class="balance-card__row">
           <div><small>⬆️ Pemasukan</small><b>${rupiahShort(s.income)}</b></div>
