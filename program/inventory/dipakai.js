@@ -21,6 +21,9 @@ export function openInUseForm({ row = null, prefill = {}, onSaved } = {}) {
     title: row ? `✏️ ${row.name}` : '🫙 Mulai Dipakai',
     body: `
       <form class="form" data-use autocomplete="off">
+        ${prefill.itemId && !row
+          ? `<p class="notice tone-mint small">${prefill.stockDeducted ? '✅ Stok sudah dikurangi saat dikeluarkan — tidak dikurangi lagi saat habis.' : '📦 Stok berkurang saat ditandai habis.'}</p>`
+          : ''}
         ${row || prefill.itemId
           ? `<label class="field"><span>Nama</span><input class="input" name="name" required maxlength="60" value="${esc(base.name || item?.name || '')}" /></label>`
           : `<label class="field"><span>Barang</span>
@@ -66,7 +69,7 @@ export function openInUseForm({ row = null, prefill = {}, onSaved } = {}) {
     }
     suggest.innerHTML = '';
     picked.classList.toggle('hidden', !it);
-    picked.innerHTML = it ? `📦 Dari stok: <b>${esc(it.name)}</b> · sisa ${number(it.qty)} ${esc(it.unit)}${it.expiry ? ` · kemasan exp ${dateLabel(it.expiry)}` : ''}` : '';
+    picked.innerHTML = it ? `📦 Dari stok: <b>${esc(it.name)}</b> · sisa ${number(it.qty)} ${esc(it.unit)}${it.expiry ? ` · kemasan exp ${dateLabel(it.expiry)}` : ''}<br>Stok berkurang saat ditandai habis.` : '';
     sheet.el.querySelector('[data-pack]').classList.toggle('hidden', !it?.expiry);
   };
   const search = () => {
@@ -115,7 +118,7 @@ export function openInUseForm({ row = null, prefill = {}, onSaved } = {}) {
     };
     try {
       if (row) use.updateInUse(row.id, data);
-      else use.startUsing({ ...data, itemId: f.itemId ? f.itemId.value : prefill.itemId || '' });
+      else use.startUsing({ ...data, itemId: f.itemId ? f.itemId.value : prefill.itemId || '', stockDeducted: Boolean(prefill.stockDeducted) });
       sheet.close();
       toast(row ? '💾 Perubahan disimpan' : `🫙 ${data.name} dicatat sedang dipakai`);
       onSaved?.();
@@ -161,7 +164,7 @@ export default {
                 <li class="use-row use-row--${s.level}">
                   <button class="use-row__main" data-edit="${r.id}">
                     <b>${esc(r.name)} <small class="muted">${number(r.qty)} ${esc(r.unit || '')}</small></b>
-                    <small>dibuka ${dateLabel(r.openedOn)}${r.location ? ` · 📍 ${esc(r.location)}` : ''}</small>
+                    <small>dibuka ${dateLabel(r.openedOn)}${r.location ? ` · 📍 ${esc(r.location)}` : ''}${r.itemId ? (r.stockMode ? ' · stok sudah dikurangi' : ` · 📦 stok −${number(r.qty)} saat habis`) : ''}</small>
                     <span class="badge badge--${TONE[s.level]}">${s.level === 'expired' ? '⚠️' : s.level === 'soon' ? '⏳' : r.expiry ? '🗓️' : '❔'} ${r.expiry ? `${dateLabel(r.expiry)} · ${s.label}` : 'kedaluwarsa belum diisi'}</span>
                   </button>
                   <button class="btn btn--soft btn--sm" data-finish="${r.id}">✅ Habis</button>
@@ -190,8 +193,8 @@ export default {
       el.querySelectorAll('[data-finish]').forEach((b) =>
         b.addEventListener('click', () => {
           const r = use.getInUse(b.dataset.finish);
-          use.finish(r.id);
-          toast(`✅ ${r.name} habis`);
+          const { stock } = use.finish(r.id);
+          toast(`✅ ${r.name} habis${stock ? ` · stok −${number(stock.qty)} (sisa ${number(stock.item.qty)} ${stock.item.unit})` : ''}`);
           draw();
         })
       );
@@ -201,8 +204,10 @@ export default {
       });
       el.querySelectorAll('[data-reopen]').forEach((b) =>
         b.addEventListener('click', () => {
+          const before = use.getInUse(b.dataset.reopen);
+          const gaveBack = before?.stockMode === 'finish' ? before.stockQty : 0;
           use.reopen(b.dataset.reopen);
-          toast('↩️ Kembali ke daftar sedang dipakai');
+          toast(`↩️ Kembali ke daftar sedang dipakai${gaveBack ? ` · stok +${number(gaveBack)} dikembalikan` : ''}`);
           draw();
         })
       );

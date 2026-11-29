@@ -53,7 +53,12 @@ export function status(row) {
 export const expiringSoon = (days = 2) => listActive().filter((r) => r.expiry && daysUntil(r.expiry) <= days);
 
 /** Mulai dipakai. `itemId` boleh kosong (barang yang tidak dicatat di stok). */
-export function startUsing({ itemId = '', name, qty = 1, unit = '', openedOn, expiry = '', location = '', note = '' }) {
+/**
+ * Mulai dipakai. `itemId` boleh kosong (barang yang tidak dicatat di stok).
+ * `stockDeducted`: stok SUDAH dikurangi saat mulai dipakai (dari Stock Out / Expiring Items).
+ * Bila belum, stok dikurangi nanti saat ditandai habis / dibuang.
+ */
+export function startUsing({ itemId = '', name, qty = 1, unit = '', openedOn, expiry = '', location = '', note = '', stockDeducted = false }) {
   const item = itemId ? inv.getItem(itemId) : null;
   const clean = {
     itemId: item ? item.id : '',
@@ -67,6 +72,10 @@ export function startUsing({ itemId = '', name, qty = 1, unit = '', openedOn, ex
     finishedOn: '',
   };
   validate(clean);
+  if (clean.itemId && stockDeducted) {
+    clean.stockMode = 'start';
+    clean.stockQty = clean.qty;
+  }
   return rows.add(clean);
 }
 
@@ -83,13 +92,42 @@ function validate(r) {
   if (r.expiry && r.expiry < r.openedOn) throw new Error('Kedaluwarsa tidak boleh sebelum tanggal dibuka');
 }
 
-/** Tandai selesai: reason 'used' (habis dipakai) atau 'wasted' (dibuang). */
-export const finish = (id, date = today(), reason = 'used') => {
+/**
+ * Tandai selesai: reason 'used' (habis dipakai) atau 'wasted' (dibuang).
+ * Barang dari stok yang stoknya belum dikurangi → stok berkurang sekarang
+ * (sebanyak jumlah yang dipakai, maksimal sisa stok).
+ * Mengembalikan { row, stock: { qty, item } | null }.
+ */
+export function finish(id, date = today(), reason = 'used') {
   const cur = rows.get(id);
-  return rows.update(id, { finishedOn: cur && date < cur.openedOn ? cur.openedOn : date, finishReason: reason === 'wasted' ? 'wasted' : 'used' });
-};
-/** Batal selesai (ternyata masih dipakai). */
-export const reopen = (id) => rows.update(id, { finishedOn: '', finishReason: '' });
+  if (!cur) return { row: null, stock: null };
+  const wasted = reason === 'wasted';
+  const patch = { finishedOn: date < cur.openedOn ? cur.openedOn : date, finishReason: wasted ? 'wasted' : 'used' };
+  let stock = null;
+  const item = cur.itemId && !cur.stockMode ? inv.getItem(cur.itemId) : null;
+  if (item && item.qty > 0) {
+    const qty = Math.min(Number(cur.qty) || 1, item.qty);
+    const note = `${wasted ? 'Dibuang' : 'Habis dipakai'} (In Use: ${cur.name})`;
+    const updated = wasted ? inv.wasteItem(item.id, qty, note) : inv.stockOut(item.id, qty, note);
+    patch.stockMode = 'finish';
+    patch.stockQty = qty;
+    stock = { qty, item: updated };
+  }
+  return { row: rows.update(id, patch), stock };
+}
+
+/** Batal selesai (ternyata masih dipakai). Stok yang dikurangi saat "habis" dikembalikan. */
+export function reopen(id) {
+  const cur = rows.get(id);
+  if (!cur) return null;
+  const patch = { finishedOn: '', finishReason: '' };
+  if (cur.stockMode === 'finish' && cur.itemId && inv.getItem(cur.itemId) && cur.stockQty > 0) {
+    inv.stockIn(cur.itemId, cur.stockQty, `Batal habis (In Use: ${cur.name})`);
+    patch.stockMode = '';
+    patch.stockQty = 0;
+  }
+  return rows.update(id, patch);
+}
 
 /** Yang dibuang pada bulan "YYYY-MM". */
 export const wastedIn = (month) => rows.filter((r) => r.finishReason === 'wasted' && (r.finishedOn || '').startsWith(month));

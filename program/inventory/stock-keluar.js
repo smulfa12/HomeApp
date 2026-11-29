@@ -91,7 +91,7 @@ export default {
           selectedBox.innerHTML = '';
           selected = null;
           renderHistory();
-          if (startUse) openInUseForm({ prefill: { itemId: updated.id, qty }, onSaved: renderHistory });
+          if (startUse) openInUseForm({ prefill: { itemId: updated.id, qty, stockDeducted: true }, onSaved: renderHistory });
         } catch (err) {
           toast(err.message, 'error');
         }
