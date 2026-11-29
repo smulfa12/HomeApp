@@ -87,8 +87,8 @@ export function bindTransactionForm(root, type, { onSaved, extra = () => ({}), e
 export function openTransactionEditor(txId, { onDone } = {}) {
   const tx = fin.getTransaction(txId);
   if (!tx) return toast('Transaksi tidak ditemukan', 'error');
-  if (tx.source === 'bunga' || tx.source === 'bunga-pajak') {
-    toast('Bunga & pajaknya diatur lewat menu Interest', 'warn');
+  if (fin.isBankPosting(tx)) {
+    toast('Bunga, pajak & biaya admin bank diatur lewat menu Interest & Admin', 'warn');
     location.hash = '#/finance/bunga';
     return;
   }
