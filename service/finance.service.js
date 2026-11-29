@@ -3,7 +3,7 @@
  * Logika keuangan keluarga: akun (aset & hutang), transaksi pemasukan /
  * pengeluaran, laporan per periode, neraca, laba-rugi, dan budget.
  */
-import { collection, load, migrateOnce } from './storage.service.js';
+import { collection, load, save, migrateOnce } from './storage.service.js';
 import { today, toISODate } from './format.service.js';
 
 const accounts = collection('fin.accounts');
@@ -334,6 +334,7 @@ export function updateTransaction(id, { amount, category, accountId, date, note 
   const tx = transactions.get(id);
   if (!tx) throw new Error('Transaksi tidak ditemukan');
   if (tx.type === 'transfer') throw new Error('Ubah transfer lewat menu Transfer');
+  if (tx.source === 'bunga' || tx.source === 'bunga-pajak') throw new Error('Bunga & pajaknya diubah lewat menu Interest');
   if (tx.refId) throw new Error('Ini biaya admin transfer — ubah lewat menu Transfer');
   const n = Number(amount);
   if (!n || n <= 0) throw new Error('Nominal harus lebih dari 0');
@@ -694,4 +695,83 @@ export function summary(month) {
   const bs = balanceSheet();
   const cash = bs.assets.filter((a) => LIQUID_GROUPS.includes(a.group)).reduce((s, a) => s + a.balance, 0);
   return { income: pl.totalIncome, expense: pl.totalExpense, net: pl.net, netWorth: bs.equity, cash };
+}
+
+/* ---------- Bunga tabungan / deposito + pajak ---------- */
+// Dicatat sebagai 2 transaksi: pemasukan bunga KOTOR (source 'bunga') dan
+// pengeluaran pajak (source 'bunga-pajak', refId → bunganya). Saldo rekening
+// bertambah sebesar bunga bersih; laporan tetap memisahkan bunga & pajak.
+
+export const INTEREST_KINDS = {
+  tabungan: { label: 'Bunga Tabungan', emoji: '🏦' },
+  deposito: { label: 'Bunga Deposito', emoji: '📜' },
+};
+export const INTEREST_TAX_CATEGORY = { name: 'Pajak Bunga', emoji: '🧾' };
+const TAX_KEY = 'fin.interestTax';
+
+/** Persentase pajak bunga bawaan (PPh final bunga di Indonesia: 20%). */
+export const getInterestTaxRate = () => {
+  const v = Number(load(TAX_KEY, 20));
+  return Number.isFinite(v) ? v : 20;
+};
+
+export function setInterestTaxRate(rate) {
+  const r = Number(String(rate).replace(',', '.'));
+  if (!(r >= 0 && r < 100)) throw new Error('Persentase pajak 0–99');
+  save(TAX_KEY, Math.round(r * 100) / 100);
+}
+
+/** Hitung bunga kotor, pajak, bersih. basis 'gross' = yang diisi bunga kotor; 'net' = bunga bersih (yang masuk rekening). */
+export function calcInterest(amount, rate, basis = 'gross') {
+  const n = Number(amount) || 0;
+  const r = Math.max(0, Number(rate) || 0);
+  if (basis === 'net') {
+    if (r >= 100) return { gross: 0, tax: 0, net: n };
+    const gross = Math.round(n / (1 - r / 100));
+    return { gross, tax: gross - n, net: n };
+  }
+  const tax = Math.round((n * r) / 100);
+  return { gross: n, tax, net: n - tax };
+}
+
+function ensureCategory(type, { name, emoji }) {
+  if (!findCat(getCategories(type, { includeHidden: true }), name)) addCategory(type, { name, emoji });
+}
+
+export function addInterest({ kind = 'tabungan', accountId, amount, basis = 'gross', rate = getInterestTaxRate(), date, note = '' }) {
+  const k = INTEREST_KINDS[kind] || INTEREST_KINDS.tabungan;
+  if (!accountId || !accounts.get(accountId)) throw new Error('Pilih rekening penerima bunga');
+  const r = Number(rate);
+  if (!(r >= 0 && r < 100)) throw new Error('Persentase pajak 0–99');
+  const c = calcInterest(amount, r, basis);
+  if (!(c.gross > 0)) throw new Error('Isi jumlah bunga');
+  ensureCategory('income', { name: k.label, emoji: k.emoji });
+  const extra = (note || '').trim();
+  const income = addTransaction({ type: 'income', amount: c.gross, category: k.label, accountId, date, note: extra || k.label, source: 'bunga' });
+  if (c.tax > 0) {
+    ensureCategory('expense', INTEREST_TAX_CATEGORY);
+    transactions.add({
+      type: 'expense', amount: c.tax, category: INTEREST_TAX_CATEGORY.name, accountId, toAccountId: '', date: income.date,
+      note: `Pajak ${r}% ${k.label}${extra ? ` · ${extra}` : ''}`, source: 'bunga-pajak', refId: income.id,
+    });
+  }
+  return { income, ...c };
+}
+
+/** Riwayat bunga (terbaru dulu): { tx, kind, gross, tax, net, rate } */
+export function listInterest({ from = '0000-01-01', to = '9999-12-31' } = {}) {
+  return transactions
+    .filter((t) => t.source === 'bunga' && t.date >= from && t.date <= to)
+    .map((t) => {
+      const tax = transactions.filter((x) => x.refId === t.id && x.source === 'bunga-pajak').reduce((s, x) => s + x.amount, 0);
+      const kind = Object.keys(INTEREST_KINDS).find((k) => INTEREST_KINDS[k].label === t.category) || 'tabungan';
+      return { tx: t, kind, gross: t.amount, tax, net: t.amount - tax, rate: t.amount ? Math.round((tax / t.amount) * 10000) / 100 : 0 };
+    })
+    .sort((a, b) => b.tx.date.localeCompare(a.tx.date) || String(b.tx.createdAt).localeCompare(String(a.tx.createdAt)));
+}
+
+/** Hapus bunga beserta pajaknya. */
+export function deleteInterest(id) {
+  transactions.filter((t) => t.refId === id && t.source === 'bunga-pajak').forEach((t) => transactions.remove(t.id));
+  transactions.remove(id);
 }
