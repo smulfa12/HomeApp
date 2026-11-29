@@ -49,7 +49,8 @@ export default {
       const expiredCount = collect('expired').length;
       const month = thisMonth();
       const wasteStock = inv.wastedIn(month);
-      const wasteUse = use.wastedIn(month);
+      // barang dibuka yang dibuang & stoknya dikurangi saat itu sudah tercatat di riwayat stok → jangan dihitung dua kali
+      const wasteUse = use.wastedIn(month).filter((r) => r.stockMode !== 'finish');
       const wasteValue = wasteStock.reduce((s, m) => s + m.value, 0);
 
       el.innerHTML = `
@@ -111,8 +112,8 @@ export default {
       const r = use.getInUse(id);
       if (!r) return;
       if (act === 'date') return dateSheet(r.name, r.expiry, r.openedOn, (d) => use.updateInUse(id, { expiry: d }));
-      use.finish(id, today(), act === 'waste' ? 'wasted' : 'used');
-      toast(act === 'waste' ? `🗑️ ${r.name} dibuang` : `✅ ${r.name} habis dipakai`);
+      const { stock } = use.finish(id, today(), act === 'waste' ? 'wasted' : 'used');
+      toast(`${act === 'waste' ? `🗑️ ${r.name} dibuang` : `✅ ${r.name} habis dipakai`}${stock ? ` · stok −${number(stock.qty)} (sisa ${number(stock.item.qty)})` : ''}`);
       draw();
     };
 
@@ -152,7 +153,7 @@ export default {
           sheet.close();
           toast(waste ? `🗑️ ${number(qty)} ${item.unit} ${item.name} dibuang` : `🍳 ${number(qty)} ${item.unit} ${item.name} dipakai`);
           draw();
-          if (toUse) openInUseForm({ prefill: { itemId: id, qty }, onSaved: draw });
+          if (toUse) openInUseForm({ prefill: { itemId: id, qty, stockDeducted: true }, onSaved: draw });
         } catch (err) {
           toast(err.message, 'error');
         }
