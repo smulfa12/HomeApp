@@ -4,7 +4,7 @@
  * Bisa dibuka dari menu Atur maupun dari Neraca.
  */
 import { pageHeader, esc, openSheet, bindMoneyInput, formData, toast, confirmDialog, emptyState } from '../../service/ui.service.js';
-import { rupiah, parseNumber } from '../../service/format.service.js';
+import { rupiah, parseNumber, dateLabel } from '../../service/format.service.js';
 import * as fin from '../../service/finance.service.js';
 
 const maskNumber = (n) => (n && n.length > 4 ? `•••• ${n.slice(-4)}` : n);
@@ -20,7 +20,7 @@ export default {
         <span class="acc-row__icon tone-${a.type === 'liability' ? 'rose' : 'lavender'}">${fin.accountIcon(a)}</span>
         <div class="grow">
           <strong>${esc(a.name)}</strong>
-          <div class="muted small">${esc(a.group)}${a.number ? ` · ${esc(maskNumber(a.number))}` : ''}</div>
+          <div class="muted small">${esc(a.group)}${a.number ? ` · ${esc(maskNumber(a.number))}` : ''}${a.maturityDate ? ` · 📜 jatuh tempo ${dateLabel(a.maturityDate)}` : ''}</div>
         </div>
         <strong class="acc-row__bal ${a.type === 'liability' ? 'text-rose' : ''}">${rupiah(fin.accountBalance(a))}</strong>
         <a class="icon-btn icon-btn--plain icon-btn--sm" href="#/finance/mutasi?id=${a.id}" data-mutasi aria-label="Mutasi ${esc(a.name)}" title="Mutasi">📜</a>
@@ -109,6 +109,16 @@ export default {
             </label>
             ${acc.id && !isLiab ? `<p class="muted small">Saldo sekarang <strong>${rupiah(fin.accountBalance(acc))}</strong> · ${txCount} transaksi</p>` : ''}
 
+            ${isLiab ? '' : `
+            <details class="field deposit-box" ${acc.maturityDate ? 'open' : ''}>
+              <summary>📜 Info deposito <small class="muted">(opsional — untuk pengingat input bunga)</small></summary>
+              <div class="grid-2">
+                <label class="field"><span>Jatuh tempo</span><input class="input" type="date" name="maturityDate" value="${esc(acc.maturityDate || '')}" /></label>
+                <label class="field"><span>Perpanjangan</span><select class="input" name="tenorMonths">${fin.TENORS.map(([k, l]) => `<option value="${k}" ${k === (acc.tenorMonths || 0) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+              </div>
+              <p class="muted small">Saat jatuh tempo muncul pengingat untuk input bunganya. ARO: setelah bunga diinput, tanggal jatuh tempo otomatis maju ke periode berikutnya.</p>
+            </details>`}
+
             <label class="field"><span>Catatan</span>
               <input class="input" name="note" maxlength="80" value="${esc(acc.note || '')}" placeholder="opsional, cth. untuk belanja bulanan" />
             </label>
@@ -155,6 +165,8 @@ export default {
             note: d.note,
             opening: parseNumber(d.opening),
             archived: acc.archived || false,
+            maturityDate: d.maturityDate || '',
+            tenorMonths: d.tenorMonths,
           });
           sheet.close();
           toast('✅ Tersimpan');

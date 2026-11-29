@@ -76,6 +76,16 @@ export default {
         </section>`
       : '';
 
+    // Deposito jatuh tempo → pengingat input bunga
+    const deposits = can('finance') ? fin.depositsDue() : [];
+    const depositHtml = deposits.length
+      ? `<section class="card">
+          <div class="card__head"><h2>📜 Deposits Due</h2><a class="link" href="#/finance/bunga">Interest ›</a></div>
+          <div class="due-banner">${deposits.map((x) => `<div class="due-row"><span><b>${esc(x.account.name)}</b><small class="text-${x.days < 0 ? 'danger' : 'warn'}">jatuh tempo ${x.days < 0 ? `lewat ${-x.days} hari` : x.days === 0 ? 'hari ini' : `${x.days} hari lagi`} · input bunganya</small></span>
+            <a class="btn btn--primary btn--sm" href="#/finance/bunga?id=${x.account.id}&kind=deposito&basis=balance">Input bunga</a></div>`).join('')}</div>
+        </section>`
+      : '';
+
     const quick = [
       ...(can('inventory') ? ['<a class="quick tone-mint" href="#/inventory/input"><span>📥</span>Stock In</a>', '<a class="quick tone-peach" href="#/inventory/keluar"><span>📤</span>Stock Out</a>'] : []),
       ...(can('finance') ? ['<a class="quick tone-sky" href="#/finance/expense"><span>🧾</span>Scan Receipt</a>', '<a class="quick tone-butter" href="#/finance/income"><span>💰</span>Income</a>'] : []),
@@ -100,6 +110,8 @@ export default {
       ${todoHtml}
 
       ${billsHtml}
+
+      ${depositHtml}
 
       ${can('inventory') ? `<a class="big-card tone-mint" href="#/inventory">
         <div class="big-card__top">
