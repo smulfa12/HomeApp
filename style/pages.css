@@ -670,3 +670,6 @@ a.setting-row { color: inherit; }
 .use-row__main > small { color: var(--muted); font-size: 12px; font-weight: 600; }
 .use-row__main .badge { white-space: normal; }
 .use-row--expired .use-row__main b { color: var(--danger); }
+.use-suggest { display: flex; flex-direction: column; gap: 6px; }
+.use-suggest:empty { display: none; }
+.use-suggest .pick-row small { font-weight: 600; font-size: 12px; text-align: right; }

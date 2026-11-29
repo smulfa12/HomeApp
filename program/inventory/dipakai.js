@@ -3,6 +3,7 @@
  * dengan tanggal dibuka & kedaluwarsa setelah dibuka.
  */
 import { pageHeader, esc, toast, openSheet, confirmDialog, emptyState, options } from '../../service/ui.service.js';
+import { scanBarcode } from '../../service/barcode.service.js';
 import { today, dateLabel, number } from '../../service/format.service.js';
 import * as inv from '../../service/inventory.service.js';
 import * as use from '../../service/inuse.service.js';
@@ -14,7 +15,6 @@ const TONE = { expired: 'danger', soon: 'warn', ok: 'ok', none: 'info' };
  * prefill: { itemId, qty } dari Stock Out · row: data yang diedit.
  */
 export function openInUseForm({ row = null, prefill = {}, onSaved } = {}) {
-  const items = inv.listItems();
   const base = row || { itemId: prefill.itemId || '', qty: prefill.qty || 1, openedOn: today(), expiry: '', note: '' };
   const item = base.itemId ? inv.getItem(base.itemId) : null;
   const sheet = openSheet({
@@ -24,8 +24,13 @@ export function openInUseForm({ row = null, prefill = {}, onSaved } = {}) {
         ${row || prefill.itemId
           ? `<label class="field"><span>Nama</span><input class="input" name="name" required maxlength="60" value="${esc(base.name || item?.name || '')}" /></label>`
           : `<label class="field"><span>Barang</span>
-              <select class="input" name="itemId"><option value="">— barang lain (tidak ada di stok) —</option>${options(items, '', { valueKey: 'id', labelKey: (i) => `${i.name} (stok ${number(i.qty)} ${i.unit})` })}</select></label>
-            <label class="field" data-free><span>Nama barang</span><input class="input" name="name" maxlength="60" placeholder="cth. Kecap manis botol" /></label>`}
+              <div class="row gap-sm">
+                <input class="input" name="name" maxlength="60" required placeholder="🔍 Ketik nama, mis. susu / kecap…" autocomplete="off" />
+                <button type="button" class="btn btn--soft btn--icon" data-scan aria-label="Scan barcode">📷</button>
+              </div></label>
+            <input type="hidden" name="itemId" value="" />
+            <div class="use-suggest" data-suggest></div>
+            <p class="muted small hidden" data-picked></p>`}
         <div class="grid-2">
           <label class="field"><span>Jumlah</span><input class="input" name="qty" type="number" inputmode="decimal" min="0" step="any" value="${base.qty || 1}" /></label>
           <label class="field"><span>Satuan</span><input class="input" name="unit" maxlength="20" value="${esc(base.unit || item?.unit || '')}" placeholder="botol, kotak…" /></label>
@@ -49,16 +54,43 @@ export function openInUseForm({ row = null, prefill = {}, onSaved } = {}) {
   const f = sheet.el.querySelector('[data-use]');
   const current = () => (f.itemId?.value ? inv.getItem(f.itemId.value) : item);
 
-  // pilih barang dari stok → isi satuan, lokasi, tombol "ikut kemasan"
-  f.itemId?.addEventListener('change', () => {
-    const it = current();
-    sheet.el.querySelector('[data-free]').classList.toggle('hidden', Boolean(it));
+  // cari barang di stok sambil mengetik → pilih → isi satuan, lokasi, tombol "ikut kemasan"
+  const suggest = sheet.el.querySelector('[data-suggest]');
+  const picked = sheet.el.querySelector('[data-picked]');
+  const pick = (it) => {
+    f.itemId.value = it ? it.id : '';
     if (it) {
+      f.name.value = it.name;
       f.unit.value = it.unit || '';
       f.location.value = it.location || '';
     }
+    suggest.innerHTML = '';
+    picked.classList.toggle('hidden', !it);
+    picked.innerHTML = it ? `📦 Dari stok: <b>${esc(it.name)}</b> · sisa ${number(it.qty)} ${esc(it.unit)}${it.expiry ? ` · kemasan exp ${dateLabel(it.expiry)}` : ''}` : '';
     sheet.el.querySelector('[data-pack]').classList.toggle('hidden', !it?.expiry);
-  });
+  };
+  const search = () => {
+    const q = f.name.value.trim().toLowerCase();
+    if (f.itemId.value && inv.getItem(f.itemId.value)?.name !== f.name.value) pick(null); // nama diubah → bukan barang stok lagi
+    if (!q || f.itemId.value) return (suggest.innerHTML = '');
+    const words = q.split(/\s+/);
+    const found = inv.listItems().filter((i) => words.every((w) => `${i.name} ${i.barcode || ''} ${i.location || ''}`.toLowerCase().includes(w))).slice(0, 6);
+    suggest.innerHTML = found.length
+      ? found.map((i) => `<button type="button" class="pick-row" data-pick="${i.id}"><span>${esc(i.name)}</span><small>${number(i.qty)} ${esc(i.unit)}${i.location ? ` · 📍${esc(i.location)}` : ''}</small></button>`).join('') +
+        `<small class="muted">Tidak ada di daftar? Biarkan namanya → dicatat sebagai barang di luar stok.</small>`
+      : '<small class="muted">Tidak ada di stok → dicatat sebagai barang di luar stok.</small>';
+    suggest.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => pick(inv.getItem(b.dataset.pick))));
+  };
+  if (f.itemId) {
+    f.name.addEventListener('input', search);
+    sheet.el.querySelector('[data-scan]').addEventListener('click', async () => {
+      const code = await scanBarcode({ title: 'Scan Barang Dipakai' });
+      if (!code) return;
+      const it = inv.findByBarcode(code);
+      it ? pick(it) : toast('Barcode belum terdaftar di stok', 'warn');
+    });
+    setTimeout(() => f.name.focus(), 150);
+  }
   f.querySelectorAll('[data-days]').forEach((b) =>
     b.addEventListener('click', () => {
       f.expiry.value = use.addDays(f.openedOn.value || today(), Number(b.dataset.days));
@@ -105,18 +137,22 @@ export default {
   title: 'In Use',
   render(el) {
     let showHistory = false;
+    let q = '';
     const draw = () => {
-      const active = use.listActive();
+      const all = use.listActive();
+      const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const active = all.filter((r) => words.every((w) => `${r.name} ${r.location || ''} ${r.note || ''}`.toLowerCase().includes(w)));
       const soon = use.expiringSoon(2).length;
       const done = use.listFinished(20);
       el.innerHTML = `
         ${pageHeader({ title: 'In Use', subtitle: 'Barang yang sedang dipakai / sudah dibuka', emoji: '🫙', tone: 'rose', back: '#/inventory' })}
         <button class="btn btn--primary btn--block" data-add>➕ Catat Barang Dipakai</button>
-        ${active.length ? `
+        ${all.length ? `
         <section class="stat-row">
-          <div class="stat tone-mint"><span>Sedang dipakai</span><strong>${active.length}</strong></div>
+          <div class="stat tone-mint"><span>Sedang dipakai</span><strong>${all.length}</strong></div>
           <div class="stat tone-rose"><span>Segera habiskan</span><strong>${soon}</strong></div>
         </section>` : ''}
+        ${all.length > 3 ? `<input class="input" data-q placeholder="🔍 Cari barang yang dipakai…" value="${esc(q)}" />` : ''}
         <section class="card">
           ${active.length
             ? `<ul class="use-list">${active.map((r) => {
@@ -131,7 +167,7 @@ export default {
                   <button class="btn btn--soft btn--sm" data-finish="${r.id}">✅ Habis</button>
                 </li>`;
               }).join('')}</ul>`
-            : emptyState('🫙', 'Belum ada yang dicatat', 'Catat barang yang baru dibuka (susu, kecap, selai, obat sirup…) supaya ingat kapan harus dihabiskan. Bisa juga langsung dari Stock Out.')}
+            : q ? `<p class="muted center">Tidak ada yang cocok dengan "${esc(q)}".</p>` : emptyState('🫙', 'Belum ada yang dicatat', 'Catat barang yang baru dibuka (susu, kecap, selai, obat sirup…) supaya ingat kapan harus dihabiskan. Bisa juga langsung dari Stock Out.')}
         </section>
         ${done.length ? `
         <section class="card">
@@ -141,6 +177,15 @@ export default {
         <p class="muted small center">Catatan ini terpisah dari stok: tidak menambah / mengurangi jumlah stok.</p>`;
 
       el.querySelector('[data-add]').addEventListener('click', () => openInUseForm({ onSaved: draw }));
+      const qInput = el.querySelector('[data-q]');
+      qInput?.addEventListener('input', () => {
+        q = qInput.value;
+        const pos = qInput.selectionStart;
+        draw();
+        const again = el.querySelector('[data-q]');
+        again.focus();
+        again.setSelectionRange(pos, pos); // tetap mengetik tanpa keyboard tertutup
+      });
       el.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => openInUseForm({ row: use.getInUse(b.dataset.edit), onSaved: draw })));
       el.querySelectorAll('[data-finish]').forEach((b) =>
         b.addEventListener('click', () => {
