@@ -3,7 +3,8 @@
  */
 import { pageHeader } from '../../service/ui.service.js';
 import { sessionCount } from '../../service/shopping.service.js';
-import { summary, expiringItems } from '../../service/inventory.service.js';
+import { summary, expiringItems, listItems } from '../../service/inventory.service.js';
+import { daysUntil } from '../../service/format.service.js';
 import { listActive, expiringSoon } from '../../service/inuse.service.js';
 import { itemCard } from '../shared/item-card.js';
 
@@ -11,6 +12,7 @@ const MENUS = [
   { href: '#/inventory/input', emoji: '📥', title: 'Stock In', desc: 'Scan barcode & tambah stok', tone: 'mint' },
   { href: '#/inventory/keluar', emoji: '📤', title: 'Stock Out', desc: 'Scan saat barang dipakai', tone: 'peach' },
   { href: '#/inventory/mode-belanja', emoji: '🛍️', title: 'Shopping Mode', desc: 'Scan saat di supermarket', tone: 'sky', badgeKey: 'cart' },
+  { href: '#/inventory/kedaluwarsa', emoji: '⏳', title: 'Expiring Items', desc: 'Pakai / buang sebelum basi', tone: 'rose', badgeKey: 'urgent' },
   { href: '#/inventory/dipakai', emoji: '🫙', title: 'In Use', desc: 'Sudah dibuka & kedaluwarsanya', tone: 'peach', badgeKey: 'inUseSoon' },
   { href: '#/inventory/belanja', emoji: '🛒', title: 'Shopping List', desc: 'Stok di bawah minimum', tone: 'rose', badgeKey: 'lowStock' },
   { href: '#/inventory/opname', emoji: '📋', title: 'Stock Count', desc: 'Hitung stok sebelum belanja', tone: 'lavender' },
@@ -23,14 +25,16 @@ export default {
   path: '/inventory',
   title: 'Home Inventory',
   render(el) {
-    const s = { ...summary(), cart: sessionCount(), inUseSoon: expiringSoon(2).length, inUse: listActive().length };
+    // mendesak: stok & barang dibuka yang kedaluwarsa ≤ 3 hari lagi / sudah lewat
+    const urgent = listItems().filter((i) => i.expiry && i.qty > 0 && daysUntil(i.expiry) <= 3).length + expiringSoon(3).length;
+    const s = { ...summary(), cart: sessionCount(), inUseSoon: expiringSoon(2).length, inUse: listActive().length, urgent };
     const expiring = expiringItems(7).slice(0, 3);
     el.innerHTML = `
       ${pageHeader({ title: 'Home Inventory', subtitle: 'Stok barang rumah tetap terkendali', emoji: '🏠', tone: 'mint' })}
       <section class="stat-row">
         <div class="stat tone-mint"><span>Total barang</span><strong>${s.totalItems}</strong></div>
         <div class="stat tone-rose"><span>Stok menipis</span><strong>${s.lowStock}</strong></div>
-        <div class="stat tone-butter"><span>Hampir kadaluarsa</span><strong>${s.expiring}</strong></div>
+        <a class="stat tone-butter" href="#/inventory/kedaluwarsa"><span>Hampir kadaluarsa ›</span><strong>${s.expiring}</strong></a>
       </section>
 
       <section class="menu-grid">
@@ -48,7 +52,7 @@ export default {
       ${
         expiring.length
           ? `<section class="card">
-              <div class="card__head"><h2>⏰ Segera kadaluarsa</h2><a href="#/inventory/lokasi" class="link">Lihat semua</a></div>
+              <div class="card__head"><h2>⏰ Segera kadaluarsa</h2><a href="#/inventory/kedaluwarsa" class="link">Kelola ›</a></div>
               <div class="list">${expiring.map((i) => itemCard(i, { href: `#/inventory/input?id=${i.id}` })).join('')}</div>
             </section>`
           : ''

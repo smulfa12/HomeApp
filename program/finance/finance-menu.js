@@ -16,6 +16,7 @@ const MENUS = [
   { href: '#/finance/laporan-pemasukan', emoji: '📈', title: 'Income Report', desc: 'Per periode', tone: 'sky' },
   { href: '#/finance/tren', emoji: '📊', title: 'Trends', desc: 'Grafik pengeluaran & harga', tone: 'sky' },
   { href: '#/finance/laporan-pengeluaran', emoji: '📉', title: 'Expense Report', desc: 'Per periode', tone: 'rose' },
+  { href: '#/finance/mutasi', emoji: '📜', title: 'Account Statement', desc: 'Mutasi per rekening', tone: 'lavender' },
   { href: '#/finance/akun', emoji: '💳', title: 'Manage Accounts', desc: 'Tambah / atur tempat uang', tone: 'mint' },
 ];
 

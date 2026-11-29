@@ -116,12 +116,12 @@ export function pending(now = new Date()) {
   if (on('expiry')) {
     const soon = inv.expiringItems(3);
     if (soon.length) {
-      out.push({ key: `expiry:${date}`, title: `🥫 ${soon.length} barang segera kedaluwarsa`, body: soon.slice(0, 4).map((i) => i.name).join(', ') + (soon.length > 4 ? ', …' : ''), url: '#/inventory' });
+      out.push({ key: `expiry:${date}`, title: `🥫 ${soon.length} barang segera kedaluwarsa`, body: soon.slice(0, 4).map((i) => i.name).join(', ') + (soon.length > 4 ? ', …' : ''), url: '#/inventory/kedaluwarsa' });
     }
     // barang yang sudah dibuka (In Use): ≤ 1 hari lagi / sudah lewat
     const opened = use.expiringSoon(1);
     if (opened.length) {
-      out.push({ key: `inuse:${date}`, title: `🫙 ${opened.length} barang yang dibuka harus segera dihabiskan`, body: opened.slice(0, 4).map((r) => r.name).join(', ') + (opened.length > 4 ? ', …' : ''), url: '#/inventory/dipakai' });
+      out.push({ key: `inuse:${date}`, title: `🫙 ${opened.length} barang yang dibuka harus segera dihabiskan`, body: opened.slice(0, 4).map((r) => r.name).join(', ') + (opened.length > 4 ? ', …' : ''), url: '#/inventory/kedaluwarsa' });
     }
   }
 

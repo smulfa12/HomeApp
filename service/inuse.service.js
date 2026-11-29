@@ -83,11 +83,14 @@ function validate(r) {
   if (r.expiry && r.expiry < r.openedOn) throw new Error('Kedaluwarsa tidak boleh sebelum tanggal dibuka');
 }
 
-/** Tandai habis / dibuang. */
-export const finish = (id, date = today()) => {
+/** Tandai selesai: reason 'used' (habis dipakai) atau 'wasted' (dibuang). */
+export const finish = (id, date = today(), reason = 'used') => {
   const cur = rows.get(id);
-  return rows.update(id, { finishedOn: cur && date < cur.openedOn ? cur.openedOn : date });
+  return rows.update(id, { finishedOn: cur && date < cur.openedOn ? cur.openedOn : date, finishReason: reason === 'wasted' ? 'wasted' : 'used' });
 };
-/** Batal habis (ternyata masih dipakai). */
-export const reopen = (id) => rows.update(id, { finishedOn: '' });
+/** Batal selesai (ternyata masih dipakai). */
+export const reopen = (id) => rows.update(id, { finishedOn: '', finishReason: '' });
+
+/** Yang dibuang pada bulan "YYYY-MM". */
+export const wastedIn = (month) => rows.filter((r) => r.finishReason === 'wasted' && (r.finishedOn || '').startsWith(month));
 export const remove = (id) => rows.remove(id);

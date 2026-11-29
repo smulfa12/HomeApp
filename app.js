@@ -31,6 +31,7 @@ import lokasiAtur from './program/inventory/lokasi-atur.js';
 import modeBelanja from './program/inventory/mode-belanja.js';
 import riwayatBelanja from './program/inventory/riwayat-belanja.js';
 import dipakai from './program/inventory/dipakai.js';
+import kedaluwarsa from './program/inventory/kedaluwarsa.js';
 
 // Menu Utama Kegiatan
 import kegiatan from './program/activity/kegiatan.js';
@@ -55,13 +56,14 @@ import targetTabungan from './program/finance/target-tabungan.js';
 import kategori from './program/finance/kategori.js';
 import tren from './program/finance/tren.js';
 import tagihan from './program/finance/tagihan.js';
+import mutasi from './program/finance/mutasi.js';
 
 const MODULES = [
   login, home, settings, configure,
   kegiatan,
   resep, resepForm, resepDetail, belanjaMingguan,
-  inventoryMenu, inputBarang, stockKeluar, stockOpname, daftarBelanja, modeBelanja, riwayatBelanja, dipakai, barangLokasi, lokasiAtur,
-  financeMenu, inputIncome, inputExpense, laporanPengeluaran, laporanPemasukan, neracaLabaRugi, budget, akun, transfer, targetTabungan, kategori, tren, tagihan,
+  inventoryMenu, inputBarang, stockKeluar, stockOpname, daftarBelanja, modeBelanja, riwayatBelanja, dipakai, kedaluwarsa, barangLokasi, lokasiAtur,
+  financeMenu, inputIncome, inputExpense, laporanPengeluaran, laporanPemasukan, neracaLabaRugi, budget, akun, transfer, targetTabungan, kategori, tren, tagihan, mutasi,
 ];
 
 /** Tandai tab navigasi bawah yang aktif sesuai halaman. */

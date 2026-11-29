@@ -24,7 +24,7 @@ export const TABLES = {
   },
   'inv.inUse': {
     table: 'inv_in_use',
-    columns: ['id', 'itemId', 'name', 'qty', 'unit', 'openedOn', 'expiry', 'location', 'note', 'finishedOn', 'createdAt', 'updatedAt'],
+    columns: ['id', 'itemId', 'name', 'qty', 'unit', 'openedOn', 'expiry', 'location', 'note', 'finishedOn', 'finishReason', 'createdAt', 'updatedAt'],
   },
   'inv.movements': {
     table: 'inv_movements',
