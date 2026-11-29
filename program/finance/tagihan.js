@@ -88,7 +88,7 @@ export default {
       const pct = sum.count ? Math.round((sum.paidCount / sum.count) * 100) : 0;
 
       el.innerHTML = `
-        ${pageHeader({ title: 'Bills', subtitle: 'Tagihan rutin: atur sekali, tinggal bayar', emoji: '📅', tone: 'butter', back: '#/finance' })}
+        ${pageHeader({ title: 'Bills', subtitle: 'Tagihan rutin: atur sekali, tinggal bayar', emoji: '📅', tone: 'butter', back: '#/finance', eye: true })}
         <button class="btn btn--primary btn--block" data-add>➕ Tambah Tagihan</button>
 
         ${all.length ? `

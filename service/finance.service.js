@@ -4,7 +4,7 @@
  * pengeluaran, laporan per periode, neraca, laba-rugi, dan budget.
  */
 import { collection, load, save, migrateOnce } from './storage.service.js';
-import { today, toISODate } from './format.service.js';
+import { today, toISODate, rupiah } from './format.service.js';
 
 const accounts = collection('fin.accounts');
 const transactions = collection('fin.transactions');
@@ -765,7 +765,7 @@ export function addInterest({ kind = 'tabungan', accountId, amount = 0, basis = 
     // saldo baru diisi → bunga bersih = saldo baru − saldo tercatat + biaya admin
     const { current, net } = interestFromBalance(accountId, amount, { adminFee: admin, date: date || today() });
     if (!(Number(amount) > 0)) throw new Error('Isi saldo baru');
-    if (net <= 0) throw new Error(`Saldo baru harus lebih besar dari saldo tercatat (Rp ${Math.round(current).toLocaleString('id-ID')})`);
+    if (net <= 0) throw new Error(`Saldo baru harus lebih besar dari saldo tercatat (${rupiah(current)})`);
     c = calcInterest(net, r, 'net');
   } else c = Number(amount) > 0 ? calcInterest(amount, r, basis) : { gross: 0, tax: 0, net: 0 };
   if (!(c.gross > 0) && !admin) throw new Error('Isi jumlah bunga atau biaya admin');

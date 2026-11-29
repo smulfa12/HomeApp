@@ -54,6 +54,10 @@ export function createRouter({ outlet, notFound = '/', onNavigate = () => {}, gu
     },
     refresh: () => resolve(),
     /** Render ulang halaman aktif di latar belakang (data baru dari server). */
+    /** Gambar ulang halaman sekarang (mis. setelah sembunyikan nominal), posisi gulir tetap. */
+    rerender() {
+      if (current) resolve({ keepScroll: true });
+    },
     refreshInBackground(isBusy = () => false) {
       if (!current || current.autoRefresh === false || isBusy()) return;
       resolve({ keepScroll: true });

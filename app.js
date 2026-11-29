@@ -90,6 +90,9 @@ const router = createRouter({
 });
 MODULES.forEach((m) => router.register(m));
 
+// Tombol 👁 (sembunyikan nominal) → gambar ulang halaman yang sedang dibuka
+window.addEventListener('rumahku:rerender', () => router.rerender());
+
 // Siapkan database (Supabase) lalu tampilkan halaman pertama
 await initData({ onRemoteChange: () => router.refreshInBackground(isUserBusy) });
 router.start();

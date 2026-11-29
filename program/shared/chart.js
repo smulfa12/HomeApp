@@ -4,6 +4,7 @@
  * - Ketuk batang / titik → rincian tampil di panel bawah grafik (area sentuh lebih besar dari tandanya).
  */
 import { esc } from '../../service/ui.service.js';
+import { amountsHidden } from '../../service/format.service.js';
 
 const H = 190;
 const PAD = { top: 16, right: 10, bottom: 26, left: 46 };
@@ -23,6 +24,7 @@ function niceTicks(min, max, count = 4) {
 
 /** Label sumbu singkat: 1,2jt · 350rb · 9.500 */
 export function axisLabel(v) {
+  if (amountsHidden()) return '•••';
   if (v >= 1e6) return `${(v / 1e6).toFixed(v % 1e6 ? 1 : 0).replace('.', ',')}jt`;
   if (v >= 1e3) return `${Math.round(v / 1e3)}rb`;
   return String(Math.round(v));

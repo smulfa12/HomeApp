@@ -23,7 +23,7 @@ export default {
     let range = null;
 
     el.innerHTML = `
-      ${pageHeader({ title: 'Interest & Admin', subtitle: 'Bunga + pajak, dan biaya admin bank', emoji: '💹', tone: 'mint', back: '#/finance' })}
+      ${pageHeader({ title: 'Interest & Admin', subtitle: 'Bunga + pajak, dan biaya admin bank', emoji: '💹', tone: 'mint', back: '#/finance', eye: true })}
 
       <div data-due></div>
 

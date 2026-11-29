@@ -35,7 +35,7 @@ export default {
     let range;
 
     el.innerHTML = `
-      ${pageHeader({ title: 'Transfer', subtitle: 'Pindahkan uang antar dompet & rekening', emoji: '🔁', tone: 'sky', back: '#/finance' })}
+      ${pageHeader({ title: 'Transfer', subtitle: 'Pindahkan uang antar dompet & rekening', emoji: '🔁', tone: 'sky', back: '#/finance', eye: true })}
 
       ${assets.length < 2 ? `<div class="notice tone-butter">💡 Butuh minimal 2 dompet / rekening. <a class="link" href="#/finance/akun">Tambah dompet / rekening</a></div>` : ''}
 

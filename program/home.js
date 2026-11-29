@@ -1,7 +1,7 @@
 /**
  * Beranda — ringkasan inventory & keuangan, akses cepat ke dua menu utama.
  */
-import { esc } from '../service/ui.service.js';
+import { esc, eyeButton } from '../service/ui.service.js';
 import { rupiahShort, thisMonth, monthLabel } from '../service/format.service.js';
 import * as inv from '../service/inventory.service.js';
 import * as fin from '../service/finance.service.js';
@@ -99,7 +99,7 @@ export default {
           <h1>Rumahku</h1>
           ${sync.mode === 'cloud' ? `<a class="sync-pill sync-pill--${sync.status}" href="#/settings" data-sync-pill>${pillHtml(sync)}</a>` : ''}
         </div>
-        <a class="icon-btn" href="#/settings" aria-label="Pengaturan">⚙️</a>
+        <div class="row gap-sm">${can('finance') ? eyeButton() : ''}<a class="icon-btn" href="#/settings" aria-label="Pengaturan">⚙️</a></div>
       </header>
 
       ${empty ? `

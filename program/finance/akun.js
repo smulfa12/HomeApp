@@ -36,7 +36,7 @@ export default {
       const totalDebt = liabilities.reduce((s, a) => s + fin.accountBalance(a), 0);
 
       el.innerHTML = `
-        ${pageHeader({ title: 'Manage Accounts', subtitle: 'Tempat menyimpan uang keluarga', emoji: '💳', tone: 'lavender', back })}
+        ${pageHeader({ title: 'Manage Accounts', subtitle: 'Tempat menyimpan uang keluarga', emoji: '💳', tone: 'lavender', back, eye: true })}
 
         <section class="stat-row">
           <div class="stat tone-lavender"><span>Total uang & aset</span><strong class="small-num">${rupiah(totalAssets)}</strong></div>

@@ -32,7 +32,7 @@ export default {
     let q = '';
 
     el.innerHTML = `
-      ${pageHeader({ title: 'Account Statement', subtitle: 'Mutasi per rekening & dompet', emoji: '📜', tone: 'sky', back: '#/finance' })}
+      ${pageHeader({ title: 'Account Statement', subtitle: 'Mutasi per rekening & dompet', emoji: '📜', tone: 'sky', back: '#/finance', eye: true })}
       ${accounts.length ? `
       <div class="chips" data-accs>${accounts.map((a) => `<button class="chip ${a.id === accId ? 'chip--on' : ''}" data-acc="${a.id}">${fin.accountIcon(a)} ${esc(a.name)}</button>`).join('')}</div>
       <div data-period></div>

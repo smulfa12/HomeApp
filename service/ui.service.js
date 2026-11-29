@@ -4,14 +4,14 @@
  * header halaman, toast, bottom sheet, konfirmasi, empty state,
  * filter periode, dan helper escape HTML.
  */
-import { periodRange } from './format.service.js';
+import { periodRange, amountsHidden, setAmountsHidden } from './format.service.js';
 
 export function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
 /** Header halaman dengan tombol kembali dan warna tema. */
-export function pageHeader({ title, subtitle = '', emoji = '', tone = 'mint', back = '#/' }) {
+export function pageHeader({ title, subtitle = '', emoji = '', tone = 'mint', back = '#/', eye = false }) {
   return `
     <header class="page-head tone-${tone}">
       ${back ? `<a class="icon-btn" href="${back}" aria-label="Kembali">‹</a>` : ''}
@@ -19,8 +19,31 @@ export function pageHeader({ title, subtitle = '', emoji = '', tone = 'mint', ba
         <h1>${emoji ? `<span class="page-head__emoji">${emoji}</span>` : ''}${esc(title)}</h1>
         ${subtitle ? `<p>${esc(subtitle)}</p>` : ''}
       </div>
+      ${eye ? eyeButton() : ''}
     </header>`;
 }
+
+/* ---------- Tombol mata: tampilkan / sembunyikan nominal uang ---------- */
+
+const EYE_OPEN = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+
+/** Tombol 👁 — `light`: untuk di atas latar gelap (kartu saldo). */
+export function eyeButton({ light = false } = {}) {
+  const h = amountsHidden();
+  return `<button type="button" class="eye-btn ${light ? 'eye-btn--light' : ''}" data-eye aria-pressed="${h}" aria-label="${h ? 'Tampilkan nominal' : 'Sembunyikan nominal'}" title="${h ? 'Tampilkan nominal' : 'Sembunyikan nominal'}">${h ? EYE_OFF : EYE_OPEN}</button>`;
+}
+
+// Satu pendengar untuk semua tombol mata → halaman digambar ulang (posisi gulir tetap)
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-eye]');
+  if (!btn) return;
+  e.preventDefault();
+  e.stopPropagation();
+  setAmountsHidden(!amountsHidden());
+  window.dispatchEvent(new CustomEvent('rumahku:rerender'));
+  toast(amountsHidden() ? '🙈 Nominal disembunyikan' : '👁️ Nominal ditampilkan');
+});
 
 export function emptyState(emoji, title, text = '', action = '') {
   return `

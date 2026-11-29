@@ -23,7 +23,7 @@ export default {
       const pctTotal = data.totalBudget ? Math.round((data.totalSpent / data.totalBudget) * 100) : 0;
 
       el.innerHTML = `
-        ${pageHeader({ title: 'Budget vs Actual', subtitle: 'Rencana vs pengeluaran nyata', emoji: '🎯', tone: 'butter', back: '#/finance' })}
+        ${pageHeader({ title: 'Budget vs Actual', subtitle: 'Rencana vs pengeluaran nyata', emoji: '🎯', tone: 'butter', back: '#/finance', eye: true })}
 
         <div class="month-switch">
           <button class="icon-btn" data-m="-1" aria-label="Bulan sebelumnya">‹</button>
