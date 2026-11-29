@@ -334,7 +334,7 @@ export function updateTransaction(id, { amount, category, accountId, date, note 
   const tx = transactions.get(id);
   if (!tx) throw new Error('Transaksi tidak ditemukan');
   if (tx.type === 'transfer') throw new Error('Ubah transfer lewat menu Transfer');
-  if (tx.source === 'bunga' || tx.source === 'bunga-pajak') throw new Error('Bunga & pajaknya diubah lewat menu Interest');
+  if (isBankPosting(tx)) throw new Error('Bunga, pajak & biaya admin bank diubah lewat menu Interest & Admin');
   if (tx.refId) throw new Error('Ini biaya admin transfer — ubah lewat menu Transfer');
   const n = Number(amount);
   if (!n || n <= 0) throw new Error('Nominal harus lebih dari 0');
@@ -738,40 +738,69 @@ function ensureCategory(type, { name, emoji }) {
   if (!findCat(getCategories(type, { includeHidden: true }), name)) addCategory(type, { name, emoji });
 }
 
-export function addInterest({ kind = 'tabungan', accountId, amount, basis = 'gross', rate = getInterestTaxRate(), date, note = '' }) {
+const POSTING_SOURCES = ['bunga', 'bunga-pajak', 'bunga-admin'];
+export const isBankPosting = (t) => POSTING_SOURCES.includes(t?.source);
+
+/**
+ * Catat bunga (kena pajak) dan/atau biaya admin bank (tanpa pajak) sekaligus.
+ *  - bunga  : pemasukan bunga kotor (source 'bunga') + pengeluaran "Pajak Bunga" (refId → bunga)
+ *  - admin  : pengeluaran "Biaya Admin" (source 'bunga-admin', refId → bunga bila ada)
+ */
+export function addInterest({ kind = 'tabungan', accountId, amount = 0, basis = 'gross', rate = getInterestTaxRate(), adminFee = 0, date, note = '' }) {
   const k = INTEREST_KINDS[kind] || INTEREST_KINDS.tabungan;
-  if (!accountId || !accounts.get(accountId)) throw new Error('Pilih rekening penerima bunga');
+  if (!accountId || !accounts.get(accountId)) throw new Error('Pilih rekening');
   const r = Number(rate);
   if (!(r >= 0 && r < 100)) throw new Error('Persentase pajak 0–99');
-  const c = calcInterest(amount, r, basis);
-  if (!(c.gross > 0)) throw new Error('Isi jumlah bunga');
-  ensureCategory('income', { name: k.label, emoji: k.emoji });
+  const c = Number(amount) > 0 ? calcInterest(amount, r, basis) : { gross: 0, tax: 0, net: 0 };
+  const admin = Math.max(0, Math.round(Number(adminFee) || 0));
+  if (!(c.gross > 0) && !admin) throw new Error('Isi jumlah bunga atau biaya admin');
   const extra = (note || '').trim();
-  const income = addTransaction({ type: 'income', amount: c.gross, category: k.label, accountId, date, note: extra || k.label, source: 'bunga' });
-  if (c.tax > 0) {
-    ensureCategory('expense', INTEREST_TAX_CATEGORY);
-    transactions.add({
-      type: 'expense', amount: c.tax, category: INTEREST_TAX_CATEGORY.name, accountId, toAccountId: '', date: income.date,
-      note: `Pajak ${r}% ${k.label}${extra ? ` · ${extra}` : ''}`, source: 'bunga-pajak', refId: income.id,
+  let income = null;
+  if (c.gross > 0) {
+    ensureCategory('income', { name: k.label, emoji: k.emoji });
+    income = addTransaction({ type: 'income', amount: c.gross, category: k.label, accountId, date, note: extra || k.label, source: 'bunga' });
+    if (c.tax > 0) {
+      ensureCategory('expense', INTEREST_TAX_CATEGORY);
+      transactions.add({
+        type: 'expense', amount: c.tax, category: INTEREST_TAX_CATEGORY.name, accountId, toAccountId: '', date: income.date,
+        note: `Pajak ${r}% ${k.label}${extra ? ` · ${extra}` : ''}`, source: 'bunga-pajak', refId: income.id,
+      });
+    }
+  }
+  let adminTx = null;
+  if (admin) {
+    ensureCategory('expense', { name: 'Biaya Admin', emoji: '🏧' });
+    adminTx = transactions.add({
+      type: 'expense', amount: admin, category: 'Biaya Admin', accountId, toAccountId: '', date: income?.date || date || today(),
+      note: `Biaya admin bank${extra ? ` · ${extra}` : ''}`, source: 'bunga-admin', refId: income?.id || '',
     });
   }
-  return { income, ...c };
+  return { income, adminTx, ...c, admin, change: c.net - admin };
 }
 
-/** Riwayat bunga (terbaru dulu): { tx, kind, gross, tax, net, rate } */
+/**
+ * Riwayat bunga & biaya admin (terbaru dulu).
+ * { tx (transaksi utama), kind ('tabungan'|'deposito'|'admin'), gross, tax, net, admin, rate, change }
+ */
 export function listInterest({ from = '0000-01-01', to = '9999-12-31' } = {}) {
-  return transactions
-    .filter((t) => t.source === 'bunga' && t.date >= from && t.date <= to)
+  const inRange = (t) => t.date >= from && t.date <= to;
+  const withInterest = transactions
+    .filter((t) => t.source === 'bunga' && inRange(t))
     .map((t) => {
-      const tax = transactions.filter((x) => x.refId === t.id && x.source === 'bunga-pajak').reduce((s, x) => s + x.amount, 0);
+      const kids = transactions.filter((x) => x.refId === t.id);
+      const tax = kids.filter((x) => x.source === 'bunga-pajak').reduce((s, x) => s + x.amount, 0);
+      const admin = kids.filter((x) => x.source === 'bunga-admin').reduce((s, x) => s + x.amount, 0);
       const kind = Object.keys(INTEREST_KINDS).find((k) => INTEREST_KINDS[k].label === t.category) || 'tabungan';
-      return { tx: t, kind, gross: t.amount, tax, net: t.amount - tax, rate: t.amount ? Math.round((tax / t.amount) * 10000) / 100 : 0 };
-    })
-    .sort((a, b) => b.tx.date.localeCompare(a.tx.date) || String(b.tx.createdAt).localeCompare(String(a.tx.createdAt)));
+      return { tx: t, kind, gross: t.amount, tax, net: t.amount - tax, admin, rate: t.amount ? Math.round((tax / t.amount) * 10000) / 100 : 0, change: t.amount - tax - admin };
+    });
+  const adminOnly = transactions
+    .filter((t) => t.source === 'bunga-admin' && !t.refId && inRange(t))
+    .map((t) => ({ tx: t, kind: 'admin', gross: 0, tax: 0, net: 0, admin: t.amount, rate: 0, change: -t.amount }));
+  return [...withInterest, ...adminOnly].sort((a, b) => b.tx.date.localeCompare(a.tx.date) || String(b.tx.createdAt).localeCompare(String(a.tx.createdAt)));
 }
 
-/** Hapus bunga beserta pajaknya. */
+/** Hapus catatan (bunga beserta pajak & biaya adminnya, atau biaya admin saja). */
 export function deleteInterest(id) {
-  transactions.filter((t) => t.refId === id && t.source === 'bunga-pajak').forEach((t) => transactions.remove(t.id));
+  transactions.filter((t) => t.refId === id && isBankPosting(t)).forEach((t) => transactions.remove(t.id));
   transactions.remove(id);
 }

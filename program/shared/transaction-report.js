@@ -54,7 +54,7 @@ export function createReportPage({ path, type, title, emoji, tone, addHref }) {
                   <span class="tx-list__icon tone-${tone}">${fin.categoryEmoji(type, t.category)}</span>
                   <div class="grow">
                     <div class="tx-list__title">${esc(t.note || t.category)}</div>
-                    <div class="muted small">${dateLabel(t.date)} · ${esc(t.category)}${accounts[t.accountId] ? ` · ${esc(accounts[t.accountId])}` : ''}${t.source === 'scan' ? ' · 🧾 scan' : ''}${t.source === 'belanja' ? ' · 🛒 belanja' : ''}${t.source === 'bunga' || t.source === 'bunga-pajak' ? ' · 💹 bunga' : t.refId ? ' · 🔁 transfer' : ''}</div>
+                    <div class="muted small">${dateLabel(t.date)} · ${esc(t.category)}${accounts[t.accountId] ? ` · ${esc(accounts[t.accountId])}` : ''}${t.source === 'scan' ? ' · 🧾 scan' : ''}${t.source === 'belanja' ? ' · 🛒 belanja' : ''}${t.source === 'bunga-admin' ? ' · 🏧 admin bank' : t.source === 'bunga' || t.source === 'bunga-pajak' ? ' · 💹 bunga' : t.refId ? ' · 🔁 transfer' : ''}</div>
                   </div>
                   <div class="tx-list__amt text-${tone}">${type === 'income' ? '+' : '−'}${rupiah(t.amount)}</div>
                   <span class="tx-list__edit" aria-hidden="true">✏️</span>

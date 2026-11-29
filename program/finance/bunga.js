@@ -1,5 +1,6 @@
 /**
- * Interest — catat bunga tabungan / deposito beserta pajaknya.
+ * Interest & Admin — catat bunga tabungan / deposito (kena pajak) dan
+ * biaya admin bank (tanpa pajak), sendiri-sendiri atau sekaligus.
  * Persentase pajak bawaan diatur di halaman ini juga (satu baris kecil).
  */
 import { pageHeader, esc, toast, options, bindMoneyInput, confirmDialog, emptyState, periodFilter } from '../../service/ui.service.js';
@@ -10,7 +11,7 @@ const fmtRate = (r) => String(r).replace('.', ',');
 
 export default {
   path: '/finance/bunga',
-  title: 'Interest',
+  title: 'Interest & Admin',
   autoRefresh: false, // ada form
   render(el, params) {
     const accounts = fin.listAccounts('asset');
@@ -22,7 +23,7 @@ export default {
     let range = null;
 
     el.innerHTML = `
-      ${pageHeader({ title: 'Interest', subtitle: 'Bunga tabungan & deposito + pajaknya', emoji: '💹', tone: 'mint', back: '#/finance' })}
+      ${pageHeader({ title: 'Interest & Admin', subtitle: 'Bunga + pajak, dan biaya admin bank', emoji: '💹', tone: 'mint', back: '#/finance' })}
 
       <div class="tax-setting" data-taxset></div>
 
@@ -30,7 +31,7 @@ export default {
         <div class="segmented" role="radiogroup" aria-label="Jenis bunga">
           ${Object.entries(fin.INTEREST_KINDS).map(([k, v]) => `<button type="button" data-kind="${k}">${v.emoji} ${v.label.replace('Bunga ', '')}</button>`).join('')}
         </div>
-        <label class="field"><span>Masuk ke rekening</span>
+        <label class="field"><span>Rekening</span>
           <select class="input" name="accountId">${options(accounts, params.id || accounts[0]?.id, { valueKey: 'id', labelKey: (a) => `${fin.accountIcon(a)} ${a.name}` })}</select></label>
         <div class="chips">
           <button type="button" class="chip" data-basis="gross">Isi bunga kotor</button>
@@ -38,16 +39,18 @@ export default {
         </div>
         <div class="grid-2 grid-2--wide">
           <label class="field"><span data-amount-label>Bunga kotor</span>
-            <div class="money tone-mint"><span>Rp</span><input name="amount" inputmode="numeric" placeholder="0" required /></div></label>
+            <div class="money tone-mint"><span>Rp</span><input name="amount" inputmode="numeric" placeholder="0" /></div></label>
           <label class="field"><span>Pajak</span>
             <div class="pct-input"><input class="input" name="rate" inputmode="decimal" /><span>%</span></div></label>
         </div>
+        <label class="field"><span>🏧 Biaya admin bank <small class="muted">(tanpa pajak, opsional)</small></span>
+          <div class="money tone-peach"><span>Rp</span><input name="admin" inputmode="numeric" placeholder="0" /></div></label>
         <div class="interest-calc" data-calc></div>
         <div class="grid-2">
           <label class="field"><span>Tanggal</span><input class="input" type="date" name="date" value="${today()}" required /></label>
           <label class="field"><span>Catatan</span><input class="input" name="note" maxlength="60" placeholder="cth. deposito 3 bln" /></label>
         </div>
-        <button class="btn btn--primary btn--block" type="submit">💾 Simpan Bunga</button>
+        <button class="btn btn--primary btn--block" type="submit">💾 Simpan</button>
       </form>
 
       <div data-period></div>
@@ -56,6 +59,7 @@ export default {
     const form = el.querySelector('[data-form]');
     const calcBox = el.querySelector('[data-calc]');
     bindMoneyInput(form.amount);
+    bindMoneyInput(form.admin);
 
     /* ---------- Pengaturan pajak (satu baris) ---------- */
     const taxBox = el.querySelector('[data-taxset]');
@@ -93,10 +97,13 @@ export default {
     const rateOf = () => Number(String(form.rate.value).replace(',', '.'));
     const calc = () => {
       const c = fin.calcInterest(parseNumber(form.amount.value), rateOf(), basis);
+      const admin = parseNumber(form.admin.value) || 0;
+      const change = c.net - admin;
       calcBox.innerHTML = `
         <div class="kv"><span>Bunga kotor</span><strong>${rupiah(c.gross)}</strong></div>
-        <div class="kv"><span>Pajak ${fmtRate(rateOf() || 0)}%</span><strong class="text-danger">−${rupiah(c.tax)}</strong></div>
-        <div class="kv interest-calc__net"><span>Masuk ke rekening</span><strong class="text-ok">${rupiah(c.net)}</strong></div>`;
+        <div class="kv"><span>Pajak bunga ${fmtRate(rateOf() || 0)}%</span><strong class="text-danger">−${rupiah(c.tax)}</strong></div>
+        <div class="kv"><span>Biaya admin</span><strong class="text-danger">−${rupiah(admin)}</strong></div>
+        <div class="kv interest-calc__net"><span>Saldo rekening ${change < 0 ? 'berkurang' : 'bertambah'}</span><strong class="text-${change < 0 ? 'danger' : 'ok'}">${change < 0 ? '−' : '+'}${rupiah(Math.abs(change))}</strong></div>`;
     };
     const setKind = (k) => {
       kind = k;
@@ -111,6 +118,7 @@ export default {
     el.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => setKind(b.dataset.kind)));
     el.querySelectorAll('[data-basis]').forEach((b) => b.addEventListener('click', () => setBasis(b.dataset.basis)));
     form.amount.addEventListener('input', calc);
+    form.admin.addEventListener('input', calc);
     form.rate.addEventListener('input', calc);
     setKind(kind);
     setBasis(basis);
@@ -120,10 +128,12 @@ export default {
       try {
         const r = fin.addInterest({
           kind, basis, accountId: form.accountId.value, amount: parseNumber(form.amount.value),
-          rate: rateOf(), date: form.date.value, note: form.note.value,
+          rate: rateOf(), adminFee: parseNumber(form.admin.value), date: form.date.value, note: form.note.value,
         });
-        toast(`💹 Bunga ${rupiah(r.net)} masuk${r.tax ? ` (pajak ${rupiah(r.tax)})` : ''}`);
+        const parts = [r.gross ? `bunga ${rupiah(r.net)}${r.tax ? ` (pajak ${rupiah(r.tax)})` : ''}` : '', r.admin ? `admin ${rupiah(r.admin)}` : ''].filter(Boolean);
+        toast(`💹 Tersimpan: ${parts.join(' · ')}`);
         form.amount.value = '';
+        form.admin.value = '';
         form.note.value = '';
         form.rate.value = fmtRate(fin.getInterestTaxRate());
         calc();
@@ -137,31 +147,34 @@ export default {
     const box = el.querySelector('[data-history]');
     const drawHistory = () => {
       const list = fin.listInterest(range);
-      const sum = list.reduce((s, x) => ({ gross: s.gross + x.gross, tax: s.tax + x.tax, net: s.net + x.net }), { gross: 0, tax: 0, net: 0 });
+      const sum = list.reduce((s, x) => ({ gross: s.gross + x.gross, tax: s.tax + x.tax, admin: s.admin + x.admin, change: s.change + x.change }), { gross: 0, tax: 0, admin: 0, change: 0 });
       box.innerHTML = `
         <section class="card">
-          <div class="card__head"><h2>🧾 Riwayat bunga</h2><span class="muted small">${list.length} kali</span></div>
+          <div class="card__head"><h2>🧾 Riwayat</h2><span class="muted small">${list.length} catatan</span></div>
           ${list.length ? `
             <div class="kv"><span>Total bunga kotor</span><strong>${rupiah(sum.gross)}</strong></div>
-            <div class="kv"><span>Total pajak</span><strong class="text-danger">−${rupiah(sum.tax)}</strong></div>
-            <div class="kv interest-calc__net"><span>Total bersih</span><strong class="text-ok">${rupiah(sum.net)}</strong></div>
+            <div class="kv"><span>Total pajak bunga</span><strong class="text-danger">−${rupiah(sum.tax)}</strong></div>
+            <div class="kv"><span>Total biaya admin</span><strong class="text-danger">−${rupiah(sum.admin)}</strong></div>
+            <div class="kv interest-calc__net"><span>Hasil bersih</span><strong class="text-${sum.change < 0 ? 'danger' : 'ok'}">${sum.change < 0 ? '−' : '+'}${rupiah(Math.abs(sum.change))}</strong></div>
             <ul class="statement__list">${list.map((x) => {
               const acc = fin.getAccount(x.tx.accountId);
-              const k = fin.INTEREST_KINDS[x.kind];
+              const k = x.kind === 'admin' ? { emoji: '🏧', label: 'Biaya admin bank' } : fin.INTEREST_KINDS[x.kind];
+              const note = x.kind === 'admin' ? x.tx.note.replace(/^Biaya admin bank( · )?/, '') : x.tx.note !== k.label ? x.tx.note : '';
+              const detail = x.kind === 'admin' ? 'tanpa pajak' : `${rupiah(x.gross)} − pajak ${fmtRate(x.rate)}%${x.admin ? ` − admin ${rupiah(x.admin)}` : ''}`;
               return `<li>
                 <span class="statement__icon">${k.emoji}</span>
-                <span class="statement__main"><b>${esc(k.label)}</b><small>${dateLabel(x.tx.date)}${acc ? ` · ${esc(acc.name)}` : ''}${x.tx.note && x.tx.note !== k.label ? ` · ${esc(x.tx.note)}` : ''}</small></span>
-                <span class="statement__amt"><b class="text-ok">+${rupiah(x.net)}</b><small>${rupiah(x.gross)} − pajak ${fmtRate(x.rate)}%</small></span>
+                <span class="statement__main"><b>${esc(k.label)}${x.kind !== 'admin' && x.admin ? ' + admin' : ''}</b><small>${dateLabel(x.tx.date)}${acc ? ` · ${esc(acc.name)}` : ''}${note ? ` · ${esc(note)}` : ''}</small></span>
+                <span class="statement__amt"><b class="text-${x.change < 0 ? 'danger' : 'ok'}">${x.change < 0 ? '−' : '+'}${rupiah(Math.abs(x.change))}</b><small>${detail}</small></span>
                 <button class="icon-btn icon-btn--plain icon-btn--sm" data-del="${x.tx.id}" aria-label="Hapus">🗑️</button>
               </li>`;
             }).join('')}</ul>`
-            : emptyState('💹', 'Belum ada bunga', 'Bunga yang dicatat pada periode ini akan muncul di sini.')}
+            : emptyState('💹', 'Belum ada catatan', 'Bunga & biaya admin bank yang dicatat pada periode ini akan muncul di sini.')}
         </section>`;
       box.querySelectorAll('[data-del]').forEach((b) =>
         b.addEventListener('click', async () => {
-          if (!(await confirmDialog('Hapus catatan bunga ini beserta pajaknya? Saldo rekening ikut menyesuaikan.', { okText: 'Hapus', danger: true }))) return;
+          if (!(await confirmDialog('Hapus catatan ini (bunga, pajak & biaya adminnya)? Saldo rekening ikut menyesuaikan.', { okText: 'Hapus', danger: true }))) return;
           fin.deleteInterest(b.dataset.del);
-          toast('Catatan bunga dihapus');
+          toast('Catatan dihapus');
           drawHistory();
         })
       );
