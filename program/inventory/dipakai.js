@@ -172,7 +172,7 @@ export default {
         ${done.length ? `
         <section class="card">
           <button class="card__head link-row" data-history><h2>🕘 Sudah habis</h2><span class="muted small">${done.length} ${showHistory ? '▲' : '▼'}</span></button>
-          ${showHistory ? `<ul class="mini-list">${done.map((r) => `<li><span>${esc(r.name)}<small class="muted"> · ${dateLabel(r.openedOn)} → ${dateLabel(r.finishedOn)}</small></span><button class="link small" data-reopen="${r.id}">pakai lagi</button></li>`).join('')}</ul>` : ''}
+          ${showHistory ? `<ul class="mini-list">${done.map((r) => `<li><span>${r.finishReason === 'wasted' ? '🗑️' : '✅'} ${esc(r.name)}<small class="muted"> · ${dateLabel(r.openedOn)} → ${dateLabel(r.finishedOn)}${r.finishReason === 'wasted' ? ' · dibuang' : ''}</small></span><button class="link small" data-reopen="${r.id}">pakai lagi</button></li>`).join('')}</ul>` : ''}
         </section>` : ''}
         <p class="muted small center">Catatan ini terpisah dari stok: tidak menambah / mengurangi jumlah stok.</p>`;
 

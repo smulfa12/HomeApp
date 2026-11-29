@@ -23,7 +23,7 @@ export default {
           <div class="muted small">${esc(a.group)}${a.number ? ` · ${esc(maskNumber(a.number))}` : ''}</div>
         </div>
         <strong class="acc-row__bal ${a.type === 'liability' ? 'text-rose' : ''}">${rupiah(fin.accountBalance(a))}</strong>
-        <span class="muted">›</span>
+        <a class="icon-btn icon-btn--plain icon-btn--sm" href="#/finance/mutasi?id=${a.id}" data-mutasi aria-label="Mutasi ${esc(a.name)}" title="Mutasi">📜</a>
       </li>`;
 
     const draw = () => {
@@ -65,7 +65,7 @@ export default {
       el.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => edit({ type: b.dataset.add })));
       el.querySelectorAll('[data-edit]').forEach((r) => {
         const open = () => edit(fin.getAccount(r.dataset.edit));
-        r.addEventListener('click', open);
+        r.addEventListener('click', (e) => !e.target.closest('[data-mutasi]') && open());
         r.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), open()));
       });
     };

@@ -52,6 +52,18 @@ export function toast(message, type = 'ok') {
 
 /* ---------- Bottom sheet / modal ---------- */
 
+const openSheets = new Set();
+
+/** Tutup semua sheet yang terbuka (mis. saat pindah halaman / tombol Back). */
+export function closeAllSheets() {
+  [...openSheets].forEach((sh) => sh.dismiss());
+}
+window.addEventListener('hashchange', closeAllSheets);
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !openSheets.size) return;
+  [...openSheets].pop().dismiss(); // sheet paling atas
+});
+
 export function openSheet({ title, body, onClose }) {
   const wrap = document.createElement('div');
   wrap.className = 'sheet';
@@ -70,18 +82,19 @@ export function openSheet({ title, body, onClose }) {
   requestAnimationFrame(() => wrap.classList.add('sheet--open'));
 
   let closed = false;
+  const entry = {};
   const close = () => {
     if (closed) return;
     closed = true;
+    openSheets.delete(entry);
     wrap.classList.remove('sheet--open');
-    document.body.classList.remove('no-scroll');
+    if (!openSheets.size) document.body.classList.remove('no-scroll');
     setTimeout(() => wrap.remove(), 250);
   };
-  wrap.querySelectorAll('[data-close]').forEach((b) =>
-    b.addEventListener('click', () => {
-      onClose ? onClose() : close();
-    })
-  );
+  // tutup seperti menekan ✕ (dialog konfirmasi menganggapnya "Batal")
+  entry.dismiss = () => (onClose ? onClose() : close());
+  openSheets.add(entry);
+  wrap.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', entry.dismiss));
   return { el: wrap, close };
 }
 

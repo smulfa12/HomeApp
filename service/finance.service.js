@@ -267,14 +267,47 @@ export const setArchived = (id, archived) => accounts.update(id, { archived });
  *             + pemakaian (transfer keluar dari akun hutang, mis. paylater)
  */
 export function accountBalance(account, asOf = '9999-12-31') {
-  const sign = account.type === 'liability' ? -1 : 1;
   return transactions
     .filter((t) => t.date <= asOf && (t.accountId === account.id || t.toAccountId === account.id))
-    .reduce((sum, t) => {
-      if (t.type === 'transfer') return sum + (t.toAccountId === account.id ? sign * t.amount : -sign * t.amount);
-      if (account.type === 'liability') return sum; // pemasukan/pengeluaran tidak dicatat di akun hutang
-      return sum + (t.type === 'income' ? t.amount : -t.amount);
-    }, Number(account.opening) || 0);
+    .reduce((sum, t) => sum + accountEffect(account, t), Number(account.opening) || 0);
+}
+
+/** Pengaruh satu transaksi terhadap saldo akun (+ menambah, − mengurangi; untuk hutang: + = hutang bertambah). */
+export function accountEffect(account, t) {
+  const sign = account.type === 'liability' ? -1 : 1;
+  if (t.type === 'transfer') {
+    if (t.toAccountId === account.id) return sign * t.amount;
+    if (t.accountId === account.id) return -sign * t.amount;
+    return 0;
+  }
+  if (t.accountId !== account.id || account.type === 'liability') return 0; // pemasukan/pengeluaran tidak dicatat di akun hutang
+  return t.type === 'income' ? t.amount : -t.amount;
+}
+
+/**
+ * Mutasi rekening: saldo awal, daftar transaksi + saldo berjalan, saldo akhir.
+ * rows: [{ tx, delta, balance }] urut tanggal (lama → baru).
+ */
+export function accountStatement(accountId, { from = '0000-01-01', to = '9999-12-31' } = {}) {
+  const account = accounts.get(accountId);
+  if (!account) return null;
+  const [y, m, d] = from.split('-').map(Number);
+  const opening = from <= '0000-01-01' ? Number(account.opening) || 0 : accountBalance(account, toISODate(new Date(y, m - 1, d - 1)));
+  const rows = transactions
+    .filter((t) => (t.accountId === accountId || t.toAccountId === accountId) && t.date >= from && t.date <= to)
+    .map((tx) => ({ tx, delta: accountEffect(account, tx) }))
+    .filter((r) => r.delta !== 0)
+    .sort((a, b) => a.tx.date.localeCompare(b.tx.date) || String(a.tx.createdAt || '').localeCompare(String(b.tx.createdAt || '')));
+  let balance = opening;
+  rows.forEach((r) => (r.balance = balance += r.delta));
+  return {
+    account,
+    opening,
+    closing: balance,
+    totalIn: rows.filter((r) => r.delta > 0).reduce((s, r) => s + r.delta, 0),
+    totalOut: rows.filter((r) => r.delta < 0).reduce((s, r) => s - r.delta, 0),
+    rows,
+  };
 }
 
 /* ---------- Transaksi ---------- */

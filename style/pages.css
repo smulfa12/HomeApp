@@ -673,3 +673,32 @@ a.setting-row { color: inherit; }
 .use-suggest { display: flex; flex-direction: column; gap: 6px; }
 .use-suggest:empty { display: none; }
 .use-suggest .pick-row small { font-weight: 600; font-size: 12px; text-align: right; }
+
+/* ---------- Account Statement (mutasi rekening) ---------- */
+.statement .kv small { font-weight: 600; }
+.statement__close { border-top: 1.5px solid var(--line); padding-top: 8px; margin-top: 2px; }
+.statement__date { font-size: 12.5px; color: var(--muted); font-weight: 800; margin: 10px 0 2px; }
+.statement__date:first-child { margin-top: 0; }
+.statement__list { list-style: none; margin: 0; padding: 0; }
+.statement__list li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--line); cursor: pointer; }
+.statement__list li:last-child { border-bottom: 0; }
+.statement__icon { width: 36px; height: 36px; border-radius: 12px; background: var(--bg); display: grid; place-items: center; font-size: 18px; flex: none; }
+.statement__main { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; }
+.statement__main b { overflow-wrap: anywhere; }
+.statement__main small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.statement__amt { display: flex; flex-direction: column; align-items: flex-end; flex: none; font-size: 14px; }
+.statement__amt small { color: var(--muted); font-size: 11.5px; font-weight: 600; }
+
+/* ---------- Expiring Items ---------- */
+a.stat { display: flex; flex-direction: column; }
+.stat > small { font-size: 12px; font-weight: 700; opacity: 0.85; }
+.exp-list { list-style: none; margin: 0; padding: 0; }
+.exp-row { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-bottom: 1px dashed var(--line); }
+.exp-row:last-child { border-bottom: 0; }
+.exp-row__main { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.exp-row__main b { font-size: 14.5px; overflow-wrap: anywhere; }
+.exp-row__main > small { color: var(--muted); font-size: 12px; font-weight: 600; }
+.exp-row__main .badge { white-space: normal; }
+.exp-row--expired .exp-row__main b { color: var(--danger); }
+.exp-tag { font-size: 11px; font-weight: 700; color: var(--muted); background: var(--tile); border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+.exp-row__actions { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }

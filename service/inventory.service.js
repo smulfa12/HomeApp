@@ -221,7 +221,7 @@ export function stockIn(id, qty, note = 'Restock') {
   return updated;
 }
 
-export function stockOut(id, qty, note = 'Pemakaian') {
+export function stockOut(id, qty, note = 'Pemakaian', type = 'out') {
   const item = items.get(id);
   if (!item) throw new Error('Barang tidak ditemukan');
   const n = Number(qty);
@@ -229,8 +229,24 @@ export function stockOut(id, qty, note = 'Pemakaian') {
   if (n > item.qty) throw new Error(`Stok tidak cukup (sisa ${item.qty} ${item.unit})`);
   const after = item.qty - n;
   const updated = items.update(id, { qty: after });
-  logMovement(updated, 'out', n, item.qty, after, note);
+  logMovement(updated, type, n, item.qty, after, note);
   return updated;
+}
+
+/** Buang barang (mis. kedaluwarsa): stok berkurang, tercatat sebagai 'waste'. */
+export const wasteItem = (id, qty, note = 'Dibuang (kedaluwarsa)') => stockOut(id, qty, note, 'waste');
+
+/** Ubah tanggal kedaluwarsa (kosong = tanpa tanggal). */
+export function setExpiry(id, expiry) {
+  if (expiry && !/^\d{4}-\d{2}-\d{2}$/.test(expiry)) throw new Error('Tanggal tidak valid');
+  return items.update(id, { expiry: expiry || '' });
+}
+
+/** Barang stok yang dibuang pada bulan "YYYY-MM" (dari riwayat), dengan perkiraan nilainya. */
+export function wastedIn(month) {
+  return movements
+    .filter((m) => m.type === 'waste' && (m.date || '').startsWith(month))
+    .map((m) => ({ ...m, value: m.qty * (Number(items.get(m.itemId)?.price) || 0) }));
 }
 
 /** Stock opname: `counts` = { [itemId]: jumlahFisik } */
