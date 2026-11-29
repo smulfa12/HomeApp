@@ -7,6 +7,7 @@ import { scanBarcode } from '../../service/barcode.service.js';
 import * as inv from '../../service/inventory.service.js';
 import { number, dateLabel } from '../../service/format.service.js';
 import { itemCard } from '../shared/item-card.js';
+import { openInUseForm } from './dipakai.js';
 
 export default {
   path: '/inventory/keluar',
@@ -70,6 +71,7 @@ export default {
             <span>Catatan</span>
             <input class="input" name="note" placeholder="opsional, cth. masak sarapan" />
           </label>
+          <label class="switch-row"><input type="checkbox" name="inuse" /> <span>🫙 Mulai dipakai / dibuka — catat kedaluwarsanya di <b>In Use</b></span></label>
           <button class="btn btn--peach btn--block" type="submit">Kurangi Stok</button>
         </form>`;
       const form = selectedBox.querySelector('[data-out]');
@@ -84,9 +86,12 @@ export default {
           const updated = inv.stockOut(selected.id, form.qty.value, form.note.value || 'Pemakaian');
           const low = updated.minStock > 0 && updated.qty < updated.minStock;
           toast(low ? `⚠️ Sisa ${number(updated.qty)} — masuk daftar belanja` : `✅ Sisa stok ${number(updated.qty)} ${updated.unit}`, low ? 'warn' : 'ok');
+          const startUse = form.inuse.checked;
+          const qty = Number(form.qty.value) || 1;
           selectedBox.innerHTML = '';
           selected = null;
           renderHistory();
+          if (startUse) openInUseForm({ prefill: { itemId: updated.id, qty }, onSaved: renderHistory });
         } catch (err) {
           toast(err.message, 'error');
         }

@@ -17,6 +17,12 @@ export default {
   render(el, params) {
     const editing = params.id ? inv.getItem(params.id) : null;
     let restockOf = null; // barang yang ditemukan lewat barcode
+    // dibuka dari Items by Location → bisa "Simpan & Lanjut" ke barang berikutnya
+    const fromLokasi = editing && params.from === 'lokasi';
+    const order = fromLokasi ? JSON.parse(sessionStorage.getItem('lokasi-order') || '[]') : [];
+    const pos = order.indexOf(editing?.id);
+    const nextItem = pos >= 0 ? order.slice(pos + 1).map((id) => inv.getItem(id)).find(Boolean) : null;
+    const backTo = '/inventory/lokasi';
 
     el.innerHTML = `
       ${pageHeader({
@@ -24,8 +30,9 @@ export default {
         subtitle: editing ? 'Ubah data barang' : 'Scan barcode lalu lengkapi datanya',
         emoji: '📥',
         tone: 'mint',
-        back: '#/inventory',
+        back: fromLokasi ? '#/inventory/lokasi' : '#/inventory',
       })}
+      ${fromLokasi && pos >= 0 ? `<p class="muted small center">Barang ${pos + 1} dari ${order.length}</p>` : ''}
 
       ${editing ? '' : `
       <button class="scan-cta tone-mint" data-scan>
@@ -87,7 +94,13 @@ export default {
           <a class="chip chip--link" href="#/inventory/lokasi-atur?from=input">⚙️ Atur lokasi</a>
         </div>
 
-        <button class="btn btn--primary btn--block" type="submit">💾 Simpan Barang</button>
+        ${fromLokasi
+          ? `<div class="row gap-sm">
+              <button class="btn btn--soft grow" type="submit" data-then="back">💾 Simpan</button>
+              ${nextItem ? `<button class="btn btn--primary grow btn--wrap" type="submit" data-then="next">💾 Simpan & Lanjut ›</button>` : ''}
+            </div>
+            ${nextItem ? `<p class="muted small center">Berikutnya: <b>${esc(nextItem.name)}</b></p>` : '<p class="muted small center">Ini barang terakhir di daftar.</p>'}`
+          : '<button class="btn btn--primary btn--block" type="submit">💾 Simpan Barang</button>'}
         ${editing ? `<button class="btn btn--danger-soft btn--block" type="button" data-delete>🗑️ Hapus Barang</button>` : ''}
       </form>`;
 
@@ -152,7 +165,8 @@ export default {
         const { item, mode } = inv.saveItem(data);
         const msg = { created: 'Barang baru tersimpan', restocked: `Stok ${item.name} jadi ${number(item.qty)}`, updated: 'Perubahan tersimpan' }[mode];
         toast(`✅ ${msg}`);
-        if (editing) navigate('/inventory/lokasi');
+        if (editing && e.submitter?.dataset.then === 'next' && nextItem) navigate(`/inventory/input?id=${nextItem.id}&from=lokasi`);
+        else if (editing) navigate(backTo);
         else {
           form.reset();
           restockOf = null;
@@ -169,7 +183,7 @@ export default {
       if (await confirmDialog(`Hapus "${editing.name}" dari inventory?`, { okText: 'Hapus', danger: true })) {
         inv.deleteItem(editing.id);
         toast('Barang dihapus');
-        navigate('/inventory/lokasi');
+        navigate(nextItem ? `/inventory/input?id=${nextItem.id}&from=lokasi` : backTo);
       }
     });
   },

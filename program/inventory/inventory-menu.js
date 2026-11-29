@@ -4,12 +4,14 @@
 import { pageHeader } from '../../service/ui.service.js';
 import { sessionCount } from '../../service/shopping.service.js';
 import { summary, expiringItems } from '../../service/inventory.service.js';
+import { listActive, expiringSoon } from '../../service/inuse.service.js';
 import { itemCard } from '../shared/item-card.js';
 
 const MENUS = [
   { href: '#/inventory/input', emoji: '📥', title: 'Stock In', desc: 'Scan barcode & tambah stok', tone: 'mint' },
   { href: '#/inventory/keluar', emoji: '📤', title: 'Stock Out', desc: 'Scan saat barang dipakai', tone: 'peach' },
   { href: '#/inventory/mode-belanja', emoji: '🛍️', title: 'Shopping Mode', desc: 'Scan saat di supermarket', tone: 'sky', badgeKey: 'cart' },
+  { href: '#/inventory/dipakai', emoji: '🫙', title: 'In Use', desc: 'Sudah dibuka & kedaluwarsanya', tone: 'peach', badgeKey: 'inUseSoon' },
   { href: '#/inventory/belanja', emoji: '🛒', title: 'Shopping List', desc: 'Stok di bawah minimum', tone: 'rose', badgeKey: 'lowStock' },
   { href: '#/inventory/opname', emoji: '📋', title: 'Stock Count', desc: 'Hitung stok sebelum belanja', tone: 'lavender' },
   { href: '#/inventory/riwayat-belanja', emoji: '🧾', title: 'Shopping History', desc: 'Log setiap kali belanja', tone: 'butter' },
@@ -21,7 +23,7 @@ export default {
   path: '/inventory',
   title: 'Home Inventory',
   render(el) {
-    const s = { ...summary(), cart: sessionCount() };
+    const s = { ...summary(), cart: sessionCount(), inUseSoon: expiringSoon(2).length, inUse: listActive().length };
     const expiring = expiringItems(7).slice(0, 3);
     el.innerHTML = `
       ${pageHeader({ title: 'Home Inventory', subtitle: 'Stok barang rumah tetap terkendali', emoji: '🏠', tone: 'mint' })}

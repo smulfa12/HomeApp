@@ -30,6 +30,7 @@ import barangLokasi from './program/inventory/barang-lokasi.js';
 import lokasiAtur from './program/inventory/lokasi-atur.js';
 import modeBelanja from './program/inventory/mode-belanja.js';
 import riwayatBelanja from './program/inventory/riwayat-belanja.js';
+import dipakai from './program/inventory/dipakai.js';
 
 // Menu Utama Kegiatan
 import kegiatan from './program/activity/kegiatan.js';
@@ -59,7 +60,7 @@ const MODULES = [
   login, home, settings, configure,
   kegiatan,
   resep, resepForm, resepDetail, belanjaMingguan,
-  inventoryMenu, inputBarang, stockKeluar, stockOpname, daftarBelanja, modeBelanja, riwayatBelanja, barangLokasi, lokasiAtur,
+  inventoryMenu, inputBarang, stockKeluar, stockOpname, daftarBelanja, modeBelanja, riwayatBelanja, dipakai, barangLokasi, lokasiAtur,
   financeMenu, inputIncome, inputExpense, laporanPengeluaran, laporanPemasukan, neracaLabaRugi, budget, akun, transfer, targetTabungan, kategori, tren, tagihan,
 ];
 
