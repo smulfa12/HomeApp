@@ -6,12 +6,21 @@
  */
 import { pageHeader, esc, toast, openSheet, bindMoneyInput, options, confirmDialog, emptyState, formData } from '../../service/ui.service.js';
 import { scanBarcode } from '../../service/barcode.service.js';
-import { rupiah, number, parseNumber, today } from '../../service/format.service.js';
+import { rupiah, number, parseNumber, today, dateLabel } from '../../service/format.service.js';
 import * as inv from '../../service/inventory.service.js';
 import * as fin from '../../service/finance.service.js';
 import { can } from '../../service/access.service.js';
 import * as shop from '../../service/shopping.service.js';
 import { navigate } from '../../service/router.service.js';
+
+/** Input kedaluwarsa untuk barang mudah basi (makanan, minuman, bumbu, susu, obat). */
+function expiryField(row) {
+  const item = inv.getItem(row.itemId);
+  if (!item || !inv.isPerishable(item.category)) return '<span></span>';
+  const old = item.expiry && item.qty > 0 ? `<small class="muted">stok lama: ${dateLabel(item.expiry)}</small>` : '';
+  return `<label class="shop-exp"><span>⏳ Kedaluwarsa</span>
+      <input class="input input--sm" type="date" data-expiry="${row.itemId}" min="${today()}" value="${esc(row.expiry || '')}" />${old}</label>`;
+}
 
 export default {
   path: '/inventory/mode-belanja',
@@ -66,7 +75,10 @@ export default {
                     </div>
                     <div class="money money--sm shop-price"><span>@Rp</span><input data-price="${i.itemId}" inputmode="numeric" placeholder="0" value="${i.price ? Number(i.price).toLocaleString('id-ID') : ''}" /></div>
                   </div>
-                  <div class="shop-list__sub" data-sub="${i.itemId}">${i.price ? rupiah(i.qty * i.price) : 'harga belum diisi'}</div>
+                  <div class="shop-list__foot">
+                    ${expiryField(i)}
+                    <div class="shop-list__sub" data-sub="${i.itemId}">${i.price ? rupiah(i.qty * i.price) : 'harga belum diisi'}</div>
+                  </div>
                 </li>`
                   )
                   .join('')}</ul>`
@@ -141,6 +153,12 @@ export default {
           el.querySelector('[data-total]').textContent = rupiah(shop.sessionTotal());
         });
       });
+      el.querySelectorAll('[data-expiry]').forEach((input) =>
+        input.addEventListener('change', () => {
+          if (input.value && input.value < today()) toast('⚠️ Tanggal kedaluwarsa sudah lewat', 'warn');
+          shop.setSessionExpiry(input.dataset.expiry, input.value);
+        })
+      );
       el.querySelectorAll('[data-take]').forEach((b) =>
         b.addEventListener('click', () => {
           const item = inv.shoppingList().find((i) => i.id === b.dataset.take);
