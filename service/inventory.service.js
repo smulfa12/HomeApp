@@ -305,6 +305,19 @@ export function summary() {
 }
 
 /** Simpan harga satuan terbaru (dari struk belanja) untuk estimasi berikutnya. */
+/**
+ * Kedaluwarsa setelah beli stok baru.
+ * Stok lama masih ada & kedaluwarsa lebih cepat → tanggal lama dipertahankan
+ * (yang lebih dulu basi tetap diingatkan). Selain itu pakai tanggal baru.
+ */
+export function updateExpiryAfterRestock(id, expiry, qtyBefore) {
+  const item = items.get(id);
+  if (!item || !/^\d{4}-\d{2}-\d{2}$/.test(expiry || '')) return item;
+  const keepOld = qtyBefore > 0 && item.expiry && item.expiry < expiry;
+  if (keepOld || item.expiry === expiry) return item;
+  return items.update(id, { expiry });
+}
+
 export function updateItemPrice(id, price) {
   const item = items.get(id);
   if (item && Number(price) > 0 && Number(price) !== Number(item.price)) items.update(id, { price: Number(price) });

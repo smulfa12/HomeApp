@@ -84,6 +84,13 @@ export function setSessionPrice(itemId, price) {
   saveSession(s);
 }
 
+/** Tanggal kedaluwarsa barang yang dibeli (YYYY-MM-DD, kosong = tidak diisi). */
+export function setSessionExpiry(itemId, expiry) {
+  const s = getSession();
+  s.items = s.items.map((i) => (i.itemId === itemId ? { ...i, expiry: expiry || '' } : i));
+  saveSession(s);
+}
+
 export const removeFromSession = (itemId) => setSessionQty(itemId, 0);
 
 export function setSessionStore(store) {
@@ -118,8 +125,12 @@ export function checkout({ total, accountId, category, date, note = '', store, r
   const day = date || today();
 
   s.items.forEach((i) => {
-    if (!i.stocked && inv.getItem(i.itemId)) inv.stockIn(i.itemId, i.qty, where ? `Belanja di ${where}` : 'Belanja');
+    const item = inv.getItem(i.itemId);
+    // stok sebelum belanja ini (barang hasil scan terus-menerus sudah ditambah stoknya)
+    const before = item ? item.qty - (i.stocked ? i.qty : 0) : 0;
+    if (!i.stocked && item) inv.stockIn(i.itemId, i.qty, where ? `Belanja di ${where}` : 'Belanja');
     inv.updateItemPrice(i.itemId, i.price);
+    if (i.expiry) inv.updateExpiryAfterRestock(i.itemId, i.expiry, before);
   });
 
   let tx = null;
@@ -141,7 +152,7 @@ export function checkout({ total, accountId, category, date, note = '', store, r
     total: amount || sessionTotal(s),
     accountId: recordExpense ? accountId : '',
     transactionId: tx?.id || '',
-    items: s.items.map(({ itemId, name, unit, barcode, qty, price }) => ({ itemId, name, unit, barcode, qty, price })),
+    items: s.items.map(({ itemId, name, unit, barcode, qty, price, expiry }) => ({ itemId, name, unit, barcode, qty, price, ...(expiry ? { expiry } : {}) })),
     note: (note || '').trim(),
   });
   discardSession();

@@ -460,6 +460,9 @@ a.setting-row { color: inherit; }
 .shop-list__top strong { display: block; font-size: 14.5px; }
 .shop-list__top small { display: block; font-size: 11.5px; }
 .shop-list__bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.shop-list__foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.shop-exp { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 12px; font-weight: 700; color: var(--muted); }
+.shop-exp .input { width: 150px; max-width: 100%; }
 .shop-list__sub { text-align: right; font-size: 13px; font-weight: 800; color: var(--muted); }
 .shop-price { width: 150px; flex: none; }
 .stepper--sm { grid-template-columns: 38px auto 38px; align-items: center; gap: 6px; }

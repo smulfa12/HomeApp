@@ -76,7 +76,7 @@ export default {
           <ul class="receipt">
             ${(t.items || [])
               .map(
-                (i) => `<li><span>${esc(i.name)}<small>${number(i.qty)} ${esc(i.unit || '')} × ${i.price ? rupiah(i.price) : '—'}</small></span><b>${i.price ? rupiah(i.qty * i.price) : '—'}</b></li>`
+                (i) => `<li><span>${esc(i.name)}<small>${number(i.qty)} ${esc(i.unit || '')} × ${i.price ? rupiah(i.price) : '—'}${i.expiry ? ` · ⏳ ${dateLabel(i.expiry)}` : ''}</small></span><b>${i.price ? rupiah(i.qty * i.price) : '—'}</b></li>`
               )
               .join('')}
           </ul>
