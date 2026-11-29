@@ -140,7 +140,7 @@ Jalankan file yang belum pernah dijalankan, berurutan, di **SQL Editor** Supabas
 
 | File | Isi |
 |---|---|
-| `schema.sql` | skema awal (sudah termasuk migrasi 002–007; project baru: jalankan ini lalu `008`, `009` & `010`) |
+| `schema.sql` | skema awal (sudah termasuk migrasi 002–007; project baru: jalankan ini lalu `008`, `009`, `010` & `011`) |
 | `002_akun_uang.sql` | ikon, nomor rekening, catatan & arsip untuk dompet/rekening |
 | `003_transfer.sql` | transfer antar dompet / rekening (+ biaya admin) |
 | `004_target_tabungan.sql` | target tabungan (dikaitkan ke satu / beberapa rekening) |
@@ -150,6 +150,7 @@ Jalankan file yang belum pernah dijalankan, berurutan, di **SQL Editor** Supabas
 | `008_role_akses.sql` | role Admin / User & akses menu per akun (menu **Configure**) |
 | `009_relasi.sql` | relasi antar tabel (foreign key) |
 | `010_tabel_master_tagihan.sql` | lokasi, kategori & budget jadi tabel sendiri; tagihan rutin (Bills) |
+| `011_sedang_dipakai.sql` | katalog barang yang sedang dipakai / sudah dibuka (In Use) |
 
 Kalau aplikasi versi baru dipakai sebelum SQL-nya dijalankan, perubahan tetap aman tersimpan di HP
 (menu Atur menampilkan pesan "Database perlu diperbarui") dan otomatis terkirim setelah SQL dijalankan.
@@ -170,10 +171,12 @@ Kalau `supabase.config.js` dibiarkan kosong, aplikasi jalan dalam **mode lokal**
 | `fin_categories` | kategori pemasukan / pengeluaran |
 | `fin_budgets` | budget per bulan per kategori |
 | `fin_bills` | tagihan rutin & catatan pembayarannya |
+| `inv_in_use` | barang yang sedang dipakai / sudah dibuka + kedaluwarsanya (bukan stok) |
 
 ### 🔗 Relasi antar tabel (`009_relasi.sql`)
 ```
 inv_items ──< inv_movements            (item_id)
+inv_items ──< inv_in_use               (item_id: barang yang sedang dipakai)
 fin_accounts ──< fin_transactions      (account_id, to_account_id)
 fin_transactions ──< fin_transactions  (ref_id: biaya admin → transfernya)
 fin_accounts ──< inv_shopping >── fin_transactions   (account_id, transaction_id)

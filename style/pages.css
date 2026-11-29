@@ -204,6 +204,7 @@
 /* ---------- Inventory: opname ---------- */
 .opname-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
@@ -214,6 +215,10 @@
 }
 .input--qty { width: 86px; flex: none; text-align: center; font-weight: 900; font-size: 18px; }
 .input--diff { border-color: var(--sky); background: var(--sky-bg); }
+.opname-row > .grow { min-width: 0; flex: 1; }
+.opname-price { flex-basis: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.opname-price .money { width: 160px; flex: none; }
+.money--diff { box-shadow: inset 0 0 0 1.5px var(--sky); background: var(--sky-bg); }
 .flash { box-shadow: 0 0 0 3px var(--sky); }
 
 /* ---------- Inventory: belanja ---------- */
@@ -650,3 +655,18 @@ a.setting-row { color: inherit; }
 .weekly-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; }
 .weekly-row__main small, .weekly-row__side small { color: var(--muted); font-size: 12px; font-weight: 600; }
 .weekly-row__side { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; text-align: right; }
+
+/* Shopping List: estimasi biaya per barang */
+.buy-cost { margin-top: 3px; font-size: 12.5px; color: var(--ink); text-align: left; padding: 2px 0; }
+.buy-cost small { color: var(--muted); font-weight: 600; }
+.buy-cost--empty { color: var(--accent-ink); font-weight: 800; }
+
+/* ---------- In Use (barang sedang dipakai) ---------- */
+.use-list { list-style: none; margin: 0; padding: 0; }
+.use-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.use-row:last-child { border-bottom: 0; }
+.use-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; }
+.use-row__main b { font-size: 14.5px; overflow-wrap: anywhere; }
+.use-row__main > small { color: var(--muted); font-size: 12px; font-weight: 600; }
+.use-row__main .badge { white-space: normal; }
+.use-row--expired .use-row__main b { color: var(--danger); }

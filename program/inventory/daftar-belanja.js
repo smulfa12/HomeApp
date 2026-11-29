@@ -4,10 +4,10 @@
  * Mode Belanja (stok bertambah & pengeluaran dicatat saat "Selesai & Bayar").
  * Bisa dibagikan via WhatsApp.
  */
-import { pageHeader, esc, toast, emptyState } from '../../service/ui.service.js';
+import { pageHeader, esc, toast, emptyState, openSheet, bindMoneyInput } from '../../service/ui.service.js';
 import * as inv from '../../service/inventory.service.js';
 import * as shop from '../../service/shopping.service.js';
-import { number, rupiah, dateLabel, today } from '../../service/format.service.js';
+import { number, rupiah, dateLabel, today, parseNumber } from '../../service/format.service.js';
 
 export default {
   path: '/inventory/belanja',
@@ -15,7 +15,9 @@ export default {
   render(el) {
     const draw = () => {
       const list = inv.shoppingList();
-      const estimate = list.reduce((s, i) => s + i.needed * (i.price || 0), 0);
+      const cost = (i) => i.needed * (i.price || 0);
+      const estimate = list.reduce((s, i) => s + cost(i), 0);
+      const noPrice = list.filter((i) => !i.price).length;
       const byCat = {};
       list.forEach((i) => (byCat[i.category] ||= []).push(i));
 
@@ -29,6 +31,7 @@ export default {
             <div class="stat tone-rose"><span>Perlu dibeli</span><strong>${list.length}</strong></div>
             <div class="stat tone-butter"><span>Estimasi biaya</span><strong class="small-num">${estimate ? rupiah(estimate) : '-'}</strong></div>
           </section>
+          ${noPrice ? `<p class="muted small">💡 ${noPrice} barang belum ada harganya, jadi belum masuk estimasi. Ketuk <b>+ harga</b> untuk mengisi.</p>` : ''}
           <div class="row gap-sm">
             <button class="btn btn--soft grow" data-share>💬 Kirim ke WhatsApp</button>
             <button class="btn btn--soft grow" data-copy>📋 Salin</button>
@@ -37,7 +40,7 @@ export default {
             .map(
               ([cat, rows]) => `
             <section class="card">
-              <div class="card__head"><h2>${inv.categoryInfo(cat).emoji} ${esc(cat)}</h2><span class="muted small">${rows.length} barang</span></div>
+              <div class="card__head"><h2>${inv.categoryInfo(cat).emoji} ${esc(cat)}</h2><span class="muted small">${rows.length} barang${rows.some((i) => i.price) ? ` · ≈ ${rupiah(rows.reduce((t, i) => t + cost(i), 0))}` : ''}</span></div>
               <ul class="check-list">
                 ${rows
                   .map(
@@ -47,6 +50,9 @@ export default {
                     <div class="grow">
                       <div class="item-card__title">${esc(i.name)}</div>
                       <div class="muted small">Sisa ${number(i.qty)} / min ${number(i.minStock)} ${esc(i.unit)}${i.location ? ` · 📍${esc(i.location)}` : ''}</div>
+                      ${i.price
+                        ? `<button class="buy-cost" data-price="${i.id}">≈ <b>${rupiah(cost(i))}</b> <small>(@ ${rupiah(i.price)})</small></button>`
+                        : `<button class="buy-cost buy-cost--empty" data-price="${i.id}">+ harga</button>`}
                     </div>
                     <div class="buy-qty"><small>beli</small><strong>${number(i.needed)}</strong><small>${esc(i.unit)}</small></div>
                   </li>`
@@ -61,7 +67,7 @@ export default {
 
       const text = () =>
         `🛒 *Shopping List* (${dateLabel(today())})\n\n` +
-        list.map((i, n) => `${n + 1}. ${i.name} — ${number(i.needed)} ${i.unit}`).join('\n') +
+        list.map((i, n) => `${n + 1}. ${i.name} — ${number(i.needed)} ${i.unit}${i.price ? ` (≈ ${rupiah(cost(i))})` : ''}`).join('\n') +
         (estimate ? `\n\nEstimasi: ${rupiah(estimate)}` : '');
 
       el.querySelector('[data-share]')?.addEventListener('click', () => {
@@ -75,6 +81,35 @@ export default {
           toast('Gagal menyalin', 'error');
         }
       });
+      // Isi / ubah harga satuan → estimasi langsung diperbarui
+      el.querySelectorAll('[data-price]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const item = list.find((i) => i.id === b.dataset.price);
+          const sheet = openSheet({
+            title: `🏷️ Harga ${item.name}`,
+            body: `<form class="form" data-pf autocomplete="off">
+                <label class="field"><span>Harga per ${esc(item.unit)}</span>
+                  <div class="money tone-butter"><span>Rp</span><input name="price" inputmode="numeric" placeholder="0" value="${item.price ? Number(item.price).toLocaleString('id-ID') : ''}" /></div>
+                </label>
+                <p class="muted small">Perlu dibeli ${number(item.needed)} ${esc(item.unit)}.</p>
+                <button class="btn btn--primary btn--block" type="submit">💾 Simpan Harga</button>
+              </form>`,
+          });
+          const f = sheet.el.querySelector('[data-pf]');
+          bindMoneyInput(f.price);
+          f.price.focus();
+          f.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const price = parseNumber(f.price.value);
+            if (!(price > 0)) return toast('Isi harganya dulu', 'error');
+            inv.updateItemPrice(item.id, price);
+            sheet.close();
+            toast(`🏷️ Harga ${item.name} disimpan`);
+            draw();
+          });
+        })
+      );
+
       // Centang = masuk / keluar keranjang Mode Belanja
       const inCart = new Set(shop.getSession().items.map((i) => i.itemId));
       el.querySelectorAll('[data-buy]').forEach((b) => {

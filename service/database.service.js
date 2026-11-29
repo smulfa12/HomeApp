@@ -22,6 +22,10 @@ export const TABLES = {
     table: 'inv_items',
     columns: ['id', 'name', 'barcode', 'qty', 'unit', 'category', 'minStock', 'location', 'expiry', 'price', 'createdAt', 'updatedAt'],
   },
+  'inv.inUse': {
+    table: 'inv_in_use',
+    columns: ['id', 'itemId', 'name', 'qty', 'unit', 'openedOn', 'expiry', 'location', 'note', 'finishedOn', 'createdAt', 'updatedAt'],
+  },
   'inv.movements': {
     table: 'inv_movements',
     columns: ['id', 'itemId', 'itemName', 'type', 'qty', 'before', 'after', 'date', 'note', 'createdAt', 'updatedAt'],
