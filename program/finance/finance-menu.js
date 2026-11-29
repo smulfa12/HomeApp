@@ -9,6 +9,7 @@ const MENUS = [
   { href: '#/finance/income', emoji: '💰', title: 'Income', desc: 'Catat pemasukan', tone: 'mint' },
   { href: '#/finance/expense', emoji: '🧾', title: 'Expense', desc: 'Scan nota / manual', tone: 'peach' },
   { href: '#/finance/tagihan', emoji: '📅', title: 'Bills', desc: 'Tagihan rutin & jatuh tempo', tone: 'butter' },
+  { href: '#/finance/bunga', emoji: '💹', title: 'Interest', desc: 'Bunga tabungan & deposito + pajak', tone: 'mint' },
   { href: '#/finance/transfer', emoji: '🔁', title: 'Transfer', desc: 'Antar dompet & rekening', tone: 'sky' },
   { href: '#/finance/target', emoji: '🐷', title: 'Savings Goals', desc: 'Dana darurat & impian', tone: 'rose' },
   { href: '#/finance/neraca', emoji: '⚖️', title: 'Balance Sheet & P&L', desc: 'Kesehatan keuangan', tone: 'lavender' },

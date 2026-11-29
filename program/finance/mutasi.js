@@ -14,6 +14,7 @@ function describe(acc, t) {
     const name = other ? `${fin.accountIcon(other)} ${other.name}` : 'akun terhapus';
     return { icon: '🔁', title: t.toAccountId === acc.id ? `Transfer dari ${name}` : `Transfer ke ${name}`, sub: t.note || '' };
   }
+  if (t.source === 'bunga-pajak') return { icon: '🧾', title: 'Pajak bunga', sub: t.note || '' };
   if (t.refId) return { icon: '🏧', title: 'Biaya admin transfer', sub: t.note || '' };
   const type = t.type === 'income' ? 'income' : 'expense';
   return { icon: fin.categoryEmoji(type, t.category), title: t.category || (type === 'income' ? 'Pemasukan' : 'Pengeluaran'), sub: t.note || '' };
