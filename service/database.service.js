@@ -32,7 +32,7 @@ export const TABLES = {
   },
   'fin.accounts': {
     table: 'fin_accounts',
-    columns: ['id', 'name', 'type', 'group', 'icon', 'number', 'note', 'archived', 'opening', 'createdAt', 'updatedAt'],
+    columns: ['id', 'name', 'type', 'group', 'icon', 'number', 'note', 'archived', 'opening', 'maturityDate', 'tenorMonths', 'createdAt', 'updatedAt'],
   },
   'fin.categoryRows': {
     table: 'fin_categories',
@@ -91,7 +91,7 @@ export function toRow(key, obj) {
 }
 
 /** Nilai pengganti NULL dari database untuk kolom non-teks. */
-const EMPTY = { hidden: false, sort: 0, paid: {}, intervalMonths: 1, dueDay: 1, archived: false, accountIds: [], milestone: 0, items: [], days: [], doneDates: [], skipDates: [], ingredients: [], steps: [], tags: [], nutrition: {}, favorite: false };
+const EMPTY = { tenorMonths: 0, hidden: false, sort: 0, paid: {}, intervalMonths: 1, dueDay: 1, archived: false, accountIds: [], milestone: 0, items: [], days: [], doneDates: [], skipDates: [], ingredients: [], steps: [], tags: [], nutrition: {}, favorite: false };
 
 export function fromRow(key, row) {
   const out = {};

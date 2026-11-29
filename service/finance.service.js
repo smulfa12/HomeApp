@@ -243,6 +243,14 @@ export function saveAccount(data) {
     opening: Number(data.opening) || 0,
     archived: Boolean(data.archived),
   };
+  // info deposito (migrasi 013): hanya untuk rekening aset
+  const prev = data.id ? accounts.get(data.id) : null;
+  const maturity = data.type === 'asset' ? data.maturityDate || '' : '';
+  if (maturity || prev?.maturityDate) {
+    if (maturity && !/^\d{4}-\d{2}-\d{2}$/.test(maturity)) throw new Error('Tanggal jatuh tempo tidak valid');
+    clean.maturityDate = maturity;
+    clean.tenorMonths = maturity && TENORS.some(([k]) => k === Number(data.tenorMonths)) ? Number(data.tenorMonths) : 0;
+  }
   return data.id ? accounts.update(data.id, clean) : accounts.add(clean);
 }
 
@@ -751,8 +759,15 @@ export function addInterest({ kind = 'tabungan', accountId, amount = 0, basis = 
   if (!accountId || !accounts.get(accountId)) throw new Error('Pilih rekening');
   const r = Number(rate);
   if (!(r >= 0 && r < 100)) throw new Error('Persentase pajak 0–99');
-  const c = Number(amount) > 0 ? calcInterest(amount, r, basis) : { gross: 0, tax: 0, net: 0 };
   const admin = Math.max(0, Math.round(Number(adminFee) || 0));
+  let c;
+  if (basis === 'balance') {
+    // saldo baru diisi → bunga bersih = saldo baru − saldo tercatat + biaya admin
+    const { current, net } = interestFromBalance(accountId, amount, { adminFee: admin, date: date || today() });
+    if (!(Number(amount) > 0)) throw new Error('Isi saldo baru');
+    if (net <= 0) throw new Error(`Saldo baru harus lebih besar dari saldo tercatat (Rp ${Math.round(current).toLocaleString('id-ID')})`);
+    c = calcInterest(net, r, 'net');
+  } else c = Number(amount) > 0 ? calcInterest(amount, r, basis) : { gross: 0, tax: 0, net: 0 };
   if (!(c.gross > 0) && !admin) throw new Error('Isi jumlah bunga atau biaya admin');
   const extra = (note || '').trim();
   let income = null;
@@ -775,6 +790,7 @@ export function addInterest({ kind = 'tabungan', accountId, amount = 0, basis = 
       note: `Biaya admin bank${extra ? ` · ${extra}` : ''}`, source: 'bunga-admin', refId: income?.id || '',
     });
   }
+  if (income && kind === 'deposito') rollDeposit(accountId, income.date);
   return { income, adminTx, ...c, admin, change: c.net - admin };
 }
 
@@ -803,4 +819,62 @@ export function listInterest({ from = '0000-01-01', to = '9999-12-31' } = {}) {
 export function deleteInterest(id) {
   transactions.filter((t) => t.refId === id && isBankPosting(t)).forEach((t) => transactions.remove(t.id));
   transactions.remove(id);
+}
+
+/* ---------- Deposito: jatuh tempo & pengingat input bunga ---------- */
+
+/** Perpanjangan otomatis (ARO). 0 = tidak diperpanjang. */
+export const TENORS = [
+  [0, 'Tidak diperpanjang'],
+  [1, 'ARO tiap 1 bulan'],
+  [3, 'ARO tiap 3 bulan'],
+  [6, 'ARO tiap 6 bulan'],
+  [12, 'ARO tiap 12 bulan'],
+];
+const REMIND_DAYS = 3; // pengingat mulai 3 hari sebelum jatuh tempo
+
+const shiftDays = (iso, n) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return toISODate(new Date(y, m - 1, d + n));
+};
+const shiftMonths = (iso, n) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  const last = new Date(y, m - 1 + n + 1, 0).getDate();
+  return toISODate(new Date(y, m - 1 + n, Math.min(d, last)));
+};
+
+/** Bunga deposito yang sudah dicatat untuk jatuh tempo ini (≥ 3 hari sebelum jatuh tempo). */
+const interestRecordedFor = (acc) =>
+  Boolean(transactions.find((t) => t.source === 'bunga' && t.accountId === acc.id && t.date >= shiftDays(acc.maturityDate, -REMIND_DAYS)));
+
+/** Deposito yang jatuh tempo ≤ `days` hari lagi / sudah lewat dan bunganya belum diinput. */
+export function depositsDue(days = REMIND_DAYS) {
+  const limit = shiftDays(today(), days);
+  return listAccounts('asset')
+    .filter((a) => a.maturityDate && a.maturityDate <= limit && !interestRecordedFor(a))
+    .map((a) => {
+      const [y, m, d] = a.maturityDate.split('-').map(Number);
+      const [ty, tm, td] = today().split('-').map(Number);
+      return { account: a, maturityDate: a.maturityDate, days: Math.round((new Date(y, m - 1, d) - new Date(ty, tm - 1, td)) / 86400000) };
+    })
+    .sort((a, b) => a.maturityDate.localeCompare(b.maturityDate));
+}
+
+/** Setelah bunga deposito dicatat: ARO → jatuh tempo maju ke periode berikutnya. */
+function rollDeposit(accountId, interestDate) {
+  const acc = accounts.get(accountId);
+  if (!acc?.maturityDate || !(acc.tenorMonths > 0)) return;
+  const limit = shiftDays(interestDate, REMIND_DAYS);
+  if (acc.maturityDate > limit) return; // bunga dicatat jauh sebelum jatuh tempo → bukan periode ini
+  let next = acc.maturityDate;
+  while (next <= limit) next = shiftMonths(next, acc.tenorMonths);
+  accounts.update(accountId, { maturityDate: next });
+}
+
+/** Mode "saldo baru": selisih saldo baru − saldo tercatat (+ biaya admin) = bunga bersih. */
+export function interestFromBalance(accountId, newBalance, { adminFee = 0, date = today() } = {}) {
+  const acc = accounts.get(accountId);
+  const current = acc ? accountBalance(acc, date) : 0;
+  const net = Math.round((Number(newBalance) || 0) - current + (Number(adminFee) || 0));
+  return { current, net };
 }

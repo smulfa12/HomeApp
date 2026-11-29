@@ -19,11 +19,13 @@ export default {
     const rank = (a) => (/tabungan|investasi|deposito/i.test(`${a.group} ${a.name}`) ? 0 : a.group === 'Bank' ? 1 : 2);
     accounts.sort((a, b) => rank(a) - rank(b));
     let kind = params.kind === 'deposito' ? 'deposito' : 'tabungan';
-    let basis = 'gross';
+    let basis = ['net', 'balance'].includes(params.basis) ? params.basis : 'gross';
     let range = null;
 
     el.innerHTML = `
       ${pageHeader({ title: 'Interest & Admin', subtitle: 'Bunga + pajak, dan biaya admin bank', emoji: '💹', tone: 'mint', back: '#/finance' })}
+
+      <div data-due></div>
 
       <div class="tax-setting" data-taxset></div>
 
@@ -33,9 +35,11 @@ export default {
         </div>
         <label class="field"><span>Rekening</span>
           <select class="input" name="accountId">${options(accounts, params.id || accounts[0]?.id, { valueKey: 'id', labelKey: (a) => `${fin.accountIcon(a)} ${a.name}` })}</select></label>
-        <div class="chips">
+        <p class="muted acc-info" data-accinfo></p>
+        <div class="chips chips--wrap">
           <button type="button" class="chip" data-basis="gross">Isi bunga kotor</button>
-          <button type="button" class="chip" data-basis="net">Isi bunga bersih (di mutasi)</button>
+          <button type="button" class="chip" data-basis="net">Isi bunga bersih</button>
+          <button type="button" class="chip" data-basis="balance">Isi saldo baru</button>
         </div>
         <div class="grid-2 grid-2--wide">
           <label class="field"><span data-amount-label>Bunga kotor</span>
@@ -96,10 +100,22 @@ export default {
     /* ---------- Hitung otomatis ---------- */
     const rateOf = () => Number(String(form.rate.value).replace(',', '.'));
     const calc = () => {
-      const c = fin.calcInterest(parseNumber(form.amount.value), rateOf(), basis);
       const admin = parseNumber(form.admin.value) || 0;
+      const amount = parseNumber(form.amount.value);
+      let head = '';
+      let c;
+      if (basis === 'balance') {
+        // saldo baru − saldo tercatat (+ admin yang ikut terpotong) = bunga bersih
+        const b = fin.interestFromBalance(form.accountId.value, amount, { adminFee: admin, date: form.date.value || today() });
+        c = fin.calcInterest(Math.max(0, b.net), rateOf(), 'net');
+        head = `
+          <div class="kv"><span>Saldo tercatat</span><strong>${rupiah(b.current)}</strong></div>
+          <div class="kv"><span>Saldo baru</span><strong>${rupiah(amount)}</strong></div>
+          ${amount && b.net <= 0 ? '<p class="small text-danger">Saldo baru harus lebih besar dari saldo tercatat.</p>' : ''}
+          <div class="kv interest-calc__net"><span>Selisih${admin ? ' + admin' : ''} = bunga bersih</span><strong>${rupiah(Math.max(0, b.net))}</strong></div>`;
+      } else c = fin.calcInterest(amount, rateOf(), basis);
       const change = c.net - admin;
-      calcBox.innerHTML = `
+      calcBox.innerHTML = `${head}
         <div class="kv"><span>Bunga kotor</span><strong>${rupiah(c.gross)}</strong></div>
         <div class="kv"><span>Pajak bunga ${fmtRate(rateOf() || 0)}%</span><strong class="text-danger">−${rupiah(c.tax)}</strong></div>
         <div class="kv"><span>Biaya admin</span><strong class="text-danger">−${rupiah(admin)}</strong></div>
@@ -108,12 +124,48 @@ export default {
     const setKind = (k) => {
       kind = k;
       el.querySelectorAll('[data-kind]').forEach((b) => b.classList.toggle('on', b.dataset.kind === k));
+      if (form.accountId) accInfo?.();
     };
     const setBasis = (b) => {
       basis = b;
       el.querySelectorAll('[data-basis]').forEach((x) => x.classList.toggle('chip--on', x.dataset.basis === b));
-      el.querySelector('[data-amount-label]').textContent = b === 'net' ? 'Bunga bersih' : 'Bunga kotor';
+      el.querySelector('[data-amount-label]').textContent = { gross: 'Bunga kotor', net: 'Bunga bersih', balance: 'Saldo baru rekening' }[b];
       calc();
+    };
+    /** Info rekening terpilih: saldo & jatuh tempo deposito. */
+    const accInfo = () => {
+      const a = fin.getAccount(form.accountId.value);
+      const box = el.querySelector('[data-accinfo]');
+      if (!a) return (box.textContent = '');
+      const tenor = fin.TENORS.find(([k]) => k === (a.tenorMonths || 0))?.[1];
+      box.innerHTML = `Saldo tercatat ${rupiah(fin.accountBalance(a))}${a.maturityDate ? ` · 📜 jatuh tempo <b>${dateLabel(a.maturityDate)}</b> · ${esc(tenor)}` : kind === 'deposito' ? ' · <a class="link" href="#/finance/akun">atur jatuh tempo ›</a>' : ''}`;
+    };
+    form.accountId.addEventListener('change', () => {
+      accInfo();
+      calc();
+    });
+    form.date.addEventListener('change', calc);
+
+    /* ---------- Deposito jatuh tempo ---------- */
+    const drawDue = () => {
+      const due = fin.depositsDue();
+      el.querySelector('[data-due]').innerHTML = due.length
+        ? `<section class="card card--alert due-banner">
+            <h2>📜 Deposito jatuh tempo</h2>
+            ${due.map((x) => `<div class="due-row"><span><b>${esc(x.account.name)}</b><small class="text-${x.days < 0 ? 'danger' : 'warn'}">${x.days < 0 ? `lewat ${-x.days} hari` : x.days === 0 ? 'hari ini' : `${x.days} hari lagi`} · ${dateLabel(x.maturityDate)}</small></span>
+              <button type="button" class="btn btn--primary btn--sm" data-due-acc="${x.account.id}">Input bunga</button></div>`).join('')}
+          </section>`
+        : '';
+      el.querySelectorAll('[data-due-acc]').forEach((b) =>
+        b.addEventListener('click', () => {
+          setKind('deposito');
+          form.accountId.value = b.dataset.dueAcc;
+          accInfo();
+          setBasis('balance');
+          form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          form.amount.focus();
+        })
+      );
     };
     el.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => setKind(b.dataset.kind)));
     el.querySelectorAll('[data-basis]').forEach((b) => b.addEventListener('click', () => setBasis(b.dataset.basis)));
@@ -122,6 +174,8 @@ export default {
     form.rate.addEventListener('input', calc);
     setKind(kind);
     setBasis(basis);
+    accInfo();
+    drawDue();
 
     form.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -132,6 +186,8 @@ export default {
         });
         const parts = [r.gross ? `bunga ${rupiah(r.net)}${r.tax ? ` (pajak ${rupiah(r.tax)})` : ''}` : '', r.admin ? `admin ${rupiah(r.admin)}` : ''].filter(Boolean);
         toast(`💹 Tersimpan: ${parts.join(' · ')}`);
+        drawDue();
+        accInfo();
         form.amount.value = '';
         form.admin.value = '';
         form.note.value = '';

@@ -140,7 +140,7 @@ Jalankan file yang belum pernah dijalankan, berurutan, di **SQL Editor** Supabas
 
 | File | Isi |
 |---|---|
-| `schema.sql` | skema awal (sudah termasuk migrasi 002–007; project baru: jalankan ini lalu `008`, `009`, `010`, `011` & `012`) |
+| `schema.sql` | skema awal (sudah termasuk migrasi 002–007; project baru: jalankan ini lalu `008`, `009`, `010`, `011`, `012` & `013`) |
 | `002_akun_uang.sql` | ikon, nomor rekening, catatan & arsip untuk dompet/rekening |
 | `003_transfer.sql` | transfer antar dompet / rekening (+ biaya admin) |
 | `004_target_tabungan.sql` | target tabungan (dikaitkan ke satu / beberapa rekening) |
@@ -152,6 +152,7 @@ Jalankan file yang belum pernah dijalankan, berurutan, di **SQL Editor** Supabas
 | `010_tabel_master_tagihan.sql` | lokasi, kategori & budget jadi tabel sendiri; tagihan rutin (Bills) |
 | `011_sedang_dipakai.sql` | katalog barang yang sedang dipakai / sudah dibuka (In Use) |
 | `012_alasan_selesai.sql` | alasan barang In Use selesai: habis dipakai / dibuang (Expiring Items) |
+| `013_jatuh_tempo_deposito.sql` | tanggal jatuh tempo & perpanjangan (ARO) deposito untuk pengingat input bunga |
 
 Kalau aplikasi versi baru dipakai sebelum SQL-nya dijalankan, perubahan tetap aman tersimpan di HP
 (menu Atur menampilkan pesan "Database perlu diperbarui") dan otomatis terkirim setelah SQL dijalankan.

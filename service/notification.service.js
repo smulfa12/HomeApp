@@ -16,11 +16,13 @@ import * as inv from './inventory.service.js';
 import * as act from './activity.service.js';
 import * as bill from './bill.service.js';
 import * as use from './inuse.service.js';
+import * as fin from './finance.service.js';
 
 const SETTINGS_KEY = 'rumahku-notify';
 const SENT_KEY = 'rumahku-notified';
 export const TYPES = [
   { key: 'bills', label: 'Tagihan jatuh tempo', icon: '📅', menu: 'finance' },
+  { key: 'deposit', label: 'Deposito jatuh tempo (input bunga)', icon: '📜', menu: 'finance' },
   { key: 'activity', label: 'Kegiatan akan mulai (15 menit sebelumnya)', icon: '⏰', menu: 'kegiatan' },
   { key: 'expiry', label: 'Barang segera kedaluwarsa (stok & yang sudah dibuka)', icon: '🥫', menu: 'inventory' },
   { key: 'stock', label: 'Stok menipis (sekali sehari)', icon: '🛒', menu: 'inventory' },
@@ -98,6 +100,13 @@ export function pending(now = new Date()) {
       const diff = Math.round((new Date(y, m - 1, d) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
       const when = diff < 0 ? `terlambat ${-diff} hari` : diff === 0 ? 'jatuh tempo hari ini' : 'jatuh tempo besok';
       out.push({ key: `bill:${x.bill.id}:${x.month}:${date}`, title: `${x.bill.icon || '📅'} ${x.bill.name} ${when}`, body: `Rp ${x.bill.amount.toLocaleString('id-ID')} · ketuk untuk bayar`, url: '#/finance/tagihan' });
+    });
+  }
+
+  if (on('deposit')) {
+    fin.depositsDue(1).forEach((x) => {
+      const when = x.days < 0 ? `lewat ${-x.days} hari` : x.days === 0 ? 'hari ini' : 'besok';
+      out.push({ key: `depo:${x.account.id}:${x.maturityDate}:${date}`, title: `📜 ${/deposito/i.test(x.account.name) ? '' : 'Deposito '}${x.account.name} jatuh tempo ${when}`, body: 'Jangan lupa input bunganya · ketuk untuk input', url: `#/finance/bunga?id=${x.account.id}&kind=deposito&basis=balance` });
     });
   }
 
