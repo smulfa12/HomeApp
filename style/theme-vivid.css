@@ -1,0 +1,272 @@
+/* ============================================================
+   THEME — Vivid (gaya kartu gradasi cerah)
+   Latar putih keunguan, aksen ungu, kartu & tile bergradasi
+   (ungu, tosca, oranye, pink, biru, kuning) dengan teks putih.
+   Aktif lewat <html data-style="vivid"> (service/theme.service.js).
+   Semua aturan di file ini hanya berlaku untuk gaya Vivid.
+   ============================================================ */
+:root[data-style='vivid'] {
+  --bg: #f4f5fb;
+  --surface: #ffffff;
+  --surface-soft: #f8f9fd;
+  --ink: #1f2343;
+  --muted: #9a9db4;
+  --line: #e9ebf5;
+  --tile: #eef0f8;
+
+  --accent: #6c5ce7;
+  --accent-ink: #5b4bd5;
+  --accent-soft: #eceafe;
+  --accent-shadow: rgba(108, 92, 231, 0.35);
+  --dark-1: #8e7bff;
+  --dark-2: #5f4fdc;
+
+  --ok: #12a597;
+  --ok-soft: #ddf7f3;
+  --warn: #f59e42;
+  --warn-ink: #c56a12;
+  --warn-soft: #fff1e2;
+  --danger: #ef4f72;
+  --danger-soft: #ffe4ea;
+  --pos: #12a597;
+  --neg: #ef4f72;
+
+  /* warna teks per menu (di atas putih) + latar muda */
+  --mint-bg: #ddf7f3;     --mint: #0fa596;
+  --peach-bg: #ffeadf;    --peach: #e8693d;
+  --sky-bg: #e2eeff;      --sky: #3c82e6;
+  --lavender-bg: #eceafe; --lavender: #6a5ae0;
+  --butter-bg: #fff2d9;   --butter: #d99211;
+  --rose-bg: #ffe4ea;     --rose: #e5486b;
+
+  --radius-lg: 24px;
+  --shadow: 0 8px 24px rgba(31, 35, 67, 0.06);
+  --shadow-pop: 0 14px 34px rgba(31, 35, 67, 0.16);
+  --glass: rgba(255, 255, 255, 0.5);
+  --glass-strong: rgba(255, 255, 255, 0.75);
+  --tabbar-bg: rgba(255, 255, 255, 0.96);
+  --line-strong: #d6d9ea;
+  --on-accent: #ffffff;
+  --font: 'Rubik', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+:root[data-style='vivid'][data-theme='dark'] {
+  --bg: #14152b;
+  --surface: #1e2040;
+  --surface-soft: #24274a;
+  --ink: #eef0ff;
+  --muted: #9ea2c8;
+  --line: #2d3060;
+  --tile: #262950;
+  --accent: #8e7bff;
+  --accent-ink: #b3a6ff;
+  --accent-soft: #2c2a5a;
+  --accent-shadow: rgba(0, 0, 0, 0.4);
+  --ok: #3fd6c4; --ok-soft: #16343a;
+  --warn: #ffb35c; --warn-ink: #ffc27a; --warn-soft: #3a2f22;
+  --danger: #ff7a96; --danger-soft: #41243a;
+  --pos: #3fd6c4; --neg: #ff7a96;
+  --mint-bg: #16343a;     --mint: #3fd6c4;
+  --peach-bg: #3a2a24;    --peach: #ffa47a;
+  --sky-bg: #1c2c4a;      --sky: #7fb2ff;
+  --lavender-bg: #2c2a5a; --lavender: #b3a6ff;
+  --butter-bg: #3a321c;   --butter: #ffcf6e;
+  --rose-bg: #41243a;     --rose: #ff8fa6;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --glass: rgba(255, 255, 255, 0.06);
+  --glass-strong: rgba(255, 255, 255, 0.1);
+  --tabbar-bg: rgba(30, 32, 64, 0.95);
+  --line-strong: #3c4072;
+  --on-accent: #ffffff;
+}
+
+/* Gradasi per menu (kartu besar, tile, statistik) */
+[data-style='vivid'] .tone-lavender { --t-grad: linear-gradient(145deg, #9b8aff 0%, #6a5ae0 100%); --t-glow: rgba(106, 90, 224, 0.32); }
+[data-style='vivid'] .tone-mint     { --t-grad: linear-gradient(145deg, #3fe0c8 0%, #17b2ae 100%); --t-glow: rgba(23, 178, 174, 0.3); }
+[data-style='vivid'] .tone-peach    { --t-grad: linear-gradient(145deg, #ffaa74 0%, #f2704a 100%); --t-glow: rgba(242, 112, 74, 0.3); }
+[data-style='vivid'] .tone-rose     { --t-grad: linear-gradient(145deg, #ff97ab 0%, #f05a7b 100%); --t-glow: rgba(240, 90, 123, 0.3); }
+[data-style='vivid'] .tone-sky      { --t-grad: linear-gradient(145deg, #74c6ff 0%, #4a88f2 100%); --t-glow: rgba(74, 136, 242, 0.3); }
+[data-style='vivid'] .tone-butter   { --t-grad: linear-gradient(145deg, #ffd06a 0%, #f5a524 100%); --t-glow: rgba(245, 165, 36, 0.3); }
+
+/* Garis gelombang tipis di pojok kartu (hiasan seperti grafik) */
+[data-style='vivid'] {
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 60'%3E%3Cpath d='M0 40 C20 10 40 10 60 32 S100 58 120 26 S150 8 160 20' fill='none' stroke='white' stroke-opacity='.55' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+/* ---------- Kartu bergradasi: teks putih ---------- */
+[data-style='vivid'] .big-card,
+[data-style='vivid'] .menu-tile,
+[data-style='vivid'] .stat,
+[data-style='vivid'] .hero-num {
+  background: var(--wave) right -8px bottom 6px / 62% auto no-repeat, var(--t-grad, var(--t-bg));
+  color: #fff;
+  box-shadow: 0 12px 26px var(--t-glow, transparent);
+}
+[data-style='vivid'] .stat { background: var(--t-grad, var(--t-bg)); }
+[data-style='vivid'] .big-card::before,
+[data-style='vivid'] .menu-tile::after { background: rgba(255, 255, 255, 0.14); }
+[data-style='vivid'] .big-card__top p,
+[data-style='vivid'] .big-card__arrow,
+[data-style='vivid'] .menu-tile__title,
+[data-style='vivid'] .menu-tile__desc,
+[data-style='vivid'] .stat span,
+[data-style='vivid'] .stat strong,
+[data-style='vivid'] .stat small,
+[data-style='vivid'] .hero-num > span,
+[data-style='vivid'] .hero-num small { color: #fff; }
+[data-style='vivid'] .menu-tile__desc,
+[data-style='vivid'] .big-card__top p,
+[data-style='vivid'] .stat span { opacity: 0.88; }
+[data-style='vivid'] .menu-tile__icon,
+[data-style='vivid'] .big-card__icon { background: rgba(255, 255, 255, 0.24); box-shadow: none; }
+[data-style='vivid'] .big-card__stats > div { background: rgba(255, 255, 255, 0.18); }
+[data-style='vivid'] .big-card__stats strong { color: #fff; }
+[data-style='vivid'] .big-card__stats small { color: rgba(255, 255, 255, 0.85); }
+[data-style='vivid'] .menu-tile__badge { background: #fff; color: var(--rose); }
+[data-style='vivid'] .menu-grid { gap: 14px; }
+[data-style='vivid'] .menu-tile { min-height: 140px; }
+[data-style='vivid'] .hero-num .bar { background: rgba(255, 255, 255, 0.3); }
+[data-style='vivid'] .hero-num .bar span { background: #fff; }
+
+/* Kartu saldo: gradasi ungu + gelombang */
+[data-style='vivid'] .balance-card {
+  background: var(--wave) right -10px bottom 18px / 55% auto no-repeat, linear-gradient(145deg, var(--dark-1) 0%, var(--dark-2) 100%);
+  box-shadow: 0 16px 32px var(--accent-shadow);
+}
+
+/* ---------- Header halaman: bersih, tanpa blok warna ---------- */
+[data-style='vivid'] .page-head { background: transparent; padding: 6px 2px 2px; margin: 0; }
+[data-style='vivid'] .page-head::after { display: none; }
+[data-style='vivid'] .page-head .icon-btn { background: var(--surface); box-shadow: var(--shadow); color: var(--accent); }
+[data-style='vivid'] .page-head h1 { font-size: 22px; font-weight: 700; }
+[data-style='vivid'] .page-head p { color: var(--muted); font-weight: 500; }
+[data-style='vivid'] .eye-btn { background: var(--surface); box-shadow: var(--shadow); color: var(--accent); }
+
+/* Home: "Rumah" gelap + "ku" ungu, seperti "Your Home" */
+[data-style='vivid'] .home-head h1 { font-weight: 700; letter-spacing: -0.3px; }
+[data-style='vivid'] .home-head h1 .accent-word { color: var(--accent); }
+[data-style='vivid'] .home-head .icon-btn { background: var(--surface); box-shadow: var(--shadow); }
+
+/* Kartu putih */
+[data-style='vivid'] .card { border-radius: 22px; }
+[data-style='vivid'] h2 { font-weight: 700; }
+
+/* Tombol utama bergradasi ungu */
+[data-style='vivid'] .btn--primary,
+[data-style='vivid'] .btn--peach,
+[data-style='vivid'] .btn--sky { background: linear-gradient(135deg, #8e7bff 0%, #6a5ae0 100%); }
+[data-style='vivid'] .btn--soft { background: var(--accent-soft); color: var(--accent-ink); }
+[data-style='vivid'] .chip--on { background: var(--accent); border-color: var(--accent); }
+[data-style='vivid'] .segmented button.on { background: var(--accent); color: #fff; box-shadow: 0 6px 14px var(--accent-shadow); }
+
+/* ---------- Tab bawah: ikon aktif di kotak ungu ---------- */
+[data-style='vivid'] .tabbar { border-top: 0; box-shadow: 0 -8px 28px rgba(31, 35, 67, 0.08); }
+[data-style='vivid'] .tabbar a { color: var(--muted); font-weight: 500; }
+[data-style='vivid'] .tabbar a span { width: 38px; height: 34px; display: grid; place-items: center; border-radius: 12px; font-size: 18px; filter: grayscale(1) opacity(0.55); }
+[data-style='vivid'] .tabbar a.on { background: none; color: var(--accent); font-weight: 700; }
+[data-style='vivid'] .tabbar a.on span { background: linear-gradient(135deg, #8e7bff, #6a5ae0); filter: none; transform: translateY(-2px); box-shadow: 0 8px 16px var(--accent-shadow); }
+
+/* Baris tagihan / ikon kecil memakai warna aksen */
+[data-style='vivid'] .bill-row__icon { background: var(--accent-soft); }
+[data-style='vivid'] .tax-setting { border-radius: 18px; }
+
+/* ============================================================
+   Menu "bento" zig-zag — pola berulang tiap 8 tile:
+   [1 tinggi][2 kecil]      [5 kecil][6 tinggi]
+   [1 tinggi][3 kecil]      [7 kecil][6 tinggi]
+   [4 lebar ......... ›]    [8 lebar ......... ›]
+   Urutan menu tetap; sisa di akhir menyesuaikan supaya tidak ada lubang.
+   ============================================================ */
+[data-style='vivid'] .menu-grid { grid-auto-rows: minmax(112px, auto); }
+[data-style='vivid'] .menu-tile { min-height: 0; border-radius: 26px; padding: 16px; justify-content: center; }
+[data-style='vivid'] .menu-tile .menu-tile__icon { width: 42px; height: 42px; font-size: 22px; border-radius: 14px; margin-bottom: 4px; }
+
+/* tile tinggi: kiri di blok ganjil, kanan di blok genap */
+[data-style='vivid'] .menu-tile:nth-child(8n + 1),
+[data-style='vivid'] .menu-tile:nth-child(8n + 6) { grid-row: span 2; justify-content: flex-end; padding: 18px; }
+[data-style='vivid'] .menu-tile:nth-child(8n + 6) { grid-column: 2; }
+[data-style='vivid'] .menu-tile:nth-child(8n + 1) .menu-tile__icon,
+[data-style='vivid'] .menu-tile:nth-child(8n + 6) .menu-tile__icon { width: 60px; height: 60px; font-size: 30px; border-radius: 20px; margin-bottom: auto; }
+[data-style='vivid'] .menu-tile:nth-child(8n + 1) .menu-tile__title,
+[data-style='vivid'] .menu-tile:nth-child(8n + 6) .menu-tile__title { font-size: 18px; }
+
+/* tile lebar (tiap tile ke-4): memanjang, ikon kiri, › kanan */
+[data-style='vivid'] .menu-tile:nth-child(4n),
+[data-style='vivid'] .menu-tile.is-wide {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 14px;
+  align-content: center;
+  min-height: 82px;
+  padding: 14px 18px;
+}
+[data-style='vivid'] .menu-tile:nth-child(4n) .menu-tile__icon,
+[data-style='vivid'] .menu-tile.is-wide .menu-tile__icon { grid-row: 1 / 3; width: 44px; height: 44px; font-size: 22px; margin: 0; }
+[data-style='vivid'] .menu-tile:nth-child(4n) .menu-tile__title,
+[data-style='vivid'] .menu-tile.is-wide .menu-tile__title { grid-column: 2; align-self: end; font-size: 15px; }
+[data-style='vivid'] .menu-tile:nth-child(4n) .menu-tile__desc,
+[data-style='vivid'] .menu-tile.is-wide .menu-tile__desc { grid-column: 2; align-self: start; }
+[data-style='vivid'] .menu-tile:nth-child(4n)::before,
+[data-style='vivid'] .menu-tile.is-wide::before {
+  content: '›'; grid-column: 3; grid-row: 1 / 3; width: 34px; height: 34px; display: grid; place-items: center;
+  border-radius: 12px; background: rgba(255, 255, 255, 0.22); color: #fff; font-size: 24px; font-weight: 600; line-height: 1;
+}
+[data-style='vivid'] .menu-tile:nth-child(4n) .menu-tile__badge,
+[data-style='vivid'] .menu-tile.is-wide .menu-tile__badge { top: 50%; right: 62px; transform: translateY(-50%); }
+
+/* sisa di akhir pola: 1 tile → lebar; 2 tile → kecil berdampingan */
+[data-style='vivid'] .menu-tile:nth-child(4n + 1):last-child {
+  grid-column: 1 / -1; grid-row: auto; display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto;
+  column-gap: 14px; align-content: center; min-height: 82px; padding: 14px 18px;
+}
+[data-style='vivid'] .menu-tile:nth-child(4n + 1):last-child .menu-tile__icon { grid-row: 1 / 3; width: 44px; height: 44px; font-size: 22px; margin: 0; }
+[data-style='vivid'] .menu-tile:nth-child(4n + 1):last-child .menu-tile__title { grid-column: 2; align-self: end; font-size: 15px; }
+[data-style='vivid'] .menu-tile:nth-child(4n + 1):last-child .menu-tile__desc { grid-column: 2; align-self: start; }
+[data-style='vivid'] .menu-tile:nth-child(4n + 1):last-child::before {
+  content: '›'; grid-column: 3; grid-row: 1 / 3; width: 34px; height: 34px; display: grid; place-items: center;
+  border-radius: 12px; background: rgba(255, 255, 255, 0.22); color: #fff; font-size: 24px; font-weight: 600; line-height: 1;
+}
+[data-style='vivid'] .menu-tile:nth-child(8n + 1):nth-last-child(2),
+[data-style='vivid'] .menu-tile:nth-child(8n + 6):last-child { grid-row: auto; justify-content: center; padding: 16px; }
+[data-style='vivid'] .menu-tile:nth-child(8n + 1):nth-last-child(2) .menu-tile__icon,
+[data-style='vivid'] .menu-tile:nth-child(8n + 6):last-child .menu-tile__icon { width: 42px; height: 42px; font-size: 22px; margin-bottom: 4px; }
+[data-style='vivid'] .menu-tile:nth-child(8n + 1):nth-last-child(2) .menu-tile__title,
+[data-style='vivid'] .menu-tile:nth-child(8n + 6):last-child .menu-tile__title { font-size: 15px; }
+
+/* sedikit hidup: tile naik pelan saat disorot */
+[data-style='vivid'] .menu-tile { transition: transform 0.18s ease, box-shadow 0.18s ease; }
+@media (hover: hover) {
+  [data-style='vivid'] .menu-tile:hover { transform: translateY(-3px); box-shadow: 0 16px 30px var(--t-glow, transparent); }
+}
+
+/* ============================================================
+   Tanpa hiasan: tidak ada garis gelombang & bulatan di pojok
+   ============================================================ */
+[data-style='vivid'] { --wave: none; }
+[data-style='vivid'] .menu-tile::after,
+[data-style='vivid'] .big-card::before,
+[data-style='vivid'] .balance-card::after,
+[data-style='vivid'] .page-head::after { display: none; }
+
+/* ============================================================
+   Ikon garis (style/icons.js): Vivid → ikon garis, Sage → emoji
+   ============================================================ */
+.glyph { display: inline-grid; place-items: center; line-height: 1; }
+.glyph__line { display: none; }
+[data-style='vivid'] .glyph--svg .glyph__emoji { display: none; }
+[data-style='vivid'] .glyph--svg .glyph__line { display: block; width: 1em; height: 1em; }
+[data-style='vivid'] .menu-tile__icon .glyph__line,
+[data-style='vivid'] .big-card__icon .glyph__line { width: 0.95em; height: 0.95em; stroke-width: 1.9; }
+[data-style='vivid'] .menu-tile__icon,
+[data-style='vivid'] .big-card__icon { color: #fff; }
+[data-style='vivid'] .page-head__emoji { width: 40px; height: 40px; display: inline-grid; place-items: center; border-radius: 13px; background: var(--accent-soft); color: var(--accent); font-size: 21px; }
+[data-style='vivid'] .page-head__emoji:not(:has(.glyph--svg)) { background: transparent; font-size: 26px; }
+[data-style='vivid'] .tabbar a span { filter: none; color: var(--muted); }
+[data-style='vivid'] .tabbar a span .glyph__line { width: 21px; height: 21px; }
+[data-style='vivid'] .tabbar a.on span { color: #fff; }
+[data-style='vivid'] .quick > span { color: var(--t-ink); }
+[data-style='vivid'] .setting-row > span { color: var(--accent); background: var(--accent-soft); }
+[data-style='vivid'] .setting-row--danger > span { color: var(--danger); background: var(--danger-soft); }
+[data-style='vivid'] .home-head .icon-btn { color: var(--accent); }

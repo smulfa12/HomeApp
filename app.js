@@ -11,6 +11,7 @@ import { initData, needsLogin } from './service/sync.service.js';
 import { isUserBusy } from './service/ui.service.js';
 import { enableAutoUpdate } from './service/update.service.js';
 import { canPath, MENUS, can } from './service/access.service.js';
+import { glyph } from './style/icons.js';
 import { startNotifications } from './service/notification.service.js';
 import './service/theme.service.js'; // tema terang / gelap
 
@@ -89,6 +90,9 @@ const router = createRouter({
   },
 });
 MODULES.forEach((m) => router.register(m));
+
+// Tab bar: emoji + ikon garis (gaya Vivid memakai ikon garis)
+document.querySelectorAll('.tabbar a > span').forEach((s) => (s.innerHTML = glyph(s.textContent.trim())));
 
 // Tombol 👁 (sembunyikan nominal) → gambar ulang halaman yang sedang dibuka
 window.addEventListener('rumahku:rerender', () => router.rerender());

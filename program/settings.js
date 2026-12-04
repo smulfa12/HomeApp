@@ -10,6 +10,7 @@ import { navigate } from '../service/router.service.js';
 import { APP_VERSION } from '../service/version.service.js';
 import { can, isAdmin, isManaged } from '../service/access.service.js';
 import * as notif from '../service/notification.service.js';
+import { glyph } from '../style/icons.js';
 import * as theme from '../service/theme.service.js';
 
 const STATUS = {
@@ -58,15 +59,15 @@ export default {
     const cloud = syncState().mode === 'cloud';
     const admin = isAdmin();
     const rows = [
-      admin && isManaged() && '<a class="setting-row" href="#/configure"><span>🔐</span><div><strong>Configure</strong><small>Role admin / user & menu yang boleh dibuka tiap akun</small></div></a>',
-      can('finance') && '<a class="setting-row" href="#/finance/akun?from=settings"><span>💳</span><div><strong>Accounts</strong><small>Tambah / atur tempat penyimpanan uang & hutang</small></div></a>',
-      can('inventory') && '<a class="setting-row" href="#/inventory/lokasi-atur?from=settings"><span>📍</span><div><strong>Inventory Locations</strong><small>Atur tempat penyimpanan barang</small></div></a>',
-      can('finance') && '<a class="setting-row" href="#/finance/kategori?from=settings"><span>🗂️</span><div><strong>Budget Categories</strong><small>Atur kategori pengeluaran & pemasukan sendiri</small></div></a>',
-      can('finance') && '<a class="setting-row" href="#/finance/transfer"><span>🔁</span><div><strong>Transfer</strong><small>Pindah saldo antar dompet / rekening, bayar hutang</small></div></a>',
-      '<button class="setting-row" data-export><span>💾</span><div><strong>Backup</strong><small>Unduh file cadangan (.json)</small></div></button>',
-      admin && `<label class="setting-row"><input type="file" accept="application/json" hidden data-import /><span>📂</span><div><strong>Restore</strong><small>Dari file backup${cloud ? ' (menggantikan data di database)' : ''}</small></div></label>`,
-      admin && '<button class="setting-row" data-demo><span>🧸</span><div><strong>Load Sample Data</strong><small>Untuk mencoba semua fitur</small></div></button>',
-      admin && `<button class="setting-row setting-row--danger" data-reset><span>🗑️</span><div><strong>Delete All Data</strong><small>${cloud ? 'Termasuk di database, untuk semua anggota keluarga' : 'Tidak bisa dibatalkan'}</small></div></button>`,
+      admin && isManaged() && '<a class="setting-row" href="#/configure"><span>' + glyph('🔐') + '</span><div><strong>Configure</strong><small>Role admin / user & menu yang boleh dibuka tiap akun</small></div></a>',
+      can('finance') && '<a class="setting-row" href="#/finance/akun?from=settings"><span>' + glyph('💳') + '</span><div><strong>Accounts</strong><small>Tambah / atur tempat penyimpanan uang & hutang</small></div></a>',
+      can('inventory') && '<a class="setting-row" href="#/inventory/lokasi-atur?from=settings"><span>' + glyph('📍') + '</span><div><strong>Inventory Locations</strong><small>Atur tempat penyimpanan barang</small></div></a>',
+      can('finance') && '<a class="setting-row" href="#/finance/kategori?from=settings"><span>' + glyph('🗂️') + '</span><div><strong>Budget Categories</strong><small>Atur kategori pengeluaran & pemasukan sendiri</small></div></a>',
+      can('finance') && '<a class="setting-row" href="#/finance/transfer"><span>' + glyph('🔁') + '</span><div><strong>Transfer</strong><small>Pindah saldo antar dompet / rekening, bayar hutang</small></div></a>',
+      '<button class="setting-row" data-export><span>' + glyph('💾') + '</span><div><strong>Backup</strong><small>Unduh file cadangan (.json)</small></div></button>',
+      admin && `<label class="setting-row"><input type="file" accept="application/json" hidden data-import /><span>${glyph('📂')}</span><div><strong>Restore</strong><small>Dari file backup${cloud ? ' (menggantikan data di database)' : ''}</small></div></label>`,
+      admin && '<button class="setting-row" data-demo><span>' + glyph('🧸') + '</span><div><strong>Load Sample Data</strong><small>Untuk mencoba semua fitur</small></div></button>',
+      admin && `<button class="setting-row setting-row--danger" data-reset><span>${glyph('🗑️')}</span><div><strong>Delete All Data</strong><small>${cloud ? 'Termasuk di database, untuk semua anggota keluarga' : 'Tidak bisa dibatalkan'}</small></div></button>`,
     ].filter(Boolean);
     el.innerHTML = `
       ${pageHeader({ title: 'Settings', subtitle: cloud ? 'Data tersimpan di database Supabase' : 'Data tersimpan di HP ini', emoji: '⚙️', tone: 'sky' })}
@@ -77,6 +78,9 @@ export default {
       <section class="card" data-notif></section>
       <section class="card">
         <h2>🎨 Appearance</h2>
+        <div class="segmented" role="radiogroup" aria-label="Gaya tampilan">
+          ${theme.STYLES.map(([k, l]) => `<button type="button" data-style-pick="${k}" class="${theme.getStyle() === k ? 'on' : ''}">${l}</button>`).join('')}
+        </div>
         <div class="segmented" role="radiogroup" aria-label="Tema">
           ${theme.MODES.map(([k, l]) => `<button type="button" data-theme-mode="${k}" class="${theme.getMode() === k ? 'on' : ''}">${l}</button>`).join('')}
         </div>
@@ -169,7 +173,13 @@ export default {
       navigate('/');
     });
 
-    /* ---------- Tema ---------- */
+    /* ---------- Gaya & tema ---------- */
+    el.querySelectorAll('[data-style-pick]').forEach((b) =>
+      b.addEventListener('click', () => {
+        theme.setStyle(b.dataset.stylePick);
+        el.querySelectorAll('[data-style-pick]').forEach((x) => x.classList.toggle('on', x === b));
+      })
+    );
     el.querySelectorAll('[data-theme-mode]').forEach((b) =>
       b.addEventListener('click', () => {
         theme.setMode(b.dataset.themeMode);

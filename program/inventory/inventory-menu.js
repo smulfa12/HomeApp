@@ -1,6 +1,7 @@
 /**
  * Menu Utama Inventory Rumah
  */
+import { glyph } from '../../style/icons.js';
 import { pageHeader } from '../../service/ui.service.js';
 import { sessionCount } from '../../service/shopping.service.js';
 import { summary, expiringItems, listItems } from '../../service/inventory.service.js';
@@ -41,7 +42,7 @@ export default {
         ${MENUS.map(
           (m) => `
           <a class="menu-tile tone-${m.tone}" href="${m.href}">
-            <span class="menu-tile__icon">${m.emoji}</span>
+            <span class="menu-tile__icon">${glyph(m.emoji)}</span>
             <span class="menu-tile__title">${m.title}</span>
             <span class="menu-tile__desc">${m.desc}</span>
             ${m.badgeKey && s[m.badgeKey] ? `<span class="menu-tile__badge">${s[m.badgeKey]}</span>` : ''}

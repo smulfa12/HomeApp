@@ -590,3 +590,4 @@ select.input {
 .picker__opt-bal { flex: none; }
 .picker__empty { padding: 10px; }
 .period-caption { margin-top: -2px; }
+.acc-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }

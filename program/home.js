@@ -10,6 +10,7 @@ import * as act from '../service/activity.service.js';
 import { today } from '../service/format.service.js';
 import { todoRow } from './shared/todo-row.js';
 import { can, isAdmin } from '../service/access.service.js';
+import { glyph } from '../style/icons.js';
 import * as bill from '../service/bill.service.js';
 import { billRow, openPaySheet } from './finance/tagihan.js';
 
@@ -87,8 +88,8 @@ export default {
       : '';
 
     const quick = [
-      ...(can('inventory') ? ['<a class="quick tone-mint" href="#/inventory/input"><span>📥</span>Stock In</a>', '<a class="quick tone-peach" href="#/inventory/keluar"><span>📤</span>Stock Out</a>'] : []),
-      ...(can('finance') ? ['<a class="quick tone-sky" href="#/finance/expense"><span>🧾</span>Scan Receipt</a>', '<a class="quick tone-butter" href="#/finance/income"><span>💰</span>Income</a>'] : []),
+      ...(can('inventory') ? ['<a class="quick tone-mint" href="#/inventory/input"><span>' + glyph('📥') + '</span>Stock In</a>', '<a class="quick tone-peach" href="#/inventory/keluar"><span>' + glyph('📤') + '</span>Stock Out</a>'] : []),
+      ...(can('finance') ? ['<a class="quick tone-sky" href="#/finance/expense"><span>' + glyph('🧾') + '</span>Scan Receipt</a>', '<a class="quick tone-butter" href="#/finance/income"><span>' + glyph('💰') + '</span>Income</a>'] : []),
     ];
     const menuCount = ['inventory', 'finance', 'kegiatan', 'resep'].filter(can).length;
 
@@ -96,10 +97,10 @@ export default {
       <header class="home-head">
         <div>
           <p class="muted">${hello} ${icon}</p>
-          <h1>Rumahku</h1>
+          <h1>Rumah<span class="accent-word">ku</span></h1>
           ${sync.mode === 'cloud' ? `<a class="sync-pill sync-pill--${sync.status}" href="#/settings" data-sync-pill>${pillHtml(sync)}</a>` : ''}
         </div>
-        <div class="row gap-sm">${can('finance') ? eyeButton() : ''}<a class="icon-btn" href="#/settings" aria-label="Pengaturan">⚙️</a></div>
+        <div class="row gap-sm">${can('finance') ? eyeButton() : ''}<a class="icon-btn" href="#/settings" aria-label="Pengaturan">${glyph('⚙️')}</a></div>
       </header>
 
       ${empty ? `
@@ -115,7 +116,7 @@ export default {
 
       ${can('inventory') ? `<a class="big-card tone-mint" href="#/inventory">
         <div class="big-card__top">
-          <span class="big-card__icon">📦</span>
+          <span class="big-card__icon">${glyph('📦')}</span>
           <div><h2>Home Inventory</h2><p>${is.totalItems} barang di ${is.locations} lokasi</p></div>
           <span class="big-card__arrow">›</span>
         </div>
@@ -127,7 +128,7 @@ export default {
 
       ${can('finance') ? `<a class="big-card tone-lavender" href="#/finance">
         <div class="big-card__top">
-          <span class="big-card__icon">💰</span>
+          <span class="big-card__icon">${glyph('💰')}</span>
           <div><h2>Home Finance</h2><p>${monthLabel(thisMonth())}</p></div>
           <span class="big-card__arrow">›</span>
         </div>

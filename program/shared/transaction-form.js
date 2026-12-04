@@ -1,9 +1,10 @@
 /**
  * Form transaksi (dipakai Input Income & Input Expense) + editor transaksi.
  */
-import { esc, options, bindMoneyInput, formData, toast, openSheet, confirmDialog } from '../../service/ui.service.js';
+import { esc, bindMoneyInput, formData, toast, openSheet, confirmDialog } from '../../service/ui.service.js';
 import { today, parseNumber } from '../../service/format.service.js';
 import * as fin from '../../service/finance.service.js';
+import { accountPicker } from './account-picker.js';
 
 export function transactionFormHtml(type, { amount = '', date = today(), note = '', category, accountId, editing = false } = {}) {
   const cats = fin.getCategories(type);
@@ -41,11 +42,10 @@ export function transactionFormHtml(type, { amount = '', date = today(), note = 
           <span>Tanggal</span>
           <input class="input" type="date" name="date" value="${esc(date)}" required />
         </label>
-        <label class="field">
-          <span>${type === 'income' ? 'Masuk ke' : 'Dibayar dari'}</span>
-          <select class="input" name="accountId">${options(accounts, accountId || null, { valueKey: 'id', labelKey: (a) => `${fin.accountIcon(a)} ${a.name}` })}</select>
+        <div class="acc-field">
+          <div data-acc-picker data-selected="${esc(accountId || accounts[0]?.id || '')}" data-label="${type === 'income' ? 'Masuk ke' : 'Dibayar dari'}"></div>
           ${editing ? '' : `<a class="link small" href="#/finance/akun">+ Tambah dompet / rekening</a>`}
-        </label>
+        </div>
       </div>
       <label class="field">
         <span>Catatan</span>
@@ -65,6 +65,13 @@ export function transactionFormHtml(type, { amount = '', date = today(), note = 
 export function bindTransactionForm(root, type, { onSaved, extra = () => ({}), editId } = {}) {
   const form = root.querySelector('[data-tx-form]');
   bindMoneyInput(form.amount);
+  // pilih rekening: dropdown yang bisa diketik
+  form.querySelectorAll('[data-acc-picker]').forEach((box) => {
+    const accounts = fin.listAccounts('asset');
+    const sel = box.dataset.selected;
+    if (sel && !accounts.some((a) => a.id === sel) && fin.getAccount(sel)) accounts.push(fin.getAccount(sel)); // akun arsip yang sedang dipakai
+    accountPicker(box, { accounts, selected: sel, name: 'accountId', label: box.dataset.label });
+  });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const data = formData(form);
