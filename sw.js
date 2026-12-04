@@ -14,6 +14,7 @@ const CORE = [
   './style/components.css',
   './style/pages.css',
   './style/theme-vivid.css',
+  './style/icons.js',
   './style/assets/icon.svg',
   './style/assets/icon-192.png',
   './service/storage.service.js',

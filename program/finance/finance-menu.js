@@ -1,6 +1,7 @@
 /**
  * Menu Utama Financial Rumah
  */
+import { glyph } from '../../style/icons.js';
 import { pageHeader, eyeButton } from '../../service/ui.service.js';
 import { rupiah, rupiahShort, thisMonth, monthLabel } from '../../service/format.service.js';
 import * as fin from '../../service/finance.service.js';
@@ -52,7 +53,7 @@ export default {
         ${MENUS.map(
           (m) => `
           <a class="menu-tile tone-${m.tone}" href="${m.href}">
-            <span class="menu-tile__icon">${m.emoji}</span>
+            <span class="menu-tile__icon">${glyph(m.emoji)}</span>
             <span class="menu-tile__title">${m.title}</span>
             <span class="menu-tile__desc">${m.desc}</span>
           </a>`

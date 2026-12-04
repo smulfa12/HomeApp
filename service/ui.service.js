@@ -5,6 +5,7 @@
  * filter periode, dan helper escape HTML.
  */
 import { periodRange, amountsHidden, setAmountsHidden, dateLabel } from './format.service.js';
+import { glyph } from '../style/icons.js';
 
 export function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -16,7 +17,7 @@ export function pageHeader({ title, subtitle = '', emoji = '', tone = 'mint', ba
     <header class="page-head tone-${tone}">
       ${back ? `<a class="icon-btn" href="${back}" aria-label="Kembali">‹</a>` : ''}
       <div class="page-head__text">
-        <h1>${emoji ? `<span class="page-head__emoji">${emoji}</span>` : ''}${esc(title)}</h1>
+        <h1>${emoji ? `<span class="page-head__emoji">${glyph(emoji)}</span>` : ''}${esc(title)}</h1>
         ${subtitle ? `<p>${esc(subtitle)}</p>` : ''}
       </div>
       ${eye ? eyeButton() : ''}
