@@ -6,6 +6,7 @@ import { pageHeader, esc, periodFilter, emptyState, toast } from '../../service/
 import { rupiah, dateLabel } from '../../service/format.service.js';
 import * as fin from '../../service/finance.service.js';
 import { openTransactionEditor } from '../shared/transaction-form.js';
+import { accountPicker } from '../shared/account-picker.js';
 
 /** Judul & keterangan satu baris mutasi dari sudut pandang rekening ini. */
 function describe(acc, t) {
@@ -34,7 +35,8 @@ export default {
     el.innerHTML = `
       ${pageHeader({ title: 'Account Statement', subtitle: 'Mutasi per rekening & dompet', emoji: '📜', tone: 'sky', back: '#/finance', eye: true })}
       ${accounts.length ? `
-      <div class="chips" data-accs>${accounts.map((a) => `<button class="chip ${a.id === accId ? 'chip--on' : ''}" data-acc="${a.id}">${fin.accountIcon(a)} ${esc(a.name)}</button>`).join('')}</div>
+      <div data-picker></div>
+      <div class="tax-setting" data-periodset></div>
       <div data-period></div>
       <div data-body></div>` : `<section class="card">${emptyState('💳', 'Belum ada rekening', 'Tambahkan dompet / rekening dulu.', '<a class="btn btn--primary" href="#/finance/akun">Manage Accounts</a>')}</section>`}`;
     if (!accounts.length) return;
@@ -124,19 +126,57 @@ export default {
       });
     };
 
-    el.querySelectorAll('[data-acc]').forEach((b) =>
-      b.addEventListener('click', () => {
-        accId = b.dataset.acc;
+    // pilih rekening: dropdown yang bisa dicari (ketik 1 huruf langsung tersaring)
+    accountPicker(el.querySelector('[data-picker]'), {
+      accounts,
+      selected: accId,
+      onChange: (id) => {
+        accId = id;
         sessionStorage.setItem('mutasi-acc', accId);
-        el.querySelectorAll('[data-acc]').forEach((x) => x.classList.toggle('chip--on', x === b));
         q = '';
         draw();
-      })
-    );
-    el.querySelector('[data-acc].chip--on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-    periodFilter(el.querySelector('[data-period]'), (r) => {
-      range = r;
-      draw();
+      },
     });
+
+    // periode: tgl mulai (default 25 → 25 s/d 24), bisa diubah di baris kecil ini
+    let preset = sessionStorage.getItem('mutasi-preset') || 'this-month';
+    const drawPeriod = () => {
+      const day = fin.getPeriodStartDay();
+      periodFilter(el.querySelector('[data-period]'), (r) => {
+        range = r;
+        draw();
+      }, preset, { startDay: day });
+      el.querySelectorAll('[data-period] [data-p]').forEach((b) => b.addEventListener('click', () => {
+        preset = b.dataset.p;
+        sessionStorage.setItem('mutasi-preset', preset);
+      }));
+    };
+    const setBox = el.querySelector('[data-periodset]');
+    const drawSetting = (editing = false) => {
+      const day = fin.getPeriodStartDay();
+      setBox.innerHTML = editing
+        ? `<span>📅 Periode mulai tgl</span>
+           <input class="input input--sm period-day" data-day-in type="number" inputmode="numeric" min="1" max="28" value="${day}" />
+           <button class="btn btn--primary btn--sm" data-day-save>Simpan</button>`
+        : `<span>📅 Periode: tgl <b>${day}</b> s/d tgl <b>${day > 1 ? day - 1 : 'akhir bulan'}</b></span><button class="link small" data-day-edit>ubah</button>`;
+      setBox.querySelector('[data-day-edit]')?.addEventListener('click', () => {
+        drawSetting(true);
+        setBox.querySelector('[data-day-in]').focus();
+      });
+      const save = () => {
+        try {
+          fin.setPeriodStartDay(setBox.querySelector('[data-day-in]').value);
+          toast(`📅 Periode mulai tgl ${fin.getPeriodStartDay()}`);
+          drawSetting();
+          drawPeriod();
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      };
+      setBox.querySelector('[data-day-save]')?.addEventListener('click', save);
+      setBox.querySelector('[data-day-in]')?.addEventListener('keydown', (e) => e.key === 'Enter' && save());
+    };
+    drawSetting();
+    drawPeriod();
   },
 };
