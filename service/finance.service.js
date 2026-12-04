@@ -426,7 +426,11 @@ export function listTransfers({ from = '0000-01-01', to = '9999-12-31' } = {}) {
   const all = transactions.all();
   return all
     .filter((t) => t.type === 'transfer' && t.date >= from && t.date <= to)
-    .map((t) => ({ ...t, fee: all.filter((x) => x.refId === t.id).reduce((s, x) => s + x.amount, 0) }))
+    .map((t) => ({
+      ...t,
+      fee: all.filter((x) => x.refId === t.id && x.source !== 'cicilan-bunga').reduce((s, x) => s + x.amount, 0),
+      interest: all.filter((x) => x.refId === t.id && x.source === 'cicilan-bunga').reduce((s, x) => s + x.amount, 0),
+    }))
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
 }
 
@@ -444,7 +448,7 @@ export function updateTransfer(id, { fromId, toId, amount, fee = 0, date, note =
   if (!accounts.get(fromId) || !to) throw new Error('Akun tidak ditemukan');
 
   const updated = transactions.update(id, { amount: n, accountId: fromId, toAccountId: toId, date: date || tf.date, note: note.trim() });
-  const fees = transactions.filter((t) => t.refId === id);
+  const fees = transactions.filter((t) => t.refId === id && t.source !== 'cicilan-bunga');
   if (f > 0) {
     const patch = { amount: f, accountId: fromId, date: updated.date, note: `Biaya transfer ke ${to.name}` };
     if (fees.length) {
@@ -687,7 +691,11 @@ function removeBudgetCategory(name) {
 /** Budget vs realisasi untuk bulan "YYYY-MM". */
 export function budgetVsActual(month) {
   const plan = getBudget(month);
-  const actual = sumByCategory(listTransactions({ type: 'expense', from: `${month}-01`, to: `${month}-31` }));
+  // pengeluaran + pokok cicilan (transfer ke akun hutang yang ditandai cicilan) → total cicilan masuk budget
+  const from = `${month}-01`;
+  const to = `${month}-31`;
+  const principal = transactions.filter((t) => t.type === 'transfer' && t.source === 'cicilan' && t.date >= from && t.date <= to);
+  const actual = sumByCategory([...listTransactions({ type: 'expense', from, to }), ...principal]);
   const actualMap = Object.fromEntries(actual.map((a) => [a.category, a.total]));
   const cats = [...new Set([...Object.keys(plan), ...Object.keys(actualMap)])];
   const rows = cats
@@ -896,4 +904,58 @@ export function setPeriodStartDay(day) {
   const d = Math.round(Number(day));
   if (!(d >= 1 && d <= 28)) throw new Error('Tanggal mulai periode 1–28');
   save(PERIOD_KEY, d);
+}
+
+/* ---------- Bayar cicilan (KPR, kendaraan, paylater, …) ---------- */
+// Total cicilan = POKOK + BUNGA.
+//  - pokok : transfer rekening → akun hutang (source 'cicilan'), mengurangi saldo & hutang.
+//            Bukan beban (kekayaan bersih tetap), tapi IKUT budget di kategorinya.
+//  - bunga : pengeluaran (source 'cicilan-bunga', refId → transfer pokok) = beban di P&L & budget.
+export const INSTALLMENT_CATEGORY = { name: 'Cicilan & Hutang', emoji: '🏦' };
+
+export function payInstallment({ fromId, loanId, total, interest = 0, fee = 0, date, note = '', category = INSTALLMENT_CATEGORY.name }) {
+  const loan = accounts.get(loanId);
+  const from = accounts.get(fromId);
+  if (!from) throw new Error('Pilih rekening pembayar');
+  if (!loan || loan.type !== 'liability') throw new Error('Pilih akun hutang / cicilan');
+  const sum = Math.round(Number(total) || 0);
+  const bunga = Math.round(Number(interest) || 0);
+  if (sum <= 0) throw new Error('Isi total cicilan');
+  if (bunga < 0 || bunga > sum) throw new Error('Bagian bunga tidak boleh lebih dari total cicilan');
+  const pokok = sum - bunga;
+  const day = date || today();
+  const cat = category || INSTALLMENT_CATEGORY.name;
+  if (!findCat(getCategories('expense', { includeHidden: true }), cat)) addCategory('expense', { name: cat, emoji: INSTALLMENT_CATEGORY.emoji });
+  const text = (note || '').trim() || `Cicilan ${loan.name}`;
+
+  let transfer = null;
+  if (pokok > 0) {
+    transfer = addTransfer({ fromId, toId: loanId, amount: pokok, fee, date: day, note: text });
+    transfer = transactions.update(transfer.id, { source: 'cicilan', category: cat });
+  }
+  let interestTx = null;
+  if (bunga > 0) {
+    interestTx = transactions.add({
+      type: 'expense', amount: bunga, category: cat, accountId: fromId, toAccountId: '', date: day,
+      note: `Bunga ${text}`, source: 'cicilan-bunga', refId: transfer?.id || '',
+    });
+  }
+  return { transfer, interestTx, principal: pokok, interest: bunga, total: sum, main: transfer || interestTx };
+}
+
+/** Bunga cicilan terakhir untuk akun hutang ini (untuk isian awal). */
+export function lastInstallmentInterest(loanId) {
+  const last = transactions
+    .filter((t) => t.type === 'transfer' && t.source === 'cicilan' && t.toAccountId === loanId)
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  if (!last) return 0;
+  return transactions.filter((x) => x.refId === last.id && x.source === 'cicilan-bunga').reduce((s, x) => s + x.amount, 0);
+}
+
+/** Hapus catatan cicilan (pokok + bunga + biaya admin). */
+export function deleteInstallment(mainId) {
+  const t = transactions.get(mainId);
+  if (!t) return;
+  if (t.type === 'transfer') deleteTransfer(mainId);
+  else transactions.remove(mainId);
 }

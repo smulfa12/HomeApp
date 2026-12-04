@@ -5,6 +5,7 @@
  */
 import { pageHeader, esc, bindMoneyInput, toast, confirmDialog, periodFilter, emptyState, openSheet } from '../../service/ui.service.js';
 import { accountPicker } from '../shared/account-picker.js';
+import { installmentSplit } from './tagihan.js';
 import { rupiah, parseNumber, today, dateLabel } from '../../service/format.service.js';
 import * as fin from '../../service/finance.service.js';
 
@@ -42,9 +43,18 @@ export default {
         </div>
         <div class="tf-kind" data-kind></div>
 
-        <label class="field"><span>Nominal</span>
+        <div class="tf-cicilan hidden" data-cicilan>
+          <label class="switch-row"><input type="checkbox" name="cicilan" /> <span>🏠 Ini pembayaran <b>cicilan</b> (KPR, kendaraan, pinjaman) — total masuk budget, bunga jadi beban</span></label>
+        </div>
+
+        <label class="field"><span data-amount-label>Nominal</span>
           <div class="money tone-sky"><span>Rp</span><input name="amount" inputmode="numeric" placeholder="0" required /></div>
         </label>
+        <div class="hidden" data-cicilan-fields>
+          <label class="field"><span>Bagian bunga <small class="muted">(dari total cicilan, lihat rincian angsuran)</small></span>
+            <div class="money money--sm"><span>Rp</span><input name="interest" inputmode="numeric" placeholder="0" /></div></label>
+          <div class="interest-calc" data-split></div>
+        </div>
         <div class="grid-2">
           <label class="field"><span>Biaya admin (opsional)</span>
             <div class="money money--sm"><span>Rp</span><input name="fee" inputmode="numeric" placeholder="0" /></div>
@@ -80,6 +90,38 @@ export default {
     });
     bindMoneyInput(form.amount);
     bindMoneyInput(form.fee);
+    bindMoneyInput(form.interest);
+
+    /* ---------- Cicilan: tujuan akun hutang ---------- */
+    let cicilanFor = ''; // akun hutang yang sedang ditampilkan pilihan cicilannya
+    const isCicilan = () => !el.querySelector('[data-cicilan]').classList.contains('hidden') && form.cicilan.checked;
+    const drawSplit = () => {
+      const on = isCicilan();
+      el.querySelector('[data-cicilan-fields]').classList.toggle('hidden', !on);
+      el.querySelector('[data-amount-label]').textContent = on ? 'Total cicilan dibayar' : 'Nominal';
+      form.querySelector('[type=submit]').textContent = on ? '🏠 Bayar Cicilan' : '🔁 Transfer';
+      if (!on) return;
+      const total = parseNumber(form.amount.value) || 0;
+      const interest = Math.min(total, parseNumber(form.interest.value) || 0);
+      el.querySelector('[data-split]').innerHTML = installmentSplit(total, interest, fin.getAccount(toId));
+    };
+    const syncCicilan = () => {
+      const to = fin.getAccount(toId);
+      const from = fin.getAccount(fromId);
+      const show = to?.type === 'liability' && from?.type === 'asset';
+      el.querySelector('[data-cicilan]').classList.toggle('hidden', !show);
+      if (show && cicilanFor !== toId) {
+        // akun cicilan (KPR, kendaraan, pinjaman) → otomatis dicentang; kartu kredit / paylater tidak
+        cicilanFor = toId;
+        form.cicilan.checked = to.group === 'Cicilan / Kredit';
+        const last = fin.lastInstallmentInterest(toId);
+        form.interest.value = last ? last.toLocaleString('id-ID') : '';
+      }
+      drawSplit();
+    };
+    form.cicilan.addEventListener('change', drawSplit);
+    form.amount.addEventListener('input', drawSplit);
+    form.interest.addEventListener('input', drawSplit);
 
     const balLabel = (id) => {
       const a = fin.getAccount(id);
@@ -102,6 +144,7 @@ export default {
         'Pindah saldo': '🔁 Pindah saldo: tidak dihitung sebagai pemasukan / pengeluaran.',
       }[kind];
       el.querySelector('[data-kind]').textContent = hint || '';
+      syncCicilan();
     };
 
     el.querySelector('[data-swap]').addEventListener('click', () => {
@@ -128,8 +171,13 @@ export default {
         if (!ok) return;
       }
       try {
-        fin.addTransfer({ fromId, toId, amount, fee, date: form.date.value, note: form.note.value });
-        toast(`✅ ${rupiah(amount)} dipindahkan ke ${fin.getAccount(toId).name}`);
+        if (isCicilan()) {
+          const r = fin.payInstallment({ fromId, loanId: toId, total: amount, interest: parseNumber(form.interest.value), fee, date: form.date.value, note: form.note.value });
+          toast(`🏠 Cicilan ${rupiah(r.total)} tercatat · ${fin.getAccount(toId).name} berkurang ${rupiah(r.principal)}`);
+        } else {
+          fin.addTransfer({ fromId, toId, amount, fee, date: form.date.value, note: form.note.value });
+          toast(`✅ ${rupiah(amount)} dipindahkan ke ${fin.getAccount(toId).name}`);
+        }
         form.amount.value = '';
         form.fee.value = '';
         form.note.value = '';
@@ -157,7 +205,7 @@ export default {
               <span class="tx-list__icon tone-sky">🔁</span>
               <div class="grow">
                 <div class="tx-list__title tf-route">${name(t.accountId)} → ${name(t.toAccountId)}</div>
-                <div class="muted small">${dateLabel(t.date)} · ${fin.transferKind(fin.getAccount(t.accountId), fin.getAccount(t.toAccountId))}${t.fee ? ` · admin ${rupiah(t.fee)}` : ''}${t.note ? ` · ${esc(t.note)}` : ''}</div>
+                <div class="muted small">${dateLabel(t.date)} · ${t.source === 'cicilan' ? `🏠 Cicilan${t.interest ? ` (+ bunga ${rupiah(t.interest)})` : ''}` : fin.transferKind(fin.getAccount(t.accountId), fin.getAccount(t.toAccountId))}${t.fee ? ` · admin ${rupiah(t.fee)}` : ''}${t.note ? ` · ${esc(t.note)}` : ''}</div>
               </div>
               <div class="tx-list__amt text-sky">${rupiah(t.amount)}</div>
               <span class="tx-list__edit" aria-hidden="true">✏️</span>

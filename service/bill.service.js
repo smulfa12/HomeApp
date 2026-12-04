@@ -45,6 +45,7 @@ export function saveBill(data) {
     amount,
     category: data.category || 'Lainnya',
     accountId: data.accountId || '',
+    loanAccountId: data.loanAccountId || '', // tagihan cicilan untuk akun hutang ini (KPR, kendaraan, …)
     dueDay,
     intervalMonths: INTERVALS.some(([k]) => k === Number(data.intervalMonths)) ? Number(data.intervalMonths) : 1,
     startMonth: /^\d{4}-\d{2}$/.test(data.startMonth || '') ? data.startMonth : thisMonth(),
@@ -132,7 +133,7 @@ export function monthSummary(month = thisMonth()) {
 /* ---------- Bayar ---------- */
 
 /** Catat pembayaran: pengeluaran di Keuangan + tandai lunas untuk bulan itu. */
-export function pay(billId, month, { amount, accountId, date, note }) {
+export function pay(billId, month, { amount, accountId, date, note, interest = 0 }) {
   const bill = bills.get(billId);
   if (!bill) throw new Error('Tagihan tidak ditemukan');
   if (payment(bill, month)) throw new Error('Tagihan bulan ini sudah lunas');
@@ -140,6 +141,15 @@ export function pay(billId, month, { amount, accountId, date, note }) {
   if (n <= 0) throw new Error('Isi jumlah yang dibayar');
   if (!accountId) throw new Error('Pilih dibayar dari mana');
   const [y, m] = month.split('-');
+  // cicilan: pokok mengurangi hutang, bunga jadi beban, total masuk budget
+  if (bill.loanAccountId && fin.getAccount(bill.loanAccountId)) {
+    const r = fin.payInstallment({
+      fromId: accountId, loanId: bill.loanAccountId, total: n, interest, date: date || today(),
+      note: note || `${bill.name} ${m}/${y}`, category: bill.category,
+    });
+    bills.update(billId, { paid: { ...(bill.paid || {}), [month]: { tx: r.main.id, date: r.main.date, amount: n, interest: r.interest } } });
+    return r.main;
+  }
   const tx = fin.addTransaction({
     type: 'expense',
     amount: n,
@@ -165,7 +175,7 @@ export function unpay(billId, month) {
   const bill = bills.get(billId);
   if (!bill) return;
   const p = (bill.paid || {})[month];
-  if (p?.tx && fin.getTransaction(p.tx)) fin.deleteTransaction(p.tx);
+  if (p?.tx && fin.getTransaction(p.tx)) fin.deleteInstallment(p.tx); // transfer (cicilan) beserta bunganya, atau pengeluaran biasa
   const paid = { ...(bill.paid || {}) };
   delete paid[month];
   bills.update(billId, { paid });

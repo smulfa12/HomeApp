@@ -44,7 +44,7 @@ export const TABLES = {
   },
   'fin.bills': {
     table: 'fin_bills',
-    columns: ['id', 'name', 'icon', 'amount', 'category', 'accountId', 'dueDay', 'intervalMonths', 'startMonth', 'paid', 'note', 'archived', 'createdAt', 'updatedAt'],
+    columns: ['id', 'name', 'icon', 'amount', 'category', 'accountId', 'loanAccountId', 'dueDay', 'intervalMonths', 'startMonth', 'paid', 'note', 'archived', 'createdAt', 'updatedAt'],
   },
   'fin.transactions': {
     table: 'fin_transactions',

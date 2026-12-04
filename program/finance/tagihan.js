@@ -34,11 +34,22 @@ export function billRow(x, { compact = false } = {}) {
     </li>`;
 }
 
+/** Rincian cicilan: pokok (kurangi hutang) · bunga (beban) · total (budget). */
+export function installmentSplit(total, interest, loan, category = fin.INSTALLMENT_CATEGORY.name) {
+  const principal = Math.max(0, total - interest);
+  return `
+    <div class="kv"><span>Pokok → ${esc(loan.name)} berkurang</span><strong>${rupiah(principal)}</strong></div>
+    <div class="kv"><span>Bunga → beban (P&L)</span><strong class="text-danger">${rupiah(interest)}</strong></div>
+    <div class="kv interest-calc__net"><span>Total masuk budget "${esc(category)}"</span><strong>${rupiah(total)}</strong></div>`;
+}
+
 /** Sheet pembayaran. Dipakai halaman Bills & Home. */
 export function openPaySheet(billId, month, onDone) {
   const b = bill.getBill(billId);
   if (!b) return;
-  const accounts = fin.expenseAccounts();
+  const loan = b.loanAccountId ? fin.getAccount(b.loanAccountId) : null;
+  // cicilan dibayar dari dompet / rekening; tagihan biasa boleh juga pakai kartu kredit
+  const accounts = loan ? fin.listAccounts('asset') : fin.expenseAccounts();
   const sheet = openSheet({
     title: `${b.icon || '🧾'} Bayar ${b.name}`,
     body: `
@@ -51,22 +62,37 @@ export function openPaySheet(billId, month, onDone) {
           <label class="field"><span>Dibayar dari</span><select class="input" name="accountId">${options(accounts, b.accountId || accounts[0]?.id, { valueKey: 'id', labelKey: (a) => `${fin.accountIcon(a)} ${a.name}` })}</select></label>
           <label class="field"><span>Tanggal</span><input class="input" type="date" name="date" value="${today()}" required /></label>
         </div>
+        ${loan ? `
+        <label class="field"><span>Bagian bunga <small class="muted">(lihat rincian angsuran dari bank)</small></span>
+          <div class="money money--sm"><span>Rp</span><input name="interest" inputmode="numeric" placeholder="0" value="${fin.lastInstallmentInterest(loan.id) ? fin.lastInstallmentInterest(loan.id).toLocaleString('id-ID') : ''}" /></div></label>
+        <div class="interest-calc" data-split></div>` : ''}
         <label class="switch-row"><input type="checkbox" name="already" /> <span>Sudah dibayar & dicatat sebelumnya (tanpa pengeluaran baru)</span></label>
-        <button class="btn btn--primary btn--block" type="submit">💸 Bayar & Catat Pengeluaran</button>
+        <button class="btn btn--primary btn--block" type="submit">💸 ${loan ? 'Bayar Cicilan' : 'Bayar & Catat Pengeluaran'}</button>
       </form>`,
   });
   const f = sheet.el.querySelector('[data-payform]');
   bindMoneyInput(f.amount);
+  if (loan) {
+    bindMoneyInput(f.interest);
+    const split = () => {
+      const total = parseNumber(f.amount.value) || 0;
+      const interest = Math.min(total, parseNumber(f.interest.value) || 0);
+      sheet.el.querySelector('[data-split]').innerHTML = installmentSplit(total, interest, loan, b.category);
+    };
+    f.amount.addEventListener('input', split);
+    f.interest.addEventListener('input', split);
+    split();
+  }
   f.already.addEventListener('change', () => {
-    f.querySelector('[type=submit]').textContent = f.already.checked ? '✅ Tandai Lunas' : '💸 Bayar & Catat Pengeluaran';
+    f.querySelector('[type=submit]').textContent = f.already.checked ? '✅ Tandai Lunas' : loan ? '💸 Bayar Cicilan' : '💸 Bayar & Catat Pengeluaran';
   });
   f.addEventListener('submit', (e) => {
     e.preventDefault();
     try {
       if (f.already.checked) bill.markPaid(billId, month);
-      else bill.pay(billId, month, { amount: parseNumber(f.amount.value), accountId: f.accountId.value, date: f.date.value });
+      else bill.pay(billId, month, { amount: parseNumber(f.amount.value), accountId: f.accountId.value, date: f.date.value, interest: loan ? parseNumber(f.interest.value) : 0 });
       sheet.close();
-      toast(f.already.checked ? '✅ Ditandai lunas' : `✅ ${b.name} lunas, pengeluaran tercatat`);
+      toast(f.already.checked ? '✅ Ditandai lunas' : loan ? `✅ ${b.name} tercatat · ${loan.name} berkurang` : `✅ ${b.name} lunas, pengeluaran tercatat`);
       onDone?.();
     } catch (err) {
       toast(err.message, 'error');
@@ -146,6 +172,7 @@ export default {
     const openForm = (b = null) => {
       const cats = fin.getCategories('expense');
       const accounts = fin.expenseAccounts();
+      const loans = fin.listAccounts('liability');
       let icon = b?.icon || '💡';
       const sheet = openSheet({
         title: b ? `✏️ ${b.name}` : '➕ Tagihan Baru',
@@ -164,6 +191,9 @@ export default {
               <label class="field"><span>Kategori</span><select class="input" name="category">${options(cats, b?.category || cats.find((c) => /listrik/i.test(c.name))?.name, { valueKey: 'name', labelKey: (c) => `${c.emoji} ${c.name}` })}</select></label>
               <label class="field"><span>Biasa dibayar dari</span><select class="input" name="accountId"><option value="">— pilih saat bayar —</option>${options(accounts, b?.accountId, { valueKey: 'id', labelKey: (a) => `${fin.accountIcon(a)} ${a.name}` })}</select></label>
             </div>
+            ${loans.length ? `<label class="field"><span>🏠 Cicilan untuk <small class="muted">(opsional — KPR, kendaraan, pinjaman)</small></span>
+              <select class="input" name="loanAccountId"><option value="">— bukan cicilan —</option>${options(loans, b?.loanAccountId, { valueKey: 'id', labelKey: (a) => `${fin.accountIcon(a)} ${a.name}` })}</select>
+              <small class="muted">Bila dipilih: pokok mengurangi hutang, bunga jadi beban, total cicilan masuk budget.</small></label>` : ''}
             <label class="field"><span>Mulai ditagih (bulan)</span><input class="input" type="month" name="startMonth" value="${b?.startMonth || thisMonth()}" required /></label>
             <label class="field"><span>Catatan</span><input class="input" name="note" maxlength="80" placeholder="cth. ID pelanggan 1234…" value="${esc(b?.note || '')}" /></label>
             <button class="btn btn--primary btn--block" type="submit">💾 Simpan</button>
@@ -175,6 +205,11 @@ export default {
       });
       const f = sheet.el.querySelector('[data-billform]');
       bindMoneyInput(f.amount);
+      // tagihan cicilan → kategori budget otomatis "Cicilan & Hutang"
+      f.loanAccountId?.addEventListener('change', () => {
+        const cat = [...f.category.options].find((o) => o.value === fin.INSTALLMENT_CATEGORY.name);
+        if (f.loanAccountId.value && cat) f.category.value = cat.value;
+      });
       f.querySelectorAll('[data-icon]').forEach((x) =>
         x.addEventListener('click', () => {
           icon = x.dataset.icon;
@@ -186,7 +221,7 @@ export default {
         try {
           bill.saveBill({
             id: b?.id, icon, name: f.name.value, amount: parseNumber(f.amount.value), dueDay: f.dueDay.value,
-            intervalMonths: f.intervalMonths.value, category: f.category.value, accountId: f.accountId.value,
+            intervalMonths: f.intervalMonths.value, category: f.category.value, accountId: f.accountId.value, loanAccountId: f.loanAccountId?.value || '',
             startMonth: f.startMonth.value, note: f.note.value, archived: b?.archived,
           });
           sheet.close();

@@ -101,6 +101,11 @@ export function openTransactionEditor(txId, { onDone } = {}) {
     location.hash = '#/finance/bunga';
     return;
   }
+  if (tx.source === 'cicilan-bunga') {
+    toast('Bunga cicilan diubah lewat menu Transfer (hapus & catat ulang cicilannya)', 'warn');
+    location.hash = '#/finance/transfer';
+    return;
+  }
   if (tx.refId) {
     toast('Ini biaya admin transfer — ubah lewat menu Transfer', 'warn');
     location.hash = '#/finance/transfer';
