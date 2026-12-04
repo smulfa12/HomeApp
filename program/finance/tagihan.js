@@ -28,7 +28,7 @@ export function billRow(x, { compact = false } = {}) {
         <small class="text-${tone}">${text}</small>
       </div>
       <div class="bill-row__side">
-        <b>${rupiah(x.payment?.amount || x.bill.amount)}</b>
+        <b>${rupiah(x.payment?.amount || x.amount)}</b>
         ${x.payment ? '' : `<button class="btn btn--primary btn--sm" data-pay="${x.bill.id}" data-month="${x.month}">Bayar</button>`}
       </div>
     </li>`;
@@ -50,13 +50,17 @@ export function openPaySheet(billId, month, onDone) {
   const loan = b.loanAccountId ? fin.getAccount(b.loanAccountId) : null;
   // cicilan dibayar dari dompet / rekening; tagihan biasa boleh juga pakai kartu kredit
   const accounts = loan ? fin.listAccounts('asset') : fin.expenseAccounts();
+  // jadwal angsuran (menu Loans) → total & bunga bulan ini terisi otomatis
+  const sched = bill.scheduleFor(b, month);
+  const amount = bill.amountFor(b, month);
+  const interestGuess = sched ? sched.row.interest : loan ? fin.lastInstallmentInterest(loan.id) : 0;
   const sheet = openSheet({
     title: `${b.icon || '🧾'} Bayar ${b.name}`,
     body: `
       <form class="form" data-payform autocomplete="off">
         <p class="muted small">${monthLabel(month)} · jatuh tempo ${dateLabel(bill.dueDate(b, month))}</p>
         <label class="field"><span>Jumlah dibayar</span>
-          <div class="money tone-peach"><span>Rp</span><input name="amount" inputmode="numeric" value="${b.amount.toLocaleString('id-ID')}" /></div>
+          <div class="money tone-peach"><span>Rp</span><input name="amount" inputmode="numeric" value="${amount.toLocaleString('id-ID')}" /></div>
         </label>
         <div class="grid-2">
           <label class="field"><span>Dibayar dari</span><select class="input" name="accountId">${options(accounts, b.accountId || accounts[0]?.id, { valueKey: 'id', labelKey: (a) => `${fin.accountIcon(a)} ${a.name}` })}</select></label>
@@ -64,7 +68,8 @@ export function openPaySheet(billId, month, onDone) {
         </div>
         ${loan ? `
         <label class="field"><span>Bagian bunga <small class="muted">(lihat rincian angsuran dari bank)</small></span>
-          <div class="money money--sm"><span>Rp</span><input name="interest" inputmode="numeric" placeholder="0" value="${fin.lastInstallmentInterest(loan.id) ? fin.lastInstallmentInterest(loan.id).toLocaleString('id-ID') : ''}" /></div></label>
+          <div class="money money--sm"><span>Rp</span><input name="interest" inputmode="numeric" placeholder="0" value="${interestGuess ? interestGuess.toLocaleString('id-ID') : ''}" /></div></label>
+        ${sched ? `<p class="muted small">📅 Sesuai jadwal <b>${esc(sched.loan.name)}</b>: bulan ke-${sched.row.no} dari ${sched.loan.tenorMonths} · bunga ${String(sched.row.rate).replace('.', ',')}%/thn</p>` : ''}
         <div class="interest-calc" data-split></div>` : ''}
         <label class="switch-row"><input type="checkbox" name="already" /> <span>Sudah dibayar & dicatat sebelumnya (tanpa pengeluaran baru)</span></label>
         <button class="btn btn--primary btn--block" type="submit">💸 ${loan ? 'Bayar Cicilan' : 'Bayar & Catat Pengeluaran'}</button>
@@ -135,7 +140,7 @@ export default {
         ${nextList.length ? `
         <section class="card">
           <h2>⏭️ Bulan depan</h2>
-          <ul class="mini-list">${nextList.map((x) => `<li><span>${esc(x.bill.icon)} ${esc(x.bill.name)} <small class="muted">${dateLabel(x.due)}</small></span><span>${rupiah(x.bill.amount)}</span></li>`).join('')}</ul>
+          <ul class="mini-list">${nextList.map((x) => `<li><span>${esc(x.bill.icon)} ${esc(x.bill.name)} <small class="muted">${dateLabel(x.due)}</small></span><span>${rupiah(x.amount)}</span></li>`).join('')}</ul>
         </section>` : ''}
         <section class="card">
           <h2>⚙️ Atur tagihan</h2>

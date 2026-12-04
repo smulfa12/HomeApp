@@ -46,6 +46,10 @@ export const TABLES = {
     table: 'fin_bills',
     columns: ['id', 'name', 'icon', 'amount', 'category', 'accountId', 'loanAccountId', 'dueDay', 'intervalMonths', 'startMonth', 'paid', 'note', 'archived', 'createdAt', 'updatedAt'],
   },
+  'fin.loans': {
+    table: 'fin_loans',
+    columns: ['id', 'name', 'accountId', 'principal', 'tenorMonths', 'startMonth', 'method', 'rates', 'note', 'createdAt', 'updatedAt'],
+  },
   'fin.transactions': {
     table: 'fin_transactions',
     columns: ['id', 'type', 'amount', 'category', 'accountId', 'toAccountId', 'refId', 'date', 'note', 'source', 'createdAt', 'updatedAt'],
@@ -92,7 +96,7 @@ export function toRow(key, obj) {
 }
 
 /** Nilai pengganti NULL dari database untuk kolom non-teks. */
-const EMPTY = { tenorMonths: 0, hidden: false, sort: 0, paid: {}, intervalMonths: 1, dueDay: 1, archived: false, accountIds: [], milestone: 0, items: [], days: [], doneDates: [], skipDates: [], ingredients: [], steps: [], tags: [], nutrition: {}, favorite: false };
+const EMPTY = { rates: [], tenorMonths: 0, hidden: false, sort: 0, paid: {}, intervalMonths: 1, dueDay: 1, archived: false, accountIds: [], milestone: 0, items: [], days: [], doneDates: [], skipDates: [], ingredients: [], steps: [], tags: [], nutrition: {}, favorite: false };
 
 export function fromRow(key, row) {
   const out = {};

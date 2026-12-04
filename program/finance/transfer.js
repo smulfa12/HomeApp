@@ -6,6 +6,7 @@
 import { pageHeader, esc, bindMoneyInput, toast, confirmDialog, periodFilter, emptyState, openSheet } from '../../service/ui.service.js';
 import { accountPicker } from '../shared/account-picker.js';
 import { installmentSplit } from './tagihan.js';
+import * as loan from '../../service/loan.service.js';
 import { rupiah, parseNumber, today, dateLabel } from '../../service/format.service.js';
 import * as fin from '../../service/finance.service.js';
 
@@ -114,8 +115,11 @@ export default {
         // akun cicilan (KPR, kendaraan, pinjaman) → otomatis dicentang; kartu kredit / paylater tidak
         cicilanFor = toId;
         form.cicilan.checked = to.group === 'Cicilan / Kredit';
-        const last = fin.lastInstallmentInterest(toId);
+        const l = loan.loanForAccount(toId);
+        const row = l ? loan.rowFor(l, (form.date.value || today()).slice(0, 7)) : null;
+        const last = row ? row.interest : fin.lastInstallmentInterest(toId);
         form.interest.value = last ? last.toLocaleString('id-ID') : '';
+        if (row && !parseNumber(form.amount.value)) form.amount.value = row.payment.toLocaleString('id-ID');
       }
       drawSplit();
     };

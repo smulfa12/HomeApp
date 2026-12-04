@@ -6,6 +6,7 @@
 import { collection } from './storage.service.js';
 import { today, thisMonth, addMonths, toISODate, daysUntil } from './format.service.js';
 import * as fin from './finance.service.js';
+import * as loan from './loan.service.js';
 
 const bills = collection('fin.bills');
 
@@ -94,11 +95,24 @@ export function status(bill, month = thisMonth()) {
   return 'upcoming';
 }
 
+/**
+ * Jadwal angsuran untuk tagihan cicilan di bulan itu (dari menu Loans), atau null.
+ * { loan, row: { no, payment, principal, interest, rate, … } }
+ */
+export function scheduleFor(bill, month) {
+  const l = bill?.loanAccountId ? loan.loanForAccount(bill.loanAccountId) : null;
+  const row = l ? loan.rowFor(l, month) : null;
+  return row ? { loan: l, row } : null;
+}
+
+/** Nominal tagihan bulan itu: cicilan sesuai jadwal Loans bila ada, selain itu nominal tetap. */
+export const amountFor = (bill, month) => scheduleFor(bill, month)?.row.payment ?? bill.amount;
+
 /** Semua tagihan yang ditagih pada bulan itu, urut tanggal jatuh tempo. */
 export function billsForMonth(month = thisMonth()) {
   return listBills()
     .filter((b) => isDueIn(b, month))
-    .map((b) => ({ bill: b, month, due: dueDate(b, month), status: status(b, month), payment: payment(b, month) }))
+    .map((b) => ({ bill: b, month, amount: amountFor(b, month), due: dueDate(b, month), status: status(b, month), payment: payment(b, month) }))
     .sort((a, b) => a.due.localeCompare(b.due));
 }
 
@@ -125,8 +139,8 @@ export function monthSummary(month = thisMonth()) {
   return {
     count: list.length,
     paidCount: paid.length,
-    total: list.reduce((s, x) => s + (x.payment?.amount || x.bill.amount), 0),
-    remaining: list.filter((x) => !x.payment).reduce((s, x) => s + x.bill.amount, 0),
+    total: list.reduce((s, x) => s + (x.payment?.amount || x.amount), 0),
+    remaining: list.filter((x) => !x.payment).reduce((s, x) => s + x.amount, 0),
   };
 }
 
@@ -167,7 +181,7 @@ export function pay(billId, month, { amount, accountId, date, note, interest = 0
 export function markPaid(billId, month) {
   const bill = bills.get(billId);
   if (!bill) return;
-  bills.update(billId, { paid: { ...(bill.paid || {}), [month]: { tx: '', date: today(), amount: bill.amount } } });
+  bills.update(billId, { paid: { ...(bill.paid || {}), [month]: { tx: '', date: today(), amount: amountFor(bill, month) } } });
 }
 
 /** Batalkan pembayaran: transaksi pengeluarannya ikut dihapus. */
