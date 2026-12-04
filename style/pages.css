@@ -727,3 +727,4 @@ a.stat { display: flex; flex-direction: column; }
 /* Tombol mata di kartu saldo & Home */
 .balance-card__label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .home-head .eye-btn { margin-left: 0; background: var(--surface); box-shadow: var(--shadow); color: var(--accent-ink); width: 44px; height: 44px; border-radius: 14px; }
+.period-day { width: 70px; text-align: center; font-weight: 800; margin-left: auto; }

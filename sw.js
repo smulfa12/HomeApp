@@ -2,7 +2,7 @@
  * Service Worker — supaya aplikasi bisa dibuka tanpa internet.
  * Naikkan VERSION setiap kali ada perubahan file agar cache diperbarui.
  */
-const VERSION = 'rumahku-v36';
+const VERSION = 'rumahku-v37';
 const CORE = [
   './',
   './index.html',
@@ -73,6 +73,7 @@ const CORE = [
   './program/finance/tren.js',
   './program/finance/tagihan.js',
   './program/finance/mutasi.js',
+  './program/shared/account-picker.js',
   './program/finance/bunga.js',
   './service/bill.service.js',
   './service/notification.service.js',

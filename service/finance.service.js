@@ -878,3 +878,16 @@ export function interestFromBalance(accountId, newBalance, { adminFee = 0, date 
   const net = Math.round((Number(newBalance) || 0) - current + (Number(adminFee) || 0));
   return { current, net };
 }
+
+/* ---------- Periode laporan (tanggal mulai, mis. tanggal gajian) ---------- */
+const PERIOD_KEY = 'fin.periodStartDay';
+/** Tanggal mulai periode untuk mutasi rekening: 25 → tgl 25 s/d tgl 24. 1 = bulan kalender. */
+export const getPeriodStartDay = () => {
+  const v = Math.round(Number(load(PERIOD_KEY, 25)));
+  return v >= 1 && v <= 28 ? v : 25;
+};
+export function setPeriodStartDay(day) {
+  const d = Math.round(Number(day));
+  if (!(d >= 1 && d <= 28)) throw new Error('Tanggal mulai periode 1–28');
+  save(PERIOD_KEY, d);
+}

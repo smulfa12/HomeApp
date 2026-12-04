@@ -4,7 +4,7 @@
  * header halaman, toast, bottom sheet, konfirmasi, empty state,
  * filter periode, dan helper escape HTML.
  */
-import { periodRange, amountsHidden, setAmountsHidden } from './format.service.js';
+import { periodRange, amountsHidden, setAmountsHidden, dateLabel } from './format.service.js';
 
 export function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -188,13 +188,18 @@ const PRESETS = [
  * Render chip filter periode ke dalam `el`. Memanggil onChange({from,to})
  * setiap kali periode berubah (dan sekali saat awal).
  */
-export function periodFilter(el, onChange, initial = 'this-month') {
+export function periodFilter(el, onChange, initial = 'this-month', { startDay = 1 } = {}) {
   let preset = initial;
-  const range = periodRange(preset);
+  const cycle = startDay > 1;
+  const opts = { startDay };
+  const range = periodRange(preset, {}, opts);
+  // periode gajian (mis. tgl 25–24): label "Periode" & rentang tanggal ditampilkan
+  const label = (k, l) => (cycle ? { 'this-month': 'Periode ini', 'last-month': 'Periode lalu', '3-months': '3 Periode' }[k] || l : l);
   el.innerHTML = `
     <div class="chips" role="tablist">
-      ${PRESETS.map(([k, l]) => `<button class="chip ${k === preset ? 'chip--on' : ''}" data-p="${k}">${l}</button>`).join('')}
+      ${PRESETS.map(([k, l]) => `<button class="chip ${k === preset ? 'chip--on' : ''}" data-p="${k}">${label(k, l)}</button>`).join('')}
     </div>
+    ${cycle ? '<p class="muted small period-caption" data-caption></p>' : ''}
     <div class="custom-range ${preset === 'custom' ? '' : 'hidden'}">
       <input type="date" class="input" data-from value="${range.from}" />
       <span class="muted">s/d</span>
@@ -203,7 +208,12 @@ export function periodFilter(el, onChange, initial = 'this-month') {
   const custom = el.querySelector('.custom-range');
   const fromIn = el.querySelector('[data-from]');
   const toIn = el.querySelector('[data-to]');
-  const emit = () => onChange(periodRange(preset, { from: fromIn.value, to: toIn.value }));
+  const caption = el.querySelector('[data-caption]');
+  const emit = () => {
+    const r = periodRange(preset, { from: fromIn.value, to: toIn.value }, opts);
+    if (caption) caption.textContent = preset === 'custom' ? '' : `📅 ${dateLabel(r.from)} – ${dateLabel(r.to)}`;
+    onChange(r);
+  };
 
   el.querySelectorAll('[data-p]').forEach((b) =>
     b.addEventListener('click', () => {
@@ -211,7 +221,7 @@ export function periodFilter(el, onChange, initial = 'this-month') {
       el.querySelectorAll('[data-p]').forEach((x) => x.classList.toggle('chip--on', x === b));
       custom.classList.toggle('hidden', preset !== 'custom');
       if (preset !== 'custom') {
-        const r = periodRange(preset);
+        const r = periodRange(preset, {}, opts);
         fromIn.value = r.from;
         toIn.value = r.to;
       }

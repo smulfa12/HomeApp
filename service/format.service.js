@@ -87,10 +87,26 @@ export function daysUntil(iso) {
 }
 
 /** Preset periode untuk filter laporan. Mengembalikan {from, to} ISO date. */
-export function periodRange(preset, custom = {}) {
+/**
+ * Rentang tanggal untuk filter periode.
+ * startDay > 1 → periode "gajian": mis. 25 → tgl 25 s/d tgl 24 bulan berikutnya.
+ */
+export function periodRange(preset, custom = {}, { startDay = 1 } = {}) {
   const now = new Date();
   const y = now.getFullYear();
   const m = now.getMonth();
+  const sd = Math.min(28, Math.max(1, Math.round(Number(startDay) || 1)));
+  if (sd > 1 && ['this-month', 'last-month', '3-months'].includes(preset)) {
+    // bulan awal periode yang sedang berjalan
+    const base = now.getDate() >= sd ? m : m - 1;
+    const range = (fromOffset, toOffset) => ({
+      from: toISODate(new Date(y, base + fromOffset, sd)),
+      to: toISODate(new Date(y, base + toOffset + 1, sd - 1)),
+    });
+    if (preset === 'this-month') return range(0, 0);
+    if (preset === 'last-month') return range(-1, -1);
+    return range(-2, 0);
+  }
   switch (preset) {
     case 'this-month':
       return { from: toISODate(new Date(y, m, 1)), to: toISODate(new Date(y, m + 1, 0)) };
@@ -103,6 +119,6 @@ export function periodRange(preset, custom = {}) {
     case 'custom':
       return { from: custom.from || today(), to: custom.to || today() };
     default:
-      return periodRange('this-month');
+      return periodRange('this-month', {}, { startDay });
   }
 }

@@ -74,6 +74,7 @@ export const SETTING_KEYS = [
   // penanda: data lama (pengaturan) sudah dipindah ke tabel baris (migrasi 010)
   'app.migrated.locations', 'app.migrated.categories', 'app.migrated.budgets',
   'fin.interestTax', // persentase pajak bunga
+  'fin.periodStartDay', // tanggal mulai periode mutasi rekening
 ];
 
 export const isConfigured = () => Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
