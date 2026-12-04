@@ -4,20 +4,13 @@
  * Bisa juga untuk bayar hutang / kartu kredit atau memakai paylater.
  */
 import { pageHeader, esc, bindMoneyInput, toast, confirmDialog, periodFilter, emptyState, openSheet } from '../../service/ui.service.js';
+import { accountPicker } from '../shared/account-picker.js';
 import { rupiah, parseNumber, today, dateLabel } from '../../service/format.service.js';
 import * as fin from '../../service/finance.service.js';
 
-function accountOptions(selected, excludeId) {
-  const group = (label, list) =>
-    list.length
-      ? `<optgroup label="${label}">${list
-          .map((a) => `<option value="${a.id}" ${a.id === selected ? 'selected' : ''} ${a.id === excludeId ? 'disabled' : ''}>${fin.accountIcon(a)} ${esc(a.name)}</option>`)
-          .join('')}</optgroup>`
-      : '';
-  // akun arsip hanya muncul bila sedang dipilih (mengedit transfer lama)
-  const list = (type) => fin.listAccounts(type, { includeArchived: true }).filter((a) => !a.archived || a.id === selected);
-  return group('Uang & Aset', list('asset')) + group('Hutang & Cicilan', list('liability'));
-}
+/** Semua akun untuk transfer (aset & hutang); akun arsip hanya bila sedang dipakai. */
+const transferAccounts = (keep = []) =>
+  fin.listAccounts('asset', { includeArchived: true }).concat(fin.listAccounts('liability', { includeArchived: true })).filter((a) => !a.archived || keep.includes(a.id));
 
 export default {
   path: '/finance/transfer',
@@ -41,14 +34,10 @@ export default {
 
       <form class="card form" data-tf autocomplete="off">
         <div class="tf-box">
-          <label class="field"><span>Dari</span>
-            <select class="input" name="from" data-from></select>
-          </label>
+          <div data-from-picker></div>
           <p class="tf-balance" data-from-bal></p>
           <button type="button" class="tf-swap" data-swap aria-label="Tukar asal dan tujuan">⇅</button>
-          <label class="field"><span>Ke</span>
-            <select class="input" name="to" data-to></select>
-          </label>
+          <div data-to-picker></div>
           <p class="tf-balance" data-to-bal></p>
         </div>
         <div class="tf-kind" data-kind></div>
@@ -80,8 +69,15 @@ export default {
       </section>`;
 
     const form = el.querySelector('[data-tf]');
-    const fromSel = el.querySelector('[data-from]');
-    const toSel = el.querySelector('[data-to]');
+    // pilih rekening: dropdown yang bisa diketik; asal & tujuan saling disembunyikan
+    const fromPick = accountPicker(el.querySelector('[data-from-picker]'), {
+      accounts: transferAccounts([fromId, toId]), selected: fromId, exclude: toId, label: 'Dari',
+      onChange: (id) => ((fromId = id), syncSelects()),
+    });
+    const toPick = accountPicker(el.querySelector('[data-to-picker]'), {
+      accounts: transferAccounts([fromId, toId]), selected: toId, exclude: fromId, label: 'Ke',
+      onChange: (id) => ((toId = id), syncSelects()),
+    });
     bindMoneyInput(form.amount);
     bindMoneyInput(form.fee);
 
@@ -92,8 +88,10 @@ export default {
     };
 
     const syncSelects = () => {
-      fromSel.innerHTML = accountOptions(fromId, toId);
-      toSel.innerHTML = accountOptions(toId, fromId);
+      fromPick.set(fromId);
+      toPick.set(toId);
+      fromPick.setExclude(toId);
+      toPick.setExclude(fromId);
       el.querySelector('[data-from-bal]').textContent = balLabel(fromId);
       el.querySelector('[data-to-bal]').textContent = balLabel(toId);
       const kind = fin.transferKind(fin.getAccount(fromId), fin.getAccount(toId));
@@ -106,14 +104,6 @@ export default {
       el.querySelector('[data-kind]').textContent = hint || '';
     };
 
-    fromSel.addEventListener('change', () => {
-      fromId = fromSel.value;
-      syncSelects();
-    });
-    toSel.addEventListener('change', () => {
-      toId = toSel.value;
-      syncSelects();
-    });
     el.querySelector('[data-swap]').addEventListener('click', () => {
       [fromId, toId] = [toId, fromId];
       syncSelects();
@@ -189,8 +179,8 @@ export default {
         title: 'Edit Transfer',
         body: `
           <form class="form" data-tf-edit autocomplete="off">
-            <label class="field"><span>Dari</span><select class="input" name="from"></select></label>
-            <label class="field"><span>Ke</span><select class="input" name="to"></select></label>
+            <div data-e-from></div>
+            <div data-e-to></div>
             <label class="field"><span>Nominal</span>
               <div class="money tone-sky"><span>Rp</span><input name="amount" inputmode="numeric" required value="${Number(t.amount).toLocaleString('id-ID')}" /></div>
             </label>
@@ -206,13 +196,9 @@ export default {
           </form>`,
       });
       const f = sheet.el.querySelector('[data-tf-edit]');
-      const fill = () => {
-        f.from.innerHTML = accountOptions(eFrom, eTo);
-        f.to.innerHTML = accountOptions(eTo, eFrom);
-      };
-      fill();
-      f.from.addEventListener('change', () => ((eFrom = f.from.value), fill()));
-      f.to.addEventListener('change', () => ((eTo = f.to.value), fill()));
+      const eAccounts = transferAccounts([eFrom, eTo]);
+      const eFromPick = accountPicker(f.querySelector('[data-e-from]'), { accounts: eAccounts, selected: eFrom, exclude: eTo, label: 'Dari', onChange: (id) => ((eFrom = id), eToPick.setExclude(id)) });
+      const eToPick = accountPicker(f.querySelector('[data-e-to]'), { accounts: eAccounts, selected: eTo, exclude: eFrom, label: 'Ke', onChange: (id) => ((eTo = id), eFromPick.setExclude(id)) });
       bindMoneyInput(f.amount);
       bindMoneyInput(f.fee);
       f.addEventListener('submit', (e) => {

@@ -10,9 +10,11 @@ import * as fin from '../../service/finance.service.js';
 /**
  * el: wadah · accounts: daftar akun · selected: id terpilih
  * onChange(id) dipanggil saat rekening dipilih.
+ * name: nama kolom tersembunyi (untuk dibaca form) · exclude: id yang disembunyikan
  */
-export function accountPicker(el, { accounts, selected, onChange, label = 'Rekening' }) {
+export function accountPicker(el, { accounts, selected, onChange, label = 'Rekening', name = '', exclude = '' }) {
   let current = selected;
+  let excluded = exclude;
   let active = 0; // baris yang disorot (keyboard)
   const nameOf = (id) => accounts.find((a) => a.id === id);
 
@@ -25,13 +27,16 @@ export function accountPicker(el, { accounts, selected, onChange, label = 'Reken
           <span class="picker__caret" aria-hidden="true">▾</span>
         </div>
       </label>
+      ${name ? `<input type="hidden" name="${esc(name)}" data-value />` : ''}
       <ul class="picker__list hidden" role="listbox" data-list></ul>
     </div>`;
   const input = el.querySelector('[data-input]');
   const list = el.querySelector('[data-list]');
   const icon = el.querySelector('[data-icon]');
 
+  const hidden = el.querySelector('[data-value]');
   const showSelected = () => {
+    if (hidden) hidden.value = current || '';
     const a = nameOf(current);
     input.value = a ? a.name : '';
     icon.textContent = a ? fin.accountIcon(a) : '💳';
@@ -39,7 +44,7 @@ export function accountPicker(el, { accounts, selected, onChange, label = 'Reken
 
   const matches = (q) => {
     const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const found = accounts.filter((a) => words.every((w) => `${a.name} ${a.group || ''} ${a.number || ''} ${a.type === 'liability' ? 'hutang' : ''}`.toLowerCase().includes(w)));
+    const found = accounts.filter((a) => a.id !== excluded).filter((a) => words.every((w) => `${a.name} ${a.group || ''} ${a.number || ''} ${a.type === 'liability' ? 'hutang' : ''}`.toLowerCase().includes(w)));
     if (!words.length) return found;
     // urutkan: nama diawali kata kunci → ada kata di nama yang diawali kata kunci → lainnya
     const rank = (a) => {
@@ -128,6 +133,10 @@ export function accountPicker(el, { accounts, selected, onChange, label = 'Reken
     set(id) {
       current = id;
       showSelected();
+    },
+    /** Sembunyikan satu rekening dari pilihan (mis. asal transfer di kolom tujuan). */
+    setExclude(id) {
+      excluded = id;
     },
   };
 }
