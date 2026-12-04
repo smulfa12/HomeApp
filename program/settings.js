@@ -77,6 +77,9 @@ export default {
       <section class="card" data-notif></section>
       <section class="card">
         <h2>🎨 Appearance</h2>
+        <div class="segmented" role="radiogroup" aria-label="Gaya tampilan">
+          ${theme.STYLES.map(([k, l]) => `<button type="button" data-style-pick="${k}" class="${theme.getStyle() === k ? 'on' : ''}">${l}</button>`).join('')}
+        </div>
         <div class="segmented" role="radiogroup" aria-label="Tema">
           ${theme.MODES.map(([k, l]) => `<button type="button" data-theme-mode="${k}" class="${theme.getMode() === k ? 'on' : ''}">${l}</button>`).join('')}
         </div>
@@ -169,7 +172,13 @@ export default {
       navigate('/');
     });
 
-    /* ---------- Tema ---------- */
+    /* ---------- Gaya & tema ---------- */
+    el.querySelectorAll('[data-style-pick]').forEach((b) =>
+      b.addEventListener('click', () => {
+        theme.setStyle(b.dataset.stylePick);
+        el.querySelectorAll('[data-style-pick]').forEach((x) => x.classList.toggle('on', x === b));
+      })
+    );
     el.querySelectorAll('[data-theme-mode]').forEach((b) =>
       b.addEventListener('click', () => {
         theme.setMode(b.dataset.themeMode);

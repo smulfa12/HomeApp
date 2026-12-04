@@ -96,7 +96,7 @@ export default {
       <header class="home-head">
         <div>
           <p class="muted">${hello} ${icon}</p>
-          <h1>Rumahku</h1>
+          <h1>Rumah<span class="accent-word">ku</span></h1>
           ${sync.mode === 'cloud' ? `<a class="sync-pill sync-pill--${sync.status}" href="#/settings" data-sync-pill>${pillHtml(sync)}</a>` : ''}
         </div>
         <div class="row gap-sm">${can('finance') ? eyeButton() : ''}<a class="icon-btn" href="#/settings" aria-label="Pengaturan">⚙️</a></div>

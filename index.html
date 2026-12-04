@@ -11,6 +11,7 @@
           var m = localStorage.getItem('rumahku-theme') || 'auto';
           var dark = m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
           document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          document.documentElement.dataset.style = localStorage.getItem('rumahku-style') || 'sage';
         } catch (e) {}
       })();
     </script>
@@ -27,13 +28,14 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
     <link rel="stylesheet" href="style/theme.css" />
     <link rel="stylesheet" href="style/base.css" />
     <link rel="stylesheet" href="style/layout.css" />
     <link rel="stylesheet" href="style/components.css" />
     <link rel="stylesheet" href="style/pages.css" />
+    <link rel="stylesheet" href="style/theme-vivid.css" />
   </head>
   <body>
     <main id="app" class="app"></main>

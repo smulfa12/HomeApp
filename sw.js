@@ -13,6 +13,7 @@ const CORE = [
   './style/layout.css',
   './style/components.css',
   './style/pages.css',
+  './style/theme-vivid.css',
   './style/assets/icon.svg',
   './style/assets/icon-192.png',
   './service/storage.service.js',
