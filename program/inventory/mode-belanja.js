@@ -281,7 +281,7 @@ export default {
       shop.setSessionStore(store);
       const cats = fin.getCategories('expense');
       const category = (cats.find((c) => c.name === 'Belanja Dapur') || cats[0]).name;
-      const accounts = fin.listAccounts('asset');
+      const accounts = fin.expenseAccounts(); // termasuk kartu kredit / paylater
       const accountId = (accounts.find((a) => fin.LIQUID_GROUPS.includes(a.group)) || accounts[0])?.id;
       const total = shop.sessionTotal(s);
       const noPrice = s.items.filter((i) => !i.price).length;

@@ -11,7 +11,8 @@ export function transactionFormHtml(type, { amount = '', date = today(), note = 
   // kategori lama yang sudah disembunyikan tetap bisa dipilih saat mengedit
   if (editing && category && !cats.some((c) => c.name === category)) cats.push({ name: category, emoji: fin.categoryEmoji(type, category) });
   const selected = cats.some((c) => c.name === category) ? category : cats[0].name;
-  const accounts = fin.listAccounts('asset');
+  // pengeluaran boleh dari kartu kredit / paylater; pemasukan hanya ke dompet / rekening
+  const accounts = type === 'expense' ? fin.expenseAccounts() : fin.listAccounts('asset');
   if (accountId && !accounts.some((a) => a.id === accountId) && fin.getAccount(accountId)) accounts.push(fin.getAccount(accountId));
   const tone = type === 'income' ? 'mint' : 'peach';
   return `
@@ -67,7 +68,7 @@ export function bindTransactionForm(root, type, { onSaved, extra = () => ({}), e
   bindMoneyInput(form.amount);
   // pilih rekening: dropdown yang bisa diketik
   form.querySelectorAll('[data-acc-picker]').forEach((box) => {
-    const accounts = fin.listAccounts('asset');
+    const accounts = type === 'expense' ? fin.expenseAccounts() : fin.listAccounts('asset');
     const sel = box.dataset.selected;
     if (sel && !accounts.some((a) => a.id === sel) && fin.getAccount(sel)) accounts.push(fin.getAccount(sel)); // akun arsip yang sedang dipakai
     accountPicker(box, { accounts, selected: sel, name: 'accountId', label: box.dataset.label });
@@ -78,7 +79,8 @@ export function bindTransactionForm(root, type, { onSaved, extra = () => ({}), e
     try {
       const payload = { ...data, ...extra(), type, amount: parseNumber(data.amount) };
       const tx = editId ? fin.updateTransaction(editId, payload) : fin.addTransaction(payload);
-      toast(`✅ ${type === 'income' ? 'Pemasukan' : 'Pengeluaran'} ${editId ? 'diperbarui' : 'tersimpan'}`);
+      const acc = fin.getAccount(payload.accountId);
+      toast(`✅ ${type === 'income' ? 'Pemasukan' : 'Pengeluaran'} ${editId ? 'diperbarui' : 'tersimpan'}${acc?.type === 'liability' && type === 'expense' ? ` · hutang ${acc.name} bertambah` : ''}`);
       onSaved?.(tx);
     } catch (err) {
       toast(err.message, 'error');

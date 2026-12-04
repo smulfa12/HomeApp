@@ -268,11 +268,15 @@ export function deleteAccount(id) {
 
 export const setArchived = (id, archived) => accounts.update(id, { archived });
 
+/** Sumber pengeluaran: dompet/rekening + kartu kredit / paylater (akun hutang). */
+export const expenseAccounts = () => listAccounts('asset').concat(listAccounts('liability'));
+
 /**
  * Saldo akun sampai tanggal `asOf`.
  *  - Aset   : saldo awal + pemasukan − pengeluaran + transfer masuk − transfer keluar
  *  - Hutang : sisa awal − pembayaran (transfer masuk ke akun hutang)
  *             + pemakaian (transfer keluar dari akun hutang, mis. paylater)
+ *             + belanja pakai kartu (pengeluaran) − pengembalian dana (pemasukan)
  */
 export function accountBalance(account, asOf = '9999-12-31') {
   return transactions
@@ -288,7 +292,9 @@ export function accountEffect(account, t) {
     if (t.accountId === account.id) return -sign * t.amount;
     return 0;
   }
-  if (t.accountId !== account.id || account.type === 'liability') return 0; // pemasukan/pengeluaran tidak dicatat di akun hutang
+  if (t.accountId !== account.id) return 0;
+  // kartu kredit / paylater: belanja menambah hutang, pengembalian dana menguranginya
+  if (account.type === 'liability') return t.type === 'expense' ? t.amount : -t.amount;
   return t.type === 'income' ? t.amount : -t.amount;
 }
 

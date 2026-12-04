@@ -38,7 +38,7 @@ export function billRow(x, { compact = false } = {}) {
 export function openPaySheet(billId, month, onDone) {
   const b = bill.getBill(billId);
   if (!b) return;
-  const accounts = fin.listAccounts('asset');
+  const accounts = fin.expenseAccounts();
   const sheet = openSheet({
     title: `${b.icon || '🧾'} Bayar ${b.name}`,
     body: `
@@ -145,7 +145,7 @@ export default {
 
     const openForm = (b = null) => {
       const cats = fin.getCategories('expense');
-      const accounts = fin.listAccounts('asset');
+      const accounts = fin.expenseAccounts();
       let icon = b?.icon || '💡';
       const sheet = openSheet({
         title: b ? `✏️ ${b.name}` : '➕ Tagihan Baru',
