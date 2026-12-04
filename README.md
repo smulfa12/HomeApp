@@ -140,7 +140,7 @@ Jalankan file yang belum pernah dijalankan, berurutan, di **SQL Editor** Supabas
 
 | File | Isi |
 |---|---|
-| `schema.sql` | skema awal (sudah termasuk migrasi 002–007; project baru: jalankan ini lalu `008`, `009`, `010`, `011`, `012`, `013` & `014`) |
+| `schema.sql` | skema awal (sudah termasuk migrasi 002–007; project baru: jalankan ini lalu `008`, `009`, `010`, `011`, `012`, `013`, `014`, `015` & `016`) |
 | `002_akun_uang.sql` | ikon, nomor rekening, catatan & arsip untuk dompet/rekening |
 | `003_transfer.sql` | transfer antar dompet / rekening (+ biaya admin) |
 | `004_target_tabungan.sql` | target tabungan (dikaitkan ke satu / beberapa rekening) |
@@ -154,6 +154,8 @@ Jalankan file yang belum pernah dijalankan, berurutan, di **SQL Editor** Supabas
 | `012_alasan_selesai.sql` | alasan barang In Use selesai: habis dipakai / dibuang (Expiring Items) |
 | `013_jatuh_tempo_deposito.sql` | tanggal jatuh tempo & perpanjangan (ARO) deposito untuk pengingat input bunga |
 | `014_stok_in_use.sql` | barang In Use yang habis / dibuang mengurangi stok (tanpa dobel) |
+| `015_cicilan.sql` | tagihan Bills ditautkan ke akun hutang (KPR, kendaraan) untuk bayar cicilan |
+| `016_simulasi_kpr.sql` | simulasi & jadwal angsuran pinjaman (menu Loans) |
 
 Kalau aplikasi versi baru dipakai sebelum SQL-nya dijalankan, perubahan tetap aman tersimpan di HP
 (menu Atur menampilkan pesan "Database perlu diperbarui") dan otomatis terkirim setelah SQL dijalankan.
@@ -174,6 +176,7 @@ Kalau `supabase.config.js` dibiarkan kosong, aplikasi jalan dalam **mode lokal**
 | `fin_categories` | kategori pemasukan / pengeluaran |
 | `fin_budgets` | budget per bulan per kategori |
 | `fin_bills` | tagihan rutin & catatan pembayarannya |
+| `fin_loans` | simulasi pinjaman: pokok, tenor, bunga bertahap (floating) |
 | `inv_in_use` | barang yang sedang dipakai / sudah dibuka + kedaluwarsanya (bukan stok) |
 
 ### 🔗 Relasi antar tabel (`009_relasi.sql`)
@@ -184,7 +187,7 @@ fin_accounts ──< fin_transactions      (account_id, to_account_id)
 fin_transactions ──< fin_transactions  (ref_id: biaya admin → transfernya)
 fin_accounts ──< inv_shopping >── fin_transactions   (account_id, transaction_id)
 rcp_recipes ──< act_todos              (recipe_id: jadwal masak)
-fin_accounts ──< fin_bills             (account_id: biasa dibayar dari)
+fin_accounts ──< fin_bills             (account_id: biasa dibayar dari, loan_account_id: cicilan untuk)
 fin_accounts ──< fin_goals             (account_ids[], dijaga trigger)
 auth.users ──< semua tabel (created_by) · auth.users ──1 app_users
 ```

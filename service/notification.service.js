@@ -99,7 +99,7 @@ export function pending(now = new Date()) {
       const [y, m, d] = x.due.split('-').map(Number);
       const diff = Math.round((new Date(y, m - 1, d) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
       const when = diff < 0 ? `terlambat ${-diff} hari` : diff === 0 ? 'jatuh tempo hari ini' : 'jatuh tempo besok';
-      out.push({ key: `bill:${x.bill.id}:${x.month}:${date}`, title: `${x.bill.icon || '📅'} ${x.bill.name} ${when}`, body: `${rupiah(x.bill.amount)} · ketuk untuk bayar`, url: '#/finance/tagihan' });
+      out.push({ key: `bill:${x.bill.id}:${x.month}:${date}`, title: `${x.bill.icon || '📅'} ${x.bill.name} ${when}`, body: `${rupiah(x.amount)} · ketuk untuk bayar`, url: '#/finance/tagihan' });
     });
   }
 

@@ -6,6 +6,7 @@
 import { collection } from './storage.service.js';
 import { today, thisMonth, addMonths, toISODate, daysUntil } from './format.service.js';
 import * as fin from './finance.service.js';
+import * as loan from './loan.service.js';
 
 const bills = collection('fin.bills');
 
@@ -45,6 +46,7 @@ export function saveBill(data) {
     amount,
     category: data.category || 'Lainnya',
     accountId: data.accountId || '',
+    loanAccountId: data.loanAccountId || '', // tagihan cicilan untuk akun hutang ini (KPR, kendaraan, …)
     dueDay,
     intervalMonths: INTERVALS.some(([k]) => k === Number(data.intervalMonths)) ? Number(data.intervalMonths) : 1,
     startMonth: /^\d{4}-\d{2}$/.test(data.startMonth || '') ? data.startMonth : thisMonth(),
@@ -93,11 +95,24 @@ export function status(bill, month = thisMonth()) {
   return 'upcoming';
 }
 
+/**
+ * Jadwal angsuran untuk tagihan cicilan di bulan itu (dari menu Loans), atau null.
+ * { loan, row: { no, payment, principal, interest, rate, … } }
+ */
+export function scheduleFor(bill, month) {
+  const l = bill?.loanAccountId ? loan.loanForAccount(bill.loanAccountId) : null;
+  const row = l ? loan.rowFor(l, month) : null;
+  return row ? { loan: l, row } : null;
+}
+
+/** Nominal tagihan bulan itu: cicilan sesuai jadwal Loans bila ada, selain itu nominal tetap. */
+export const amountFor = (bill, month) => scheduleFor(bill, month)?.row.payment ?? bill.amount;
+
 /** Semua tagihan yang ditagih pada bulan itu, urut tanggal jatuh tempo. */
 export function billsForMonth(month = thisMonth()) {
   return listBills()
     .filter((b) => isDueIn(b, month))
-    .map((b) => ({ bill: b, month, due: dueDate(b, month), status: status(b, month), payment: payment(b, month) }))
+    .map((b) => ({ bill: b, month, amount: amountFor(b, month), due: dueDate(b, month), status: status(b, month), payment: payment(b, month) }))
     .sort((a, b) => a.due.localeCompare(b.due));
 }
 
@@ -124,15 +139,15 @@ export function monthSummary(month = thisMonth()) {
   return {
     count: list.length,
     paidCount: paid.length,
-    total: list.reduce((s, x) => s + (x.payment?.amount || x.bill.amount), 0),
-    remaining: list.filter((x) => !x.payment).reduce((s, x) => s + x.bill.amount, 0),
+    total: list.reduce((s, x) => s + (x.payment?.amount || x.amount), 0),
+    remaining: list.filter((x) => !x.payment).reduce((s, x) => s + x.amount, 0),
   };
 }
 
 /* ---------- Bayar ---------- */
 
 /** Catat pembayaran: pengeluaran di Keuangan + tandai lunas untuk bulan itu. */
-export function pay(billId, month, { amount, accountId, date, note }) {
+export function pay(billId, month, { amount, accountId, date, note, interest = 0 }) {
   const bill = bills.get(billId);
   if (!bill) throw new Error('Tagihan tidak ditemukan');
   if (payment(bill, month)) throw new Error('Tagihan bulan ini sudah lunas');
@@ -140,6 +155,15 @@ export function pay(billId, month, { amount, accountId, date, note }) {
   if (n <= 0) throw new Error('Isi jumlah yang dibayar');
   if (!accountId) throw new Error('Pilih dibayar dari mana');
   const [y, m] = month.split('-');
+  // cicilan: pokok mengurangi hutang, bunga jadi beban, total masuk budget
+  if (bill.loanAccountId && fin.getAccount(bill.loanAccountId)) {
+    const r = fin.payInstallment({
+      fromId: accountId, loanId: bill.loanAccountId, total: n, interest, date: date || today(),
+      note: note || `${bill.name} ${m}/${y}`, category: bill.category,
+    });
+    bills.update(billId, { paid: { ...(bill.paid || {}), [month]: { tx: r.main.id, date: r.main.date, amount: n, interest: r.interest } } });
+    return r.main;
+  }
   const tx = fin.addTransaction({
     type: 'expense',
     amount: n,
@@ -157,7 +181,7 @@ export function pay(billId, month, { amount, accountId, date, note }) {
 export function markPaid(billId, month) {
   const bill = bills.get(billId);
   if (!bill) return;
-  bills.update(billId, { paid: { ...(bill.paid || {}), [month]: { tx: '', date: today(), amount: bill.amount } } });
+  bills.update(billId, { paid: { ...(bill.paid || {}), [month]: { tx: '', date: today(), amount: amountFor(bill, month) } } });
 }
 
 /** Batalkan pembayaran: transaksi pengeluarannya ikut dihapus. */
@@ -165,7 +189,7 @@ export function unpay(billId, month) {
   const bill = bills.get(billId);
   if (!bill) return;
   const p = (bill.paid || {})[month];
-  if (p?.tx && fin.getTransaction(p.tx)) fin.deleteTransaction(p.tx);
+  if (p?.tx && fin.getTransaction(p.tx)) fin.deleteInstallment(p.tx); // transfer (cicilan) beserta bunganya, atau pengeluaran biasa
   const paid = { ...(bill.paid || {}) };
   delete paid[month];
   bills.update(billId, { paid });

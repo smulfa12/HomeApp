@@ -14,9 +14,11 @@ function describe(acc, t) {
   if (t.type === 'transfer') {
     const other = fin.getAccount(t.toAccountId === acc.id ? t.accountId : t.toAccountId);
     const name = other ? `${fin.accountIcon(other)} ${other.name}` : 'akun terhapus';
+    if (t.source === 'cicilan') return { icon: '🏠', title: t.toAccountId === acc.id ? `Cicilan dari ${name}` : `Cicilan ${name}`, sub: t.note || '' };
     return { icon: '🔁', title: t.toAccountId === acc.id ? `Transfer dari ${name}` : `Transfer ke ${name}`, sub: t.note || '' };
   }
   if (t.source === 'bunga-pajak') return { icon: '🧾', title: 'Pajak bunga', sub: t.note || '' };
+  if (t.source === 'cicilan-bunga') return { icon: '🏠', title: 'Bunga cicilan', sub: t.note || '' };
   if (t.source === 'bunga-admin') return { icon: '🏧', title: 'Biaya admin bank', sub: t.note || '' };
   if (t.refId) return { icon: '🏧', title: 'Biaya admin transfer', sub: t.note || '' };
   const type = t.type === 'income' ? 'income' : 'expense';
