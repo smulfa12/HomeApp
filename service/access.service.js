@@ -14,6 +14,7 @@ export const MENUS = [
   { key: 'inventory', label: 'Inventory', icon: '📦', path: '/inventory' },
   { key: 'finance', label: 'Finance', icon: '💰', path: '/finance' },
   { key: 'kegiatan', label: 'Activities', icon: '✅', path: '/kegiatan' },
+  { key: 'kalender', label: 'Calendar', icon: '🗓️', path: '/kalender' },
   { key: 'resep', label: 'Recipes', icon: '🍳', path: '/resep' },
 ];
 const ALL = MENUS.map((m) => m.key);

@@ -140,7 +140,7 @@ Jalankan file yang belum pernah dijalankan, berurutan, di **SQL Editor** Supabas
 
 | File | Isi |
 |---|---|
-| `schema.sql` | skema awal (sudah termasuk migrasi 002–007; project baru: jalankan ini lalu `008`, `009`, `010`, `011`, `012`, `013`, `014`, `015` & `016`) |
+| `schema.sql` | skema awal (sudah termasuk migrasi 002–007; project baru: jalankan ini lalu `008`, `009`, `010`, `011`, `012`, `013`, `014`, `015`, `016` & `017`) |
 | `002_akun_uang.sql` | ikon, nomor rekening, catatan & arsip untuk dompet/rekening |
 | `003_transfer.sql` | transfer antar dompet / rekening (+ biaya admin) |
 | `004_target_tabungan.sql` | target tabungan (dikaitkan ke satu / beberapa rekening) |
@@ -156,6 +156,7 @@ Jalankan file yang belum pernah dijalankan, berurutan, di **SQL Editor** Supabas
 | `014_stok_in_use.sql` | barang In Use yang habis / dibuang mengurangi stok (tanpa dobel) |
 | `015_cicilan.sql` | tagihan Bills ditautkan ke akun hutang (KPR, kendaraan) untuk bayar cicilan |
 | `016_simulasi_kpr.sql` | simulasi & jadwal angsuran pinjaman (menu Loans) |
+| `017_kalender_kesehatan.sql` | menu Calendar: siklus menstruasi, jurnal kesehatan (data pribadi per akun) |
 
 Kalau aplikasi versi baru dipakai sebelum SQL-nya dijalankan, perubahan tetap aman tersimpan di HP
 (menu Atur menampilkan pesan "Database perlu diperbarui") dan otomatis terkirim setelah SQL dijalankan.
@@ -177,6 +178,9 @@ Kalau `supabase.config.js` dibiarkan kosong, aplikasi jalan dalam **mode lokal**
 | `fin_budgets` | budget per bulan per kategori |
 | `fin_bills` | tagihan rutin & catatan pembayarannya |
 | `fin_loans` | simulasi pinjaman: pokok, tenor, bunga bertahap (floating) |
+| `hlt_periods` | catatan haid (mulai, selesai, aliran) — **pribadi per akun** |
+| `hlt_journal` | jurnal kesehatan harian (perasaan, 5 skala, deskripsi) — **pribadi per akun** |
+| `hlt_profile` | pengaturan siklus awal — **pribadi per akun** |
 | `inv_in_use` | barang yang sedang dipakai / sudah dibuka + kedaluwarsanya (bukan stok) |
 
 ### 🔗 Relasi antar tabel (`009_relasi.sql`)
