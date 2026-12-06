@@ -7,16 +7,10 @@ import { pageHeader, esc, toast, openSheet, confirmDialog } from '../../service/
 import { today, dateLabel, monthLabel, addMonths, thisMonth } from '../../service/format.service.js';
 import * as hl from '../../service/health.service.js';
 import * as act from '../../service/activity.service.js';
+import { EXERCISES, isExercise } from '../../service/activity.service.js';
 import { can } from '../../service/access.service.js';
 
 const DOW = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-export const EXERCISES = [
-  ['🏃', 'Lari'], ['🚶', 'Jalan kaki'], ['🏋️', 'Gym'], ['🧘', 'Yoga'], ['🚴', 'Sepeda'], ['🏊', 'Renang'], ['🤸', 'Senam'], ['⚽', 'Olahraga bola'], ['🏸', 'Badminton'],
-];
-const EX_ICONS = new Set(EXERCISES.map(([i]) => i.replace(/️/g, '')));
-const EX_WORDS = /olahraga|lari|jogging|gym|yoga|senam|renang|sepeda|jalan kaki|workout|fitness|badminton|futsal|pilates|zumba/i;
-/** Kegiatan termasuk olahraga? (dari ikon atau judulnya) */
-export const isExercise = (t) => EX_ICONS.has(String(t.icon || '').replace(/️/g, '')) || EX_WORDS.test(t.title || '');
 
 const STATUS_TEXT = {
   period: ['🩸', 'Haid'],
@@ -68,6 +62,7 @@ export default {
           </div>
         </section>
         <div data-day></div>
+        <a class="link-card" href="#/kalender/laporan">📋 Laporan jurnal (copy untuk dianalisa AI) <span>›</span></a>
         ${historyCard()}
         <p class="muted small center">🔒 Data siklus & jurnal hanya bisa dilihat akun ini. Prediksi hanya perkiraan — bukan alat medis / kontrasepsi.</p>`;
 

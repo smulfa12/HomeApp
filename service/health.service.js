@@ -195,3 +195,128 @@ export const deleteJournal = (id) => journal.remove(id);
 
 /** Emoji suasana hati untuk kalender. */
 export const moodIcon = (j) => (j && j.mood ? SCALES[0].icons[j.mood - 1] : j ? '📝' : '');
+
+/* ---------- Laporan jurnal (teks untuk di-copy ke AI) ---------- */
+
+const DAY_NAMES = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const fmtDate = (iso, withDay = false) => {
+  const d = parse(iso);
+  return `${withDay ? `${DAY_NAMES[d.getDay()]}, ` : ''}${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+};
+const num = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+
+/** Hari ke-berapa siklus pada tanggal itu (dari haid terakhir sebelum/pada tanggal tsb). */
+export function cycleDayOn(date) {
+  const last = listPeriods().filter((p) => p.startDate <= date).pop();
+  return last ? diffDays(last.startDate, date) + 1 : null;
+}
+
+/**
+ * Laporan jurnal untuk rentang tanggal, dalam teks biasa (siap di-copy ke AI).
+ * opts: { from, to, ai, cycle, exercise, notes, tasksForDate, isExercise }
+ *  - tasksForDate / isExercise: dari activity.service (untuk data olahraga)
+ */
+export function journalReport({ from, to, ai = true, cycle = true, exercise = true, notes = true, tasksForDate, isExercise }) {
+  const days = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
+  const entries = days.map((d) => ({ date: d, j: getJournal(d) }));
+  const filled = entries.filter((e) => e.j);
+  const L = [];
+
+  if (ai) {
+    L.push(
+      'Saya mencatat jurnal kesehatan & perasaan harian. Tolong analisa data di bawah:',
+      '1) pola & tren suasana hati, energi emosional, minat beraktivitas, overthinking dan amarah;',
+      '2) perasaan / gejala yang sering muncul dan kemungkinan pemicunya;',
+      `3) kaitan dengan siklus menstruasi${exercise ? ' dan olahraga' : ''} (bila ada datanya);`,
+      '4) progres dibanding awal periode, lalu beri saran praktis & ringan untuk minggu depan.',
+      'Catatan: ini bukan diagnosis medis. Bila ada tanda yang perlu perhatian profesional, sebutkan dengan lembut.',
+      ''
+    );
+  }
+
+  L.push('LAPORAN JURNAL KESEHATAN', `Periode: ${fmtDate(from)} – ${fmtDate(to)} (${days.length} hari)`, `Jurnal terisi: ${filled.length} dari ${days.length} hari`, '');
+
+  // Ringkasan skala
+  L.push('RINGKASAN SKALA (1–5)');
+  SCALES.forEach((s) => {
+    const vals = filled.map((e) => Number(e.j[s.key])).filter((v) => v >= 1 && v <= 5);
+    if (!vals.length) return L.push(`- ${s.label} (${s.ends[0]} → ${s.ends[1]}): belum ada data`);
+    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+    let trend = '';
+    if (vals.length >= 4) {
+      const half = Math.floor(vals.length / 2);
+      const a = vals.slice(0, half).reduce((x, y) => x + y, 0) / half;
+      const b = vals.slice(-half).reduce((x, y) => x + y, 0) / half;
+      const diff = b - a;
+      const better = s.good === 'high' ? diff > 0 : diff < 0;
+      trend = Math.abs(diff) < 0.5 ? ' · tren: stabil' : ` · tren: ${better ? 'membaik' : 'memburuk'} (awal ${num(a)} → akhir ${num(b)})`;
+    }
+    L.push(`- ${s.label} (${s.ends[0]} → ${s.ends[1]}): rata-rata ${num(avg)}, terendah ${Math.min(...vals)}, tertinggi ${Math.max(...vals)} (${vals.length} hari)${trend}`);
+  });
+  L.push('');
+
+  // Perasaan / gejala tersering
+  const count = {};
+  filled.forEach((e) => (e.j.feelings || []).forEach((f) => (count[f] = (count[f] || 0) + 1)));
+  const top = Object.entries(count).sort((a, b) => b[1] - a[1]);
+  L.push('PERASAAN / GEJALA YANG MUNCUL');
+  L.push(...(top.length ? top.map(([f, n]) => `- ${f}: ${n} hari`) : ['- belum ada']));
+  L.push('');
+
+  // Siklus
+  if (cycle) {
+    const inRange = listPeriods().filter((p) => p.startDate <= to && (p.endDate || addDays(p.startDate, stats().periodLength - 1)) >= from);
+    const st = stats();
+    L.push('SIKLUS MENSTRUASI');
+    if (!listPeriods().length) L.push('- belum ada catatan siklus');
+    else {
+      L.push(...(inRange.length ? inRange.map((p) => `- Haid: ${fmtDate(p.startDate)} – ${p.endDate ? fmtDate(p.endDate) : 'belum diakhiri'}`) : ['- Tidak ada haid di periode ini']));
+      L.push(`- Rata-rata siklus ${st.cycleLength} hari, haid ${st.periodLength} hari (${st.fromHistory ? `dari ${st.cycleCount} siklus terakhir` : 'dari pengaturan awal'})`);
+      const next = predictions(3).find((p) => p.start > to);
+      if (next) L.push(`- Perkiraan haid berikutnya: ${fmtDate(next.start)}`);
+    }
+    L.push('');
+  }
+
+  // Olahraga
+  if (exercise && tasksForDate && isExercise) {
+    const ex = {};
+    days.forEach((d) =>
+      tasksForDate(d).filter(isExercise).forEach((t) => {
+        const k = t.title;
+        ex[k] = ex[k] || { plan: 0, done: 0 };
+        ex[k].plan += 1;
+        if (t.done) ex[k].done += 1;
+      })
+    );
+    L.push('OLAHRAGA');
+    const rows = Object.entries(ex);
+    L.push(...(rows.length ? rows.map(([k, v]) => `- ${k}: selesai ${v.done} dari ${v.plan} jadwal`) : ['- tidak ada jadwal olahraga']));
+    L.push('');
+  }
+
+  // Catatan harian
+  L.push('CATATAN HARIAN');
+  entries.forEach(({ date, j }) => {
+    const tags = [];
+    if (cycle) {
+      if (periodOn(date)) tags.push('haid');
+      const cd = cycleDayOn(date);
+      if (cd) tags.push(`hari ke-${cd} siklus`);
+    }
+    if (exercise && tasksForDate && isExercise) {
+      const done = tasksForDate(date).filter((t) => isExercise(t) && t.done).map((t) => t.title);
+      if (done.length) tags.push(`olahraga: ${done.join(', ')}`);
+    }
+    L.push(`${fmtDate(date, true)}${tags.length ? ` [${tags.join(' · ')}]` : ''}`);
+    if (!j) return L.push('  (tidak mengisi jurnal)');
+    const sc = SCALES.filter((s) => Number(j[s.key]) >= 1).map((s) => `${s.label} ${j[s.key]}/5`);
+    if (sc.length) L.push(`  ${sc.join(' · ')}`);
+    if ((j.feelings || []).length) L.push(`  Perasaan: ${j.feelings.join(', ')}`);
+    if (j.description) L.push(`  Deskripsi: ${j.description.replace(/\s*\n\s*/g, ' / ')}`);
+    if (notes && j.note) L.push(`  Catatan: ${j.note.replace(/\s*\n\s*/g, ' / ')}`);
+  });
+  return L.join('\n');
+}

@@ -39,6 +39,7 @@ import kegiatan from './program/activity/kegiatan.js';
 
 // Menu Utama Calendar (siklus, jurnal kesehatan, olahraga)
 import kalender from './program/calendar/kalender.js';
+import laporanJurnal from './program/calendar/laporan-jurnal.js';
 
 // Menu Utama Resep
 import resep from './program/recipe/resep.js';
@@ -67,7 +68,7 @@ import kpr from './program/finance/kpr.js';
 const MODULES = [
   login, home, settings, configure,
   kegiatan,
-  kalender,
+  kalender, laporanJurnal,
   resep, resepForm, resepDetail, belanjaMingguan,
   inventoryMenu, inputBarang, stockKeluar, stockOpname, daftarBelanja, modeBelanja, riwayatBelanja, dipakai, kedaluwarsa, barangLokasi, lokasiAtur,
   financeMenu, inputIncome, inputExpense, laporanPengeluaran, laporanPemasukan, neracaLabaRugi, budget, akun, transfer, targetTabungan, kategori, tren, tagihan, mutasi, bunga, kpr,

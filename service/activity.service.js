@@ -128,3 +128,12 @@ export function nextTask(now = new Date()) {
   const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   return tasksForDate(today()).find((t) => !t.done && t.time && t.time >= hhmm) || null;
 }
+
+/* ---------- Olahraga (dipakai Calendar & laporan jurnal) ---------- */
+export const EXERCISES = [
+  ['🏃', 'Lari'], ['🚶', 'Jalan kaki'], ['🏋️', 'Gym'], ['🧘', 'Yoga'], ['🚴', 'Sepeda'], ['🏊', 'Renang'], ['🤸', 'Senam'], ['⚽', 'Olahraga bola'], ['🏸', 'Badminton'],
+];
+const EX_ICONS = new Set(EXERCISES.map(([i]) => i.replace(/️/g, '')));
+const EX_WORDS = /olahraga|lari|jogging|gym|yoga|senam|renang|sepeda|jalan kaki|workout|fitness|badminton|futsal|pilates|zumba/i;
+/** Kegiatan termasuk olahraga? (dari ikon atau judulnya) */
+export const isExercise = (t) => EX_ICONS.has(String(t.icon || '').replace(/️/g, '')) || EX_WORDS.test(t.title || '');

@@ -814,3 +814,8 @@ a.stat { display: flex; flex-direction: column; }
 .jr-ends { display: flex; justify-content: space-between; font-size: 11px; }
 .cal-setup { gap: 10px; }
 .health-home { color: inherit; gap: 6px; }
+
+/* ---------- Laporan jurnal ---------- */
+.jr-opts { display: flex; flex-direction: column; gap: 2px; }
+.jr-report { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 12px; line-height: 1.5; white-space: pre; overflow-x: auto; min-height: 320px; resize: vertical; }
+.jr-actions { position: sticky; top: 8px; z-index: 5; }
