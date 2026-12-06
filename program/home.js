@@ -12,6 +12,7 @@ import { todoRow } from './shared/todo-row.js';
 import { can, isAdmin } from '../service/access.service.js';
 import { glyph } from '../style/icons.js';
 import * as bill from '../service/bill.service.js';
+import * as hl from '../service/health.service.js';
 import { billRow, openPaySheet } from './finance/tagihan.js';
 
 function greeting() {
@@ -68,6 +69,24 @@ export default {
           : `<p class="muted small">Belum ada kegiatan. <a class="link" href="#/kegiatan">Buat jadwal harian</a></p>`}
       </section>`;
 
+    // Calendar: status siklus & jurnal hari ini (data pribadi akun ini)
+    let healthHtml = '';
+    if (can('kalender')) {
+      const ct = hl.cycleToday();
+      const jr = hl.getJournal(today());
+      const cycleTxt = !ct
+        ? 'Lacak siklus menstruasi, jurnal perasaan & olahraga'
+        : ct.inPeriod ? `🩸 Haid · hari ke-${ct.cycleDay}`
+        : ct.late ? `🌸 Haid terlambat ${-ct.daysToNext} hari`
+        : `🌸 Hari ke-${ct.cycleDay} · haid berikutnya ${ct.daysToNext} hari lagi${ct.fertileNow ? ' · 🌱 masa subur' : ''}`;
+      healthHtml = `
+        <a class="card health-home" href="#/kalender">
+          <div class="card__head"><h2>🗓️ Calendar</h2><span class="link">Buka ›</span></div>
+          <p class="small">${cycleTxt}</p>
+          <p class="small muted">${jr ? `📝 Jurnal hari ini ${hl.moodIcon(jr)} sudah diisi` : '📝 Jurnal hari ini belum diisi — gimana perasaanmu?'}</p>
+        </a>`;
+    }
+
     // Tagihan yang jatuh tempo ≤ 7 hari lagi / terlambat
     const dueBills = can('finance') ? bill.dueSoon(7) : [];
     const billsHtml = dueBills.length
@@ -91,7 +110,7 @@ export default {
       ...(can('inventory') ? ['<a class="quick tone-mint" href="#/inventory/input"><span>' + glyph('📥') + '</span>Stock In</a>', '<a class="quick tone-peach" href="#/inventory/keluar"><span>' + glyph('📤') + '</span>Stock Out</a>'] : []),
       ...(can('finance') ? ['<a class="quick tone-sky" href="#/finance/expense"><span>' + glyph('🧾') + '</span>Scan Receipt</a>', '<a class="quick tone-butter" href="#/finance/income"><span>' + glyph('💰') + '</span>Income</a>'] : []),
     ];
-    const menuCount = ['inventory', 'finance', 'kegiatan', 'resep'].filter(can).length;
+    const menuCount = ['inventory', 'finance', 'kegiatan', 'kalender', 'resep'].filter(can).length;
 
     el.innerHTML = `
       <header class="home-head">
@@ -109,6 +128,8 @@ export default {
       </div>` : ''}
 
       ${todoHtml}
+
+      ${healthHtml}
 
       ${billsHtml}
 

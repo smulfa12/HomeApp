@@ -58,6 +58,18 @@ export const TABLES = {
     table: 'inv_shopping',
     columns: ['id', 'date', 'store', 'total', 'accountId', 'transactionId', 'items', 'note', 'createdAt', 'updatedAt'],
   },
+  'hlt.periods': {
+    table: 'hlt_periods',
+    columns: ['id', 'startDate', 'endDate', 'flow', 'note', 'createdAt', 'updatedAt'],
+  },
+  'hlt.journal': {
+    table: 'hlt_journal',
+    columns: ['id', 'date', 'mood', 'energy', 'interest', 'overthinking', 'anger', 'feelings', 'description', 'note', 'createdAt', 'updatedAt'],
+  },
+  'hlt.profile': {
+    table: 'hlt_profile',
+    columns: ['id', 'cycleLength', 'periodLength', 'createdAt', 'updatedAt'],
+  },
   'rcp.recipes': {
     table: 'rcp_recipes',
     columns: ['id', 'name', 'emoji', 'category', 'servings', 'prepMinutes', 'cookMinutes', 'ingredients', 'steps', 'nutrition', 'tags', 'note', 'source', 'favorite', 'createdAt', 'updatedAt'],
@@ -96,7 +108,7 @@ export function toRow(key, obj) {
 }
 
 /** Nilai pengganti NULL dari database untuk kolom non-teks. */
-const EMPTY = { rates: [], tenorMonths: 0, hidden: false, sort: 0, paid: {}, intervalMonths: 1, dueDay: 1, archived: false, accountIds: [], milestone: 0, items: [], days: [], doneDates: [], skipDates: [], ingredients: [], steps: [], tags: [], nutrition: {}, favorite: false };
+const EMPTY = { feelings: [], rates: [], tenorMonths: 0, hidden: false, sort: 0, paid: {}, intervalMonths: 1, dueDay: 1, archived: false, accountIds: [], milestone: 0, items: [], days: [], doneDates: [], skipDates: [], ingredients: [], steps: [], tags: [], nutrition: {}, favorite: false };
 
 export function fromRow(key, row) {
   const out = {};

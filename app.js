@@ -37,6 +37,9 @@ import kedaluwarsa from './program/inventory/kedaluwarsa.js';
 // Menu Utama Kegiatan
 import kegiatan from './program/activity/kegiatan.js';
 
+// Menu Utama Calendar (siklus, jurnal kesehatan, olahraga)
+import kalender from './program/calendar/kalender.js';
+
 // Menu Utama Resep
 import resep from './program/recipe/resep.js';
 import resepForm from './program/recipe/resep-form.js';
@@ -64,6 +67,7 @@ import kpr from './program/finance/kpr.js';
 const MODULES = [
   login, home, settings, configure,
   kegiatan,
+  kalender,
   resep, resepForm, resepDetail, belanjaMingguan,
   inventoryMenu, inputBarang, stockKeluar, stockOpname, daftarBelanja, modeBelanja, riwayatBelanja, dipakai, kedaluwarsa, barangLokasi, lokasiAtur,
   financeMenu, inputIncome, inputExpense, laporanPengeluaran, laporanPemasukan, neracaLabaRugi, budget, akun, transfer, targetTabungan, kategori, tren, tagihan, mutasi, bunga, kpr,
@@ -72,7 +76,7 @@ const MODULES = [
 /** Tandai tab navigasi bawah yang aktif sesuai halaman. */
 function highlightNav(path) {
   document.body.classList.toggle('auth-page', path === '/login');
-  const section = ['inventory', 'finance', 'kegiatan', 'resep', 'settings'].find((s) => path.startsWith('/' + s)) || 'home';
+  const section = ['inventory', 'finance', 'kegiatan', 'kalender', 'resep', 'settings'].find((s) => path.startsWith('/' + s)) || 'home';
   document.querySelectorAll('.tabbar a').forEach((a) => {
     a.classList.toggle('on', a.dataset.tab === section);
     // sembunyikan tab menu yang tidak boleh diakses akun ini
