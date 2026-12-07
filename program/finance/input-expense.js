@@ -6,7 +6,6 @@
 import { pageHeader, esc, toast } from '../../service/ui.service.js';
 import { rupiah, today } from '../../service/format.service.js';
 import { scanReceipt } from '../../service/ocr.service.js';
-import { navigate } from '../../service/router.service.js';
 import { transactionFormHtml, bindTransactionForm } from '../shared/transaction-form.js';
 
 export default {
@@ -37,6 +36,9 @@ export default {
       else renderScan(body);
     };
 
+    // setelah simpan tetap di menu Expense; tanggal & rekening terakhir dipertahankan
+    let last = {};
+
     const renderForm = (body) => {
       body.innerHTML = `
         ${scanned?.image ? `
@@ -52,13 +54,20 @@ export default {
           <details class="card ocr-text"><summary>Lihat teks hasil scan</summary><pre>${esc(scanned.text)}</pre></details>` : ''}
         ${transactionFormHtml('expense', {
           amount: scanned?.total ? scanned.total.toLocaleString('id-ID') : '',
-          date: scanned?.date || today(),
+          date: scanned?.date || last.date || today(),
           note: scanned?.store ? `Belanja ${scanned.store}` : '',
           category: scanned ? 'Belanja Dapur' : undefined,
-        })}`;
+          accountId: last.accountId,
+        })}
+        <p class="center small"><a class="link" href="#/finance/laporan-pengeluaran">📊 Lihat laporan pengeluaran</a></p>`;
       bindTransactionForm(body, 'expense', {
         extra: () => ({ source: scanned ? 'scan' : 'manual' }),
-        onSaved: () => navigate('/finance/laporan-pengeluaran'),
+        onSaved: (tx) => {
+          last = { date: tx?.date, accountId: tx?.accountId };
+          scanned = null;
+          draw();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
       });
     };
 
