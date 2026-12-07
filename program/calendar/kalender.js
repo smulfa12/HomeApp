@@ -118,12 +118,11 @@ export default {
     const cellHtml = (d, preds) => {
       const st = hl.dayStatus(d, preds);
       const j = hl.getJournal(d);
-      const tasks = withActs ? act.tasksForDate(d) : [];
-      const ex = tasks.filter(isExercise);
+      const ex = withActs ? act.tasksForDate(d).filter(isExercise) : [];
       const cls = ['cal__day', d.slice(0, 7) !== month ? 'is-out' : '', d === today() ? 'is-today' : '', d === selected ? 'is-selected' : '', st ? `st-${st}` : ''].join(' ');
       return `<button class="${cls}" data-date="${d}" aria-label="${dateLabel(d)}${st ? ` · ${STATUS_TEXT[st][1]}` : ''}">
         <span class="cal__num">${Number(d.slice(8))}</span>
-        <span class="cal__marks">${j ? `<i class="cal__mood">${hl.moodIcon(j)}</i>` : ''}${ex.length ? `<i class="cal__ex ${ex.some((t) => t.done) ? 'is-done' : ''}"></i>` : ''}${tasks.length > ex.length ? '<i class="cal__act"></i>' : ''}</span>
+        <span class="cal__marks">${j ? `<i class="cal__mood">${hl.moodIcon(j)}</i>` : ''}${ex.length ? `<i class="cal__ex ${ex.some((t) => t.done) ? 'is-done' : ''}"></i>` : ''}</span>
       </button>`;
     };
 
@@ -134,7 +133,9 @@ export default {
       const per = hl.periodOn(selected);
       const ongoing = hl.ongoingPeriod();
       const j = hl.getJournal(selected);
-      const tasks = withActs ? act.tasksForDate(selected) : [];
+      // di Calendar cukup olahraga saja; kegiatan lain tetap di menu Activities
+      const tasks = withActs ? act.tasksForDate(selected).filter(isExercise) : [];
+      const plans = withActs ? act.listExercises() : [];
       const isPast = selected <= today();
 
       box.innerHTML = `
@@ -163,15 +164,24 @@ export default {
 
           ${withActs ? `
           <div class="cal-block">
-            <div class="card__head"><h3>🏃 Olahraga & kegiatan</h3><a class="link small" href="#/kegiatan">Activities ›</a></div>
+            <div class="card__head"><h3>🏃 Olahraga</h3><a class="link small" href="#/kegiatan">Activities ›</a></div>
             ${tasks.length
               ? `<ul class="cal-tasks">${tasks.map((t) => `
-                  <li class="${t.done ? 'is-done' : ''} ${isExercise(t) ? 'is-ex' : ''}">
+                  <li class="is-ex ${t.done ? 'is-done' : ''}">
                     <button class="cal-check" data-toggle="${t.id}" ${isPast ? '' : 'disabled'} aria-label="Tandai ${esc(t.title)}">${t.done ? '✓' : ''}</button>
-                    <span>${esc(t.icon || '✅')} <b>${esc(t.title)}</b>${t.time ? ` <small class="muted">${t.time}</small>` : ''}${isExercise(t) ? ' <span class="badge badge--ok">olahraga</span>' : ''}${t.note ? `<small class="muted"> · ${esc(t.note)}</small>` : ''}</span>
+                    <span>${esc(t.icon || '🏃')} <b>${esc(t.title)}</b>${t.time ? ` <small class="muted">${t.time}</small>` : ''}${t.note ? `<small class="muted"> · ${esc(t.note)}</small>` : ''}</span>
                   </li>`).join('')}</ul>`
-              : '<p class="muted small">Belum ada kegiatan di tanggal ini.</p>'}
-            <button class="btn btn--soft btn--block" data-exercise>➕ Jadwal olahraga</button>
+              : `<p class="muted small">Tidak ada jadwal olahraga ${selected === today() ? 'hari ini' : 'di tanggal ini'}.</p>`}
+            <h4 class="cal-sub">📅 Jadwal olahraga mingguan</h4>
+            ${plans.length
+              ? `<ul class="ex-plan">${plans.map((t) => `
+                  <li><button type="button" class="ex-plan__row" data-ex-edit="${t.id}">
+                    <span class="ex-plan__icon">${esc(t.icon || '🏃')}</span>
+                    <span class="grow"><b>${esc(t.title)}</b><small class="muted">${esc(act.repeatText(t))}${t.time ? ` · ${t.time}` : ''}${t.note ? ` · ${esc(t.note)}` : ''}</small></span>
+                    <span class="muted" aria-hidden="true">✏️</span>
+                  </button></li>`).join('')}</ul>`
+              : '<p class="muted small">Belum ada jadwal. Atur olahraga apa & hari apa saja — otomatis masuk ke Activities.</p>'}
+            <button class="btn btn--soft btn--block" data-exercise>➕ Tambah jadwal olahraga</button>
           </div>` : ''}
         </section>`;
 
@@ -186,7 +196,8 @@ export default {
           draw();
         })
       );
-      box.querySelector('[data-exercise]')?.addEventListener('click', addExercise);
+      box.querySelector('[data-exercise]')?.addEventListener('click', () => editExercise());
+      box.querySelectorAll('[data-ex-edit]').forEach((b) => b.addEventListener('click', () => editExercise(act.getTodo(b.dataset.exEdit))));
     };
 
     const run = (fn, msg) => {
@@ -274,33 +285,43 @@ export default {
       });
     };
 
-    /* ---------- Jadwal olahraga → Activities ---------- */
-    const addExercise = () => {
+    /* ---------- Jadwal olahraga → Activities (tambah / ubah / hapus) ---------- */
+    const editExercise = (ex = null) => {
       const [yy, mm, dd] = selected.split('-').map(Number);
-      let kind = EXERCISES[0];
-      let days = [new Date(yy, mm - 1, dd).getDay()];
+      const presetIdx = ex ? EXERCISES.findIndex(([i, n]) => n === ex.title) : 0;
+      let kind = ex ? [ex.icon || '🏃', ex.title] : EXERCISES[0];
+      let days = ex ? (ex.repeat === 'weekly' ? (ex.days || []).map(Number) : ex.repeat === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : ex.repeat === 'weekdays' ? [1, 2, 3, 4, 5] : [new Date(yy, mm - 1, dd).getDay()]) : [new Date(yy, mm - 1, dd).getDay()];
+      const weekly = ex ? ex.repeat !== 'none' : true;
       const sheet = openSheet({
-        title: '🏃 Jadwal Olahraga',
+        title: ex ? '🏃 Ubah Jadwal Olahraga' : '🏃 Jadwal Olahraga',
         body: `
           <form class="form" data-ex autocomplete="off">
-            <div class="chips chips--wrap">${EXERCISES.map(([i, n], k) => `<button type="button" class="chip ${k === 0 ? 'chip--on' : ''}" data-kind="${k}">${i} ${n}</button>`).join('')}</div>
-            <div class="grid-2">
-              <label class="field"><span>Jam</span><input class="input" type="time" name="time" value="06:00" /></label>
-              <label class="field"><span>Durasi / target</span><input class="input" name="note" maxlength="60" placeholder="cth. 30 menit, 5 km" /></label>
+            <div class="field"><span>Olahraga</span>
+              <div class="chips chips--wrap">${EXERCISES.map(([i, n], k) => `<button type="button" class="chip ${k === presetIdx ? 'chip--on' : ''}" data-kind="${k}">${i} ${n}</button>`).join('')}</div>
             </div>
-            <label class="switch-row"><input type="checkbox" name="repeat" checked /> <span>Rutin setiap minggu (mulai ${dateLabel(selected)})</span></label>
-            <div class="chips chips--wrap" data-days>${act.DAY_SHORT.map((d, i) => `<button type="button" class="chip ${days.includes(i) ? 'chip--on' : ''}" data-day="${i}">${d}</button>`).join('')}</div>
-            <p class="muted small">Masuk ke Activities sebagai kegiatan dengan checklist harian.</p>
+            <label class="field"><span>Atau tulis sendiri</span><input class="input" name="custom" maxlength="40" placeholder="cth. Pilates, Zumba" value="${ex && presetIdx < 0 ? esc(ex.title) : ''}" /></label>
+            <label class="switch-row"><input type="checkbox" name="repeat" ${weekly ? 'checked' : ''} /> <span>Rutin setiap minggu</span></label>
+            <div class="field ${weekly ? '' : 'hidden'}" data-days-box><span>Hari</span>
+              <div class="chips chips--wrap" data-days>${[1, 2, 3, 4, 5, 6, 0].map((i) => `<button type="button" class="chip ${days.includes(i) ? 'chip--on' : ''}" data-day="${i}">${act.DAY_SHORT[i]}</button>`).join('')}</div>
+            </div>
+            <div class="grid-2">
+              <label class="field"><span>Jam</span><input class="input" type="time" name="time" value="${ex ? ex.time || '' : '06:00'}" /></label>
+              <label class="field"><span>Durasi / target</span><input class="input" name="note" maxlength="60" placeholder="cth. 30 menit, 5 km" value="${esc(ex?.note || '')}" /></label>
+            </div>
+            <p class="muted small">${weekly ? '' : `Sekali saja pada ${dateLabel(ex?.date || selected)}. `}Tersimpan di Activities sebagai kegiatan dengan checklist harian.</p>
             <button class="btn btn--primary btn--block" type="submit">💾 Simpan Jadwal</button>
+            ${ex ? '<button class="btn btn--danger-soft btn--block" type="button" data-ex-del>🗑️ Hapus Jadwal</button>' : ''}
           </form>`,
       });
       const f = sheet.el.querySelector('[data-ex]');
       f.querySelectorAll('[data-kind]').forEach((b) =>
         b.addEventListener('click', () => {
           kind = EXERCISES[Number(b.dataset.kind)];
+          f.custom.value = '';
           f.querySelectorAll('[data-kind]').forEach((x) => x.classList.toggle('chip--on', x === b));
         })
       );
+      f.custom.addEventListener('input', () => f.custom.value.trim() && f.querySelectorAll('[data-kind]').forEach((x) => x.classList.remove('chip--on')));
       f.querySelectorAll('[data-day]').forEach((b) =>
         b.addEventListener('click', () => {
           const d = Number(b.dataset.day);
@@ -308,17 +329,37 @@ export default {
           b.classList.toggle('chip--on', days.includes(d));
         })
       );
-      f.repeat.addEventListener('change', () => f.querySelector('[data-days]').classList.toggle('hidden', !f.repeat.checked));
+      f.repeat.addEventListener('change', () => f.querySelector('[data-days-box]').classList.toggle('hidden', !f.repeat.checked));
       f.addEventListener('submit', (e) => {
         e.preventDefault();
+        const custom = f.custom.value.trim();
+        const title = custom || kind[1];
+        const icon = custom ? (ex && presetIdx < 0 ? ex.icon : '🏃') : kind[0];
         try {
-          act.saveTodo({ title: kind[1], icon: kind[0], time: f.time.value, date: selected, repeat: f.repeat.checked ? 'weekly' : 'none', days, note: f.note.value });
+          act.saveTodo({
+            ...(ex || {}),
+            title,
+            // nama bebas tetap dikenali sebagai olahraga lewat ikonnya
+            icon: icon || '🏃',
+            time: f.time.value,
+            date: f.repeat.checked ? (ex && ex.repeat !== 'none' ? ex.date : today() > selected ? today() : selected) : ex && ex.repeat === 'none' ? ex.date : selected,
+            repeat: f.repeat.checked ? (days.length === 7 ? 'daily' : 'weekly') : 'none',
+            days,
+            note: f.note.value,
+          });
           sheet.close();
-          toast(`🏃 Jadwal ${kind[1]} masuk ke Activities`);
+          toast(ex ? `✅ Jadwal ${title} diperbarui` : `🏃 Jadwal ${title} masuk ke Activities`);
           draw();
         } catch (err) {
           toast(err.message, 'error');
         }
+      });
+      f.querySelector('[data-ex-del]')?.addEventListener('click', async () => {
+        if (!(await confirmDialog(`Hapus jadwal ${ex.title}? Kegiatan ini juga hilang dari Activities.`, { okText: 'Hapus', danger: true }))) return;
+        act.deleteTodo(ex.id);
+        sheet.close();
+        toast('Jadwal olahraga dihapus');
+        draw();
       });
     };
 
