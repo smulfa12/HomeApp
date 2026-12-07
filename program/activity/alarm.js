@@ -3,7 +3,9 @@
  * Aplikasi web tidak bisa membunyikan alarm HP sendiri, jadi kegiatan yang dipilih
  * dikirim ke app Shortcuts (Pintasan) lewat link shortcuts://. Shortcut "Rumahku Alarm"
  * (dibuat sekali oleh pengguna) membuat alarm asli di app Clock.
- * Format teks yang dikirim: satu alarm per baris → "HH:MM|Nama kegiatan".
+ * Format teks yang dikirim: satu alarm per baris → "HH:MM Nama kegiatan".
+ * Shortcut cukup 3 tindakan: Pisahkan Teks (baris baru) → Ulangi dengan Setiap →
+ * Buat Alarm (waktu & label = Item Ulangi; iPhone membaca jamnya dari teks).
  */
 import { openSheet, esc, toast } from '../../service/ui.service.js';
 import { today, toISODate, dateLabel } from '../../service/format.service.js';
@@ -38,22 +40,48 @@ const tomorrow = () => {
   return toISODate(d);
 };
 
-/** Teks untuk Shortcut: "05:30|Bangun" per baris. */
-export const alarmText = (tasks) => tasks.map((t) => `${t.time}|${String(t.title).replace(/[|\n\r]+/g, ' ').trim()}`).join('\n');
+/** Teks untuk Shortcut: "05:30 Bangun" per baris. */
+export const alarmText = (tasks) => tasks.map((t) => `${t.time} ${String(t.title).replace(/[\n\r]+/g, ' ').trim()}`).join('\n');
 export const shortcutUrl = (text) => `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT_NAME)}&input=text&text=${encodeURIComponent(text)}`;
 
+// Panduan bergambar (tiruan tampilan app Pintasan) — cukup 3 tindakan
+const tok = (t) => `<span class="sc-tok">${t}</span>`;
 const STEPS = `
-  <ol class="alarm-steps">
-    <li>Buka app <b>Shortcuts</b> (Pintasan) → ketuk <b>+</b> → beri nama persis <b>${SHORTCUT_NAME}</b>.</li>
-    <li>Tambah tindakan <b>Split Text</b> (Pisahkan Teks): pisahkan <b>Shortcut Input</b> (Input Pintasan) dengan <b>New Lines</b> (Baris Baru).</li>
-    <li>Tambah <b>Repeat with Each</b> (Ulangi dengan Setiap) untuk hasil Split Text tadi.</li>
-    <li>Di dalam Repeat: tambah <b>Split Text</b> lagi, pisahkan <b>Repeat Item</b> (Item Ulangi) dengan <b>Custom</b> → ketik <code>|</code></li>
-    <li>Tambah <b>Get Item from List</b> (Dapatkan Item dari Daftar) → <b>First Item</b> dari Split Text langkah 4 (ini jamnya).</li>
-    <li>Tambah <b>Get Item from List</b> lagi → <b>Last Item</b> dari Split Text langkah 4 (ini nama kegiatannya).</li>
-    <li>Tambah <b>Create Alarm</b> (Buat Alarm, dari app Clock/Jam): Time = item langkah 5, Label = item langkah 6. Matikan <b>Show When Run</b> agar tidak ditanya tiap alarm.</li>
-    <li>Selesai. Pertama kali dijalankan, iPhone minta izin — pilih <b>Always Allow</b> (Selalu Izinkan).</li>
-  </ol>
-  <p class="muted small">Nama menu bisa sedikit beda tergantung bahasa iPhone. Cukup dibuat sekali.</p>`;
+  <div class="sc-guide">
+    <div class="sc-step"><span class="sc-num">1</span>
+      <div><b>Buat pintasan baru</b>
+        <p>Buka app <b>Pintasan</b> (Shortcuts) → ketuk <b>+</b> di kanan atas → ketuk judul di atas → <b>Ganti Nama</b> → ketik persis:</p>
+        <div class="sc-name">${SHORTCUT_NAME}</div>
+      </div></div>
+
+    <div class="sc-step"><span class="sc-num">2</span>
+      <div><b>Tambah “Pisahkan Teks”</b>
+        <p>Di kotak <b>Cari tindakan</b> (bawah) ketik <i>pisah</i> → pilih <b>Pisahkan Teks</b>. Ketuk kata biru pertama → pilih <b>Input Pintasan</b>.</p>
+        <div class="sc-card"><span class="sc-ico sc-ico--y">≡</span><span>Pisahkan ${tok('Input Pintasan')} dengan ${tok('Baris Baru')}</span></div>
+      </div></div>
+
+    <div class="sc-step"><span class="sc-num">3</span>
+      <div><b>Tambah “Ulangi dengan Setiap”</b>
+        <p>Cari <i>ulangi</i> → pilih <b>Ulangi dengan Setiap</b>. Isinya otomatis.</p>
+        <div class="sc-card"><span class="sc-ico sc-ico--g">↻</span><span>Ulangi dengan setiap item di ${tok('Teks Terpisah')}</span></div>
+        <div class="sc-card sc-card--end">Akhiri Ulangi</div>
+      </div></div>
+
+    <div class="sc-step"><span class="sc-num">4</span>
+      <div><b>Tambah “Buat Alarm” — di DALAM Ulangi</b>
+        <p>Cari <i>alarm</i> → pilih <b>Buat Alarm</b>. Kalau kotaknya muncul di bawah “Akhiri Ulangi”, <b>tahan & geser ke atas</b> sampai berada di antara keduanya (menjorok ke dalam).</p>
+        <p>Ketuk <b>waktu</b> → <b>Pilih Variabel</b> → ketuk ${tok('Item Ulangi')}. Ketuk <b>›</b> → <b>Label</b> → ${tok('Item Ulangi')} juga. Matikan <b>Tampilkan Saat Dijalankan</b>.</p>
+        <div class="sc-card"><span class="sc-ico sc-ico--g">↻</span><span>Ulangi dengan setiap item di ${tok('Teks Terpisah')}</span></div>
+        <div class="sc-card sc-card--in"><span class="sc-ico sc-ico--o">⏰</span><span>Buat alarm pada ${tok('Item Ulangi')} berlabel ${tok('Item Ulangi')}</span></div>
+        <div class="sc-card sc-card--end">Akhiri Ulangi</div>
+      </div></div>
+
+    <div class="sc-step"><span class="sc-num">5</span>
+      <div><b>Selesai → coba</b>
+        <p>Ketuk <b>Selesai</b>. Kembali ke Rumahku → <b>⏰ Buat alarm di iPhone</b> → pilih <b>Selalu Izinkan</b> bila ditanya. Cek di app <b>Jam → Alarm</b>.</p>
+      </div></div>
+    <p class="muted small">Nama menu bisa sedikit beda tergantung bahasa & versi iPhone (Inggris: Split Text · Shortcut Input · Repeat with Each · Repeat Item · Create Alarm).</p>
+  </div>`;
 
 /** Lembar pilih kegiatan → buat alarm di iPhone. */
 export function openAlarmSheet(date, tasks) {
