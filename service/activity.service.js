@@ -7,7 +7,7 @@
  * bisa dicentang setiap hari. skipDates = tanggal yang dihapus "hari ini saja".
  */
 import { collection } from './storage.service.js';
-import { today, toISODate } from './format.service.js';
+import { today, toISODate, dateLabel } from './format.service.js';
 
 const todos = collection('act.todos');
 
@@ -137,3 +137,15 @@ const EX_ICONS = new Set(EXERCISES.map(([i]) => i.replace(/️/g, '')));
 const EX_WORDS = /olahraga|lari|jogging|gym|yoga|senam|renang|sepeda|jalan kaki|workout|fitness|badminton|futsal|pilates|zumba/i;
 /** Kegiatan termasuk olahraga? (dari ikon atau judulnya) */
 export const isExercise = (t) => EX_ICONS.has(String(t.icon || '').replace(/️/g, '')) || EX_WORDS.test(t.title || '');
+/** Semua jadwal olahraga yang masih berlaku (rutin, atau sekali tapi belum lewat). */
+export function listExercises() {
+  return todos
+    .filter((t) => isExercise(t) && (t.repeat && t.repeat !== 'none' ? true : t.date >= today()))
+    .sort((a, b) => (a.time || '').localeCompare(b.time || '') || a.title.localeCompare(b.title));
+}
+/** Label hari: "Sen, Rab, Jum" / "Setiap hari" / "Sekali · 9 Des". */
+export function repeatText(t) {
+  if (t.repeat === 'weekly') return [1, 2, 3, 4, 5, 6, 0].filter((d) => (t.days || []).map(Number).includes(d)).map((d) => DAY_SHORT[d]).join(', ');
+  if (t.repeat === 'daily' || t.repeat === 'weekdays') return REPEAT_LABEL[t.repeat];
+  return `Sekali · ${dateLabel(t.date)}`;
+}
