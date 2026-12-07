@@ -4,7 +4,7 @@
  * pengeluaran, laporan per periode, neraca, laba-rugi, dan budget.
  */
 import { collection, load, save, migrateOnce } from './storage.service.js';
-import { today, toISODate, rupiah } from './format.service.js';
+import { today, toISODate, rupiah, periodRange, dateLabel } from './format.service.js';
 
 const accounts = collection('fin.accounts');
 const transactions = collection('fin.transactions');
@@ -710,9 +710,9 @@ export function budgetVsActual(month) {
   return { rows, totalBudget, totalSpent, remaining: totalBudget - totalSpent };
 }
 
+/** month 'YYYY-MM' atau rentang { from, to } (mis. periode tgl 25 s/d 24) */
 export function summary(month) {
-  const from = `${month}-01`;
-  const to = `${month}-31`;
+  const { from, to } = typeof month === 'object' ? month : { from: `${month}-01`, to: `${month}-31` };
   const pl = profitLoss(from, to);
   const bs = balanceSheet();
   const cash = bs.assets.filter((a) => LIQUID_GROUPS.includes(a.group)).reduce((s, a) => s + a.balance, 0);
@@ -900,6 +900,14 @@ export const getPeriodStartDay = () => {
   const v = Math.round(Number(load(PERIOD_KEY, 25)));
   return v >= 1 && v <= 28 ? v : 25;
 };
+/** Periode berjalan sesuai pengaturan (mis. 25 Nov – 24 Des) + labelnya, untuk dashboard. */
+export function currentPeriod() {
+  const { from, to } = periodRange('this-month', {}, { startDay: getPeriodStartDay() });
+  const a = dateLabel(from);
+  const b = dateLabel(to);
+  const label = from.slice(0, 4) === to.slice(0, 4) ? `${a.replace(/ \d{4}$/, '')} – ${b}` : `${a} – ${b}`;
+  return { from, to, label };
+}
 export function setPeriodStartDay(day) {
   const d = Math.round(Number(day));
   if (!(d >= 1 && d <= 28)) throw new Error('Tanggal mulai periode 1–28');
