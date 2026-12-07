@@ -3,7 +3,7 @@
  * Atur budget per kategori per bulan, bandingkan dengan pengeluaran nyata.
  */
 import { pageHeader, esc, openSheet, bindMoneyInput, toast, emptyState } from '../../service/ui.service.js';
-import { rupiah, thisMonth, monthLabel, addMonths, parseNumber } from '../../service/format.service.js';
+import { rupiah, monthLabel, addMonths, parseNumber } from '../../service/format.service.js';
 import * as fin from '../../service/finance.service.js';
 
 function statusOf(pct) {
@@ -16,7 +16,7 @@ export default {
   path: '/finance/budget',
   title: 'Budget vs Actual',
   render(el, params) {
-    let month = params.month || thisMonth();
+    let month = params.month || fin.periodMonthOf(); // bulan periode (tgl 25 s/d 24)
 
     const draw = () => {
       const data = fin.budgetVsActual(month);
@@ -26,9 +26,9 @@ export default {
         ${pageHeader({ title: 'Budget vs Actual', subtitle: 'Rencana vs pengeluaran nyata', emoji: '🎯', tone: 'butter', back: '#/finance', eye: true })}
 
         <div class="month-switch">
-          <button class="icon-btn" data-m="-1" aria-label="Bulan sebelumnya">‹</button>
-          <strong>${monthLabel(month)}</strong>
-          <button class="icon-btn" data-m="1" aria-label="Bulan berikutnya">›</button>
+          <button class="icon-btn" data-m="-1" aria-label="Periode sebelumnya">‹</button>
+          <div class="center"><strong>${monthLabel(month)}</strong><br /><small class="muted">📅 ${fin.periodLabel(fin.monthPeriod(month))}</small></div>
+          <button class="icon-btn" data-m="1" aria-label="Periode berikutnya">›</button>
         </div>
 
         <section class="hero-num tone-butter">
@@ -40,7 +40,7 @@ export default {
 
         <div class="row gap-sm">
           <button class="btn btn--primary grow" data-edit>✏️ Atur Budget</button>
-          <button class="btn btn--soft grow" data-copy>📄 Salin bulan lalu</button>
+          <button class="btn btn--soft grow" data-copy>📄 Salin periode lalu</button>
         </div>
         <a class="link-card" href="#/finance/kategori?type=expense&from=budget">🗂️ Budget Categories (tambah / ubah / urutkan) <span>›</span></a>
 
@@ -81,7 +81,7 @@ export default {
         const prev = addMonths(month, -1);
         if (!Object.keys(fin.getBudget(prev)).length) return toast(`Budget ${monthLabel(prev)} masih kosong`, 'warn');
         fin.copyBudget(prev, month);
-        toast('📄 Budget bulan lalu disalin');
+        toast('📄 Budget periode lalu disalin');
         draw();
       });
       el.querySelector('[data-edit]').addEventListener('click', openEditor);

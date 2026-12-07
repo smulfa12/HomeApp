@@ -2,7 +2,7 @@
  * Trends — grafik pengeluaran per bulan & riwayat harga barang.
  */
 import { pageHeader, esc, emptyState } from '../../service/ui.service.js';
-import { rupiah, rupiahShort, monthLabel, dateLabel, thisMonth, number } from '../../service/format.service.js';
+import { rupiah, rupiahShort, monthLabel, dateLabel, number } from '../../service/format.service.js';
 import * as fin from '../../service/finance.service.js';
 import * as trend from '../../service/trend.service.js';
 import { can } from '../../service/access.service.js';
@@ -56,11 +56,12 @@ export default {
             ${cats.map((c) => `<option value="${esc(c)}" ${c === st.cat ? 'selected' : ''}>${fin.categoryEmoji('expense', c)} ${esc(c)}</option>`).join('')}
           </select>
         </div>
+        ${fin.getPeriodStartDay() > 1 ? `<p class="muted small">📅 Per periode tgl ${fin.getPeriodStartDay()} s/d ${fin.getPeriodStartDay() - 1} — mis. "${monthLabel(fin.periodMonthOf())}" = ${fin.periodLabel(fin.currentPeriod())}</p>` : ''}
         <section class="card">
           <div class="trend-hero">
             <small>${esc(label)} · ${monthLabel(cur.month)}</small>
             <strong>${rupiah(cur.total)}</strong>
-            <span class="small muted">${deltaBadge(cur.total, prev.total)} ${prev.total ? `dari ${monthLabel(prev.month)} (${rupiahShort(prev.total)})` : ''}${cur.month === thisMonth() ? ' · bulan berjalan' : ''}</span>
+            <span class="small muted">${deltaBadge(cur.total, prev.total)} ${prev.total ? `dari ${monthLabel(prev.month)} (${rupiahShort(prev.total)})` : ''}${cur.month === fin.periodMonthOf() ? ' · periode berjalan' : ''}</span>
           </div>
           ${any ? '<div data-chart></div>' : emptyState('📉', 'Belum ada pengeluaran', 'Grafik muncul setelah ada pengeluaran yang dicatat.')}
         </section>
