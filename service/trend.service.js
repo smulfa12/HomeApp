@@ -2,7 +2,7 @@
  * Trend Service — data grafik: pengeluaran per bulan & riwayat harga barang.
  * Harga diambil dari riwayat Shopping Mode (setiap belanja mencatat harga per barang).
  */
-import { thisMonth, addMonths } from './format.service.js';
+import { addMonths } from './format.service.js';
 import * as fin from './finance.service.js';
 import * as shop from './shopping.service.js';
 import * as inv from './inventory.service.js';
@@ -11,13 +11,15 @@ import * as inv from './inventory.service.js';
 
 /** N bulan terakhir (termasuk bulan ini): [{ month:'2026-11', total, byCategory:[{category, amount}] }] */
 export function monthlyExpense(months = 6, category = '') {
-  const end = thisMonth();
+  // per periode keuangan (mis. "Desember" = 25 Nov – 24 Des), sama dengan Budget
+  const end = fin.periodMonthOf();
   const start = addMonths(end, -(months - 1));
-  const rows = fin.listTransactions({ type: 'expense', from: `${start}-01`, to: `${end}-31` }).filter((t) => !category || t.category === category);
+  const rows = fin.listTransactions({ type: 'expense', from: fin.monthPeriod(start).from, to: fin.monthPeriod(end).to }).filter((t) => !category || t.category === category);
   const out = [];
   for (let i = 0; i < months; i++) {
     const month = addMonths(start, i);
-    const inMonth = rows.filter((t) => t.date.startsWith(month));
+    const { from, to } = fin.monthPeriod(month);
+    const inMonth = rows.filter((t) => t.date >= from && t.date <= to);
     const byCat = {};
     inMonth.forEach((t) => (byCat[t.category] = (byCat[t.category] || 0) + t.amount));
     out.push({

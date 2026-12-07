@@ -4,7 +4,7 @@
  * urutkan, sembunyikan, hapus.
  */
 import { pageHeader, esc, openSheet, toast, confirmDialog } from '../../service/ui.service.js';
-import { rupiah, thisMonth } from '../../service/format.service.js';
+import { rupiah } from '../../service/format.service.js';
 import * as fin from '../../service/finance.service.js';
 
 const LABEL = { expense: 'Pengeluaran', income: 'Pemasukan' };
@@ -20,7 +20,7 @@ export default {
       const all = fin.getCategories(type, { includeHidden: true });
       const active = all.filter((c) => !c.hidden);
       const hidden = all.filter((c) => c.hidden);
-      const budget = type === 'expense' ? fin.getBudget(thisMonth()) : {};
+      const budget = type === 'expense' ? fin.getBudget(fin.periodMonthOf()) : {};
 
       const row = (c) => {
         const idx = active.indexOf(c);

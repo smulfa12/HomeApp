@@ -74,7 +74,7 @@ export function createReportPage({ path, type, title, emoji, tone, addHref }) {
       periodFilter(el.querySelector('[data-period]'), (r) => {
         range = r;
         draw();
-      });
+      }, 'this-month', { startDay: fin.getPeriodStartDay() });
     },
   };
 }

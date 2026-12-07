@@ -3,7 +3,7 @@
  */
 import { glyph } from '../../style/icons.js';
 import { pageHeader, eyeButton } from '../../service/ui.service.js';
-import { rupiah, rupiahShort, thisMonth, monthLabel } from '../../service/format.service.js';
+import { rupiah, rupiahShort, monthLabel } from '../../service/format.service.js';
 import * as fin from '../../service/finance.service.js';
 
 const MENUS = [
@@ -27,8 +27,8 @@ export default {
   path: '/finance',
   title: 'Home Finance',
   render(el) {
-    const month = thisMonth();
-    const period = fin.currentPeriod(); // mis. 25 Nov – 24 Des (ikut pengaturan periode)
+    const period = fin.currentPeriod(); // mis. 25 Nov – 24 Des = periode Desember
+    const month = period.month;
     const s = fin.summary(period);
     const b = fin.budgetVsActual(month);
     const pct = b.totalBudget ? Math.min(Math.round((b.totalSpent / b.totalBudget) * 100), 100) : 0;

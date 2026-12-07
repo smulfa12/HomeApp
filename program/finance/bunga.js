@@ -238,6 +238,6 @@ export default {
     periodFilter(el.querySelector('[data-period]'), (r) => {
       range = r;
       drawHistory();
-    }, 'this-year');
+    }, 'this-year', { startDay: fin.getPeriodStartDay() });
   },
 };
