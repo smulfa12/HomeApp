@@ -8,6 +8,7 @@ import { today, toISODate } from '../../service/format.service.js';
 import * as act from '../../service/activity.service.js';
 import { todoRow } from '../shared/todo-row.js';
 import * as rcp from '../../service/recipe.service.js';
+import { openAlarmSheet } from './alarm.js';
 
 const DAY_LONG = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const MONTH_LONG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -72,7 +73,10 @@ export default {
           ${list.length && done === list.length ? '<small>🎉 Semua beres! Kerja bagus.</small>' : ''}
         </section>
 
-        <button class="btn btn--primary btn--block" data-add>➕ Tambah Kegiatan</button>
+        <div class="row gap-sm">
+          <button class="btn btn--primary grow" data-add>➕ Tambah Kegiatan</button>
+          ${timed.length ? '<button class="btn btn--soft" data-alarm-open>⏰ Alarm</button>' : ''}
+        </div>
 
         ${names.length ? `
         <div class="chips">
@@ -93,6 +97,7 @@ export default {
       el.querySelector('[data-today]')?.addEventListener('click', () => ((date = today()), draw()));
       el.querySelectorAll('[data-who]').forEach((b) => b.addEventListener('click', () => ((who = b.dataset.who), draw())));
       el.querySelector('[data-add]').addEventListener('click', () => edit({ date }));
+      el.querySelector('[data-alarm-open]')?.addEventListener('click', () => openAlarmSheet(date, list));
       el.querySelectorAll('[data-toggle]').forEach((b) =>
         b.addEventListener('click', () => {
           const nowDone = act.toggleDone(b.dataset.toggle, date);
