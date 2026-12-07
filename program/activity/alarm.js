@@ -44,43 +44,43 @@ const tomorrow = () => {
 export const alarmText = (tasks) => tasks.map((t) => `${t.time} ${String(t.title).replace(/[\n\r]+/g, ' ').trim()}`).join('\n');
 export const shortcutUrl = (text) => `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT_NAME)}&input=text&text=${encodeURIComponent(text)}`;
 
-// Panduan bergambar (tiruan tampilan app Pintasan) — cukup 3 tindakan
+// Panduan bergambar (tiruan tampilan app Shortcuts, iPhone berbahasa Inggris) — cukup 3 tindakan
 const tok = (t) => `<span class="sc-tok">${t}</span>`;
 const STEPS = `
   <div class="sc-guide">
     <div class="sc-step"><span class="sc-num">1</span>
-      <div><b>Buat pintasan baru</b>
-        <p>Buka app <b>Pintasan</b> (Shortcuts) → ketuk <b>+</b> di kanan atas → ketuk judul di atas → <b>Ganti Nama</b> → ketik persis:</p>
+      <div><b>Buat shortcut baru</b>
+        <p>Buka app <b>Shortcuts</b> → ketuk <b>+</b> di kanan atas → ketuk judul di atas → <b>Rename</b> → ketik persis:</p>
         <div class="sc-name">${SHORTCUT_NAME}</div>
       </div></div>
 
     <div class="sc-step"><span class="sc-num">2</span>
-      <div><b>Tambah “Pisahkan Teks”</b>
-        <p>Di kotak <b>Cari tindakan</b> (bawah) ketik <i>pisah</i> → pilih <b>Pisahkan Teks</b>. Ketuk kata biru pertama → pilih <b>Input Pintasan</b>.</p>
-        <div class="sc-card"><span class="sc-ico sc-ico--y">≡</span><span>Pisahkan ${tok('Input Pintasan')} dengan ${tok('Baris Baru')}</span></div>
+      <div><b>Tambah “Split Text”</b>
+        <p>Di kotak <b>Search for actions</b> (bawah) ketik <i>split</i> → pilih <b>Split Text</b>. Ketuk kata biru pertama → pilih <b>Shortcut Input</b>.</p>
+        <div class="sc-card"><span class="sc-ico sc-ico--y">≡</span><span>Split ${tok('Shortcut Input')} by ${tok('New Lines')}</span></div>
       </div></div>
 
     <div class="sc-step"><span class="sc-num">3</span>
-      <div><b>Tambah “Ulangi dengan Setiap”</b>
-        <p>Cari <i>ulangi</i> → pilih <b>Ulangi dengan Setiap</b>. Isinya otomatis.</p>
-        <div class="sc-card"><span class="sc-ico sc-ico--g">↻</span><span>Ulangi dengan setiap item di ${tok('Teks Terpisah')}</span></div>
-        <div class="sc-card sc-card--end">Akhiri Ulangi</div>
+      <div><b>Tambah “Repeat with Each”</b>
+        <p>Cari <i>repeat</i> → pilih <b>Repeat with Each</b>. Isinya otomatis.</p>
+        <div class="sc-card"><span class="sc-ico sc-ico--g">↻</span><span>Repeat with each item in ${tok('Split Text')}</span></div>
+        <div class="sc-card sc-card--end">End Repeat</div>
       </div></div>
 
     <div class="sc-step"><span class="sc-num">4</span>
-      <div><b>Tambah “Buat Alarm” — di DALAM Ulangi</b>
-        <p>Cari <i>alarm</i> → pilih <b>Buat Alarm</b>. Kalau kotaknya muncul di bawah “Akhiri Ulangi”, <b>tahan & geser ke atas</b> sampai berada di antara keduanya (menjorok ke dalam).</p>
-        <p>Ketuk <b>waktu</b> → <b>Pilih Variabel</b> → ketuk ${tok('Item Ulangi')}. Ketuk <b>›</b> → <b>Label</b> → ${tok('Item Ulangi')} juga. Matikan <b>Tampilkan Saat Dijalankan</b>.</p>
-        <div class="sc-card"><span class="sc-ico sc-ico--g">↻</span><span>Ulangi dengan setiap item di ${tok('Teks Terpisah')}</span></div>
-        <div class="sc-card sc-card--in"><span class="sc-ico sc-ico--o">⏰</span><span>Buat alarm pada ${tok('Item Ulangi')} berlabel ${tok('Item Ulangi')}</span></div>
-        <div class="sc-card sc-card--end">Akhiri Ulangi</div>
+      <div><b>Tambah “Create Alarm” — di DALAM Repeat</b>
+        <p>Cari <i>alarm</i> → pilih <b>Create Alarm</b>. Kalau kotaknya muncul di bawah “End Repeat”, <b>tahan & geser ke atas</b> sampai berada di antara keduanya (menjorok ke dalam).</p>
+        <p>Ketuk <b>Time</b> → <b>Select Variable</b> → ketuk ${tok('Repeat Item')}. Ketuk <b>›</b> → <b>Label</b> → ${tok('Repeat Item')} juga. Matikan <b>Show When Run</b>.</p>
+        <div class="sc-card"><span class="sc-ico sc-ico--g">↻</span><span>Repeat with each item in ${tok('Split Text')}</span></div>
+        <div class="sc-card sc-card--in"><span class="sc-ico sc-ico--o">⏰</span><span>Create alarm for ${tok('Repeat Item')} labeled ${tok('Repeat Item')}</span></div>
+        <div class="sc-card sc-card--end">End Repeat</div>
       </div></div>
 
     <div class="sc-step"><span class="sc-num">5</span>
       <div><b>Selesai → coba</b>
-        <p>Ketuk <b>Selesai</b>. Kembali ke Rumahku → <b>⏰ Buat alarm di iPhone</b> → pilih <b>Selalu Izinkan</b> bila ditanya. Cek di app <b>Jam → Alarm</b>.</p>
+        <p>Ketuk <b>Done</b>. Kembali ke Rumahku → <b>⏰ Buat alarm di iPhone</b> → pilih <b>Always Allow</b> bila ditanya. Cek di app <b>Clock → Alarms</b>.</p>
       </div></div>
-    <p class="muted small">Nama menu bisa sedikit beda tergantung bahasa & versi iPhone (Inggris: Split Text · Shortcut Input · Repeat with Each · Repeat Item · Create Alarm).</p>
+    <p class="muted small">Tulisan persisnya bisa sedikit beda tergantung versi iOS.</p>
   </div>`;
 
 /** Lembar pilih kegiatan → buat alarm di iPhone. */
@@ -110,7 +110,7 @@ export function openAlarmSheet(date, tasks) {
         <button class="btn btn--primary btn--block" data-go ${list.length ? '' : 'disabled'}>⏰ Buat alarm</button>
         <button class="btn btn--soft btn--block" data-copy ${list.length ? '' : 'disabled'}>📋 Copy daftar alarm</button>
         <details class="card alarm-help">
-          <summary>📱 Pertama kali? Buat Shortcut "${SHORTCUT_NAME}" dulu</summary>
+          <summary>📱 Pertama kali? Buat shortcut "${SHORTCUT_NAME}" dulu</summary>
           ${STEPS}
         </details>
         <p class="muted small">Alarm sekali bunyi (tidak berulang). Pasang tiap malam untuk jadwal besok. Alarm lama bisa dihapus di app Clock.</p>
