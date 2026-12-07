@@ -157,6 +157,8 @@ export default {
                 : `<p class="muted small">${st ? STATUS_TEXT[st][1] : 'Tidak ada perkiraan haid di tanggal ini.'}</p>`}
           </div>
 
+          ${isPast ? sleepBlock(j) : ''}
+
           <div class="cal-block">
             <div class="card__head"><h3>📝 Jurnal kesehatan</h3>${j ? '<button class="link small" data-journal>✏️ Ubah</button>' : ''}</div>
             ${j ? journalView(j) : isPast ? `<button class="btn btn--primary btn--block" data-journal>✍️ Tulis jurnal ${selected === today() ? 'hari ini' : 'tanggal ini'}</button>` : '<p class="muted small">Jurnal bisa diisi pada hari itu.</p>'}
@@ -189,6 +191,18 @@ export default {
       box.querySelectorAll('[data-end]').forEach((b) => b.addEventListener('click', () => run(() => hl.endPeriod(b.dataset.end, selected), '✅ Haid selesai dicatat')));
       box.querySelectorAll('[data-period-edit]').forEach((b) => b.addEventListener('click', () => editPeriod(hl.getPeriod(b.dataset.periodEdit))));
       box.querySelectorAll('[data-journal]').forEach((b) => b.addEventListener('click', () => editJournal(j)));
+      // realisasi bangun & tidur: simpan langsung saat jam diubah
+      const saveSleep = (key, value, msg) => run(() => hl.setSleepLog(selected, { [key]: value }), msg);
+      box.querySelectorAll('[data-sleep]').forEach((inp) =>
+        inp.addEventListener('change', () => saveSleep(inp.dataset.sleep, inp.value, inp.value ? '✅ Jam tersimpan' : 'Jam dihapus'))
+      );
+      box.querySelectorAll('[data-sleep-now]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const d = new Date();
+          const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+          saveSleep(b.dataset.sleepNow, hm, b.dataset.sleepNow === 'wakeTime' ? `🌅 Bangun ${hm} dicatat` : `🌙 Tidur ${hm} dicatat — selamat istirahat`);
+        })
+      );
       box.querySelectorAll('[data-toggle]').forEach((b) =>
         b.addEventListener('click', () => {
           const done = act.toggleDone(b.dataset.toggle, selected);
@@ -211,6 +225,35 @@ export default {
     };
 
     /* ---------- Tampilan jurnal ---------- */
+    /* ---------- Realisasi bangun & tidur (dibanding target di Activities) ---------- */
+    const sleepBlock = (j) => {
+      const tg = hl.sleepTargets(selected, withActs ? act.tasksForDate : null);
+      const isToday = selected === today();
+      const field = (key, label, actual, target, diff) => {
+        const d = hl[diff](actual, target);
+        const cls = d == null ? '' : d <= 15 ? 'is-good' : 'is-bad'; // lebih awal = baik
+        return `<div class="sleep-field">
+          <span class="small"><b>${label}</b></span>
+          <div class="row gap-sm">
+            <input class="input input--sm grow" type="time" data-sleep="${key}" value="${esc(actual || '')}" aria-label="${label}" />
+            ${isToday && !actual ? `<button type="button" class="btn btn--soft btn--sm" data-sleep-now="${key}">Sekarang</button>` : ''}
+          </div>
+          <small class="muted">${target ? `target ${target}` : 'tanpa target'}${d != null ? ` · <b class="sleep-diff ${cls}">${hl.diffText(d)}</b>` : ''}</small>
+        </div>`;
+      };
+      const dur = hl.sleepDuration(selected);
+      return `
+        <div class="cal-block">
+          <h3>😴 Bangun & tidur</h3>
+          <div class="grid-2">
+            ${field('wakeTime', '🌅 Bangun', j?.wakeTime, tg.wake, 'wakeDiff')}
+            ${field('sleepTime', '🌙 Tidur', j?.sleepTime, tg.bed, 'bedDiff')}
+          </div>
+          ${dur != null ? `<p class="small muted">💤 Lama tidur semalam: <b>${hl.fmtDur(dur)}</b></p>` : ''}
+          ${!tg.wake && !tg.bed && withActs ? '<p class="muted small">Target diambil dari kegiatan “Bangun” & “Masuk kasur / Tidur” di Activities.</p>' : ''}
+        </div>`;
+    };
+
     const journalView = (j) => {
       const scales = hl.SCALES.filter((s) => j[s.key] !== '' && j[s.key] != null);
       return `

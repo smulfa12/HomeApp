@@ -30,7 +30,7 @@ export default {
         return {};
       }
     })();
-    const st = { range: '7', from: hl.addDays(today(), -6), to: today(), ai: true, cycle: true, exercise: withActs, notes: true, ...saved };
+    const st = { range: '7', from: hl.addDays(today(), -6), to: today(), ai: true, cycle: true, exercise: withActs, sleep: true, notes: true, ...saved };
     if (!withActs) st.exercise = false;
 
     el.innerHTML = `
@@ -46,6 +46,7 @@ export default {
           <label class="switch-row"><input type="checkbox" data-opt="ai" /> <span>🤖 Sertakan instruksi untuk AI</span></label>
           <label class="switch-row"><input type="checkbox" data-opt="cycle" /> <span>🩸 Sertakan data siklus</span></label>
           ${withActs ? '<label class="switch-row"><input type="checkbox" data-opt="exercise" /> <span>🏃 Sertakan olahraga</span></label>' : ''}
+          <label class="switch-row"><input type="checkbox" data-opt="sleep" /> <span>😴 Sertakan jam bangun & tidur</span></label>
           <label class="switch-row"><input type="checkbox" data-opt="notes" /> <span>📌 Sertakan catatan pribadi</span></label>
         </div>
       </section>
@@ -79,7 +80,7 @@ export default {
       const filled = hl.listJournal(from, to).length;
       el.querySelector('[data-caption]').textContent = `📅 ${dateLabel(from)} – ${dateLabel(to)} · ${filled} jurnal terisi`;
       text.value = hl.journalReport({
-        from, to, ai: st.ai, cycle: st.cycle, exercise: st.exercise, notes: st.notes,
+        from, to, ai: st.ai, cycle: st.cycle, exercise: st.exercise, sleep: st.sleep !== false, notes: st.notes,
         tasksForDate: withActs ? act.tasksForDate : null, isExercise: act.isExercise,
       });
     };

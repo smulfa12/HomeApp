@@ -847,3 +847,9 @@ a.stat { display: flex; flex-direction: column; }
 .sc-ico { flex: none; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; color: #fff; font-size: 13px; }
 .sc-ico--y { background: #f5b400; } .sc-ico--g { background: #8e8e93; } .sc-ico--o { background: #ff9500; }
 .sc-tok { display: inline-block; padding: 0 7px; border-radius: 7px; background: #e5f0ff; color: #0a6cff; font-weight: 600; white-space: nowrap; }
+
+/* Calendar — realisasi bangun & tidur */
+.sleep-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sleep-field .input { min-width: 0; }
+.sleep-diff.is-good { color: var(--pos); }
+.sleep-diff.is-bad { color: var(--neg); }

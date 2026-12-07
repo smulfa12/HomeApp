@@ -64,7 +64,7 @@ export const TABLES = {
   },
   'hlt.journal': {
     table: 'hlt_journal',
-    columns: ['id', 'date', 'mood', 'energy', 'interest', 'overthinking', 'anger', 'feelings', 'description', 'note', 'createdAt', 'updatedAt'],
+    columns: ['id', 'date', 'mood', 'energy', 'interest', 'overthinking', 'anger', 'feelings', 'description', 'note', 'wakeTime', 'sleepTime', 'createdAt', 'updatedAt'],
   },
   'hlt.profile': {
     table: 'hlt_profile',

@@ -186,12 +186,62 @@ export function saveJournal(data) {
     const v = Math.round(Number(data[key]));
     clean[key] = v >= 1 && v <= 5 ? v : '';
   });
-  const filled = SCALES.some(({ key }) => clean[key] !== '') || clean.feelings.length || clean.description || clean.note;
-  if (!filled) throw new Error('Isi minimal satu hal di jurnal');
   const existing = data.id ? journal.get(data.id) : getJournal(data.date);
+  // jam bangun / tidur: tidak dikirim = pakai nilai lama
+  ['wakeTime', 'sleepTime'].forEach((k) => {
+    const v = data[k] === undefined ? existing?.[k] || '' : String(data[k] || '').trim();
+    if (v && !HM.test(v)) throw new Error('Format jam HH:MM');
+    clean[k] = v;
+  });
+  const filled = SCALES.some(({ key }) => clean[key] !== '') || clean.feelings.length || clean.description || clean.note || clean.wakeTime || clean.sleepTime;
+  if (!filled) throw new Error('Isi minimal satu hal di jurnal');
   return existing ? journal.update(existing.id, clean) : journal.add(clean);
 }
 export const deleteJournal = (id) => journal.remove(id);
+
+/* ---------- Realisasi bangun & tidur ---------- */
+const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const toMin = (hm) => (HM.test(hm || '') ? Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3)) : null);
+// jam tidur 00:00–11:59 dianggap lewat tengah malam → dihitung sebagai 24:00+
+const bedMin = (hm) => {
+  const m = toMin(hm);
+  return m == null ? null : m < 12 * 60 ? m + 24 * 60 : m;
+};
+const fromMin = (m) => {
+  const x = ((Math.round(m) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
+};
+/** "1j 20m" / "15m" */
+export const fmtDur = (min) => {
+  const a = Math.abs(Math.round(min));
+  return `${Math.floor(a / 60) ? `${Math.floor(a / 60)}j ` : ''}${a % 60 || !Math.floor(a / 60) ? `${a % 60}m` : ''}`.trim();
+};
+/** Catat jam bangun / tidur saja, tanpa mengubah isi jurnal lainnya. */
+export function setSleepLog(date, patch) {
+  const j = getJournal(date);
+  return saveJournal({ ...(j || {}), date, ...patch });
+}
+const WAKE_RX = /^bangun/i;
+const BED_RX = /masuk kasur|^tidur(?! siang)/i;
+/** Target dari Activities: kegiatan "Bangun…" & "Masuk kasur / Tidur" di tanggal itu. */
+export function sleepTargets(date, tasksForDate) {
+  if (!tasksForDate) return { wake: '', bed: '' };
+  const tasks = tasksForDate(date).filter((t) => t.time);
+  return { wake: tasks.find((t) => WAKE_RX.test(t.title))?.time || '', bed: [...tasks].reverse().find((t) => BED_RX.test(t.title))?.time || '' };
+}
+/** Selisih realisasi − target dalam menit (+ = lebih lambat). */
+export const wakeDiff = (actual, target) => (toMin(actual) != null && toMin(target) != null ? toMin(actual) - toMin(target) : null);
+export const bedDiff = (actual, target) => (bedMin(actual) != null && bedMin(target) != null ? bedMin(actual) - bedMin(target) : null);
+/** Lama tidur menjelang pagi tanggal ini = jam bangun (tgl ini) − jam tidur (malam sebelumnya). */
+export function sleepDuration(date) {
+  const wake = toMin(getJournal(date)?.wakeTime);
+  const bed = bedMin(getJournal(addDays(date, -1))?.sleepTime);
+  if (wake == null || bed == null) return null;
+  const d = wake + 24 * 60 - bed;
+  return d > 0 && d < 16 * 60 ? d : null;
+}
+/** Teks selisih: "tepat waktu" / "telat 10m" / "lebih awal 5m" (toleransi 5 menit). */
+export const diffText = (d) => (d == null ? '' : Math.abs(d) <= 5 ? 'tepat waktu' : d > 0 ? `telat ${fmtDur(d)}` : `lebih awal ${fmtDur(d)}`);
 
 /** Emoji suasana hati untuk kalender. */
 export const moodIcon = (j) => (j && j.mood ? SCALES[0].icons[j.mood - 1] : j ? '📝' : '');
@@ -217,7 +267,7 @@ export function cycleDayOn(date) {
  * opts: { from, to, ai, cycle, exercise, notes, tasksForDate, isExercise }
  *  - tasksForDate / isExercise: dari activity.service (untuk data olahraga)
  */
-export function journalReport({ from, to, ai = true, cycle = true, exercise = true, notes = true, tasksForDate, isExercise }) {
+export function journalReport({ from, to, ai = true, cycle = true, exercise = true, sleep = true, notes = true, tasksForDate, isExercise }) {
   const days = [];
   for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
   const entries = days.map((d) => ({ date: d, j: getJournal(d) }));
@@ -229,7 +279,7 @@ export function journalReport({ from, to, ai = true, cycle = true, exercise = tr
       'Saya mencatat jurnal kesehatan & perasaan harian. Tolong analisa data di bawah:',
       '1) pola & tren suasana hati, energi emosional, minat beraktivitas, overthinking dan amarah;',
       '2) perasaan / gejala yang sering muncul dan kemungkinan pemicunya;',
-      `3) kaitan dengan siklus menstruasi${exercise ? ' dan olahraga' : ''} (bila ada datanya);`,
+      `3) kaitan dengan siklus menstruasi${exercise ? ', olahraga' : ''}${sleep ? ', jam tidur & bangun' : ''} (bila ada datanya);`,
       '4) progres dibanding awal periode, lalu beri saran praktis & ringan untuk minggu depan.',
       'Catatan: ini bukan diagnosis medis. Bila ada tanda yang perlu perhatian profesional, sebutkan dengan lembut.',
       ''
@@ -297,6 +347,33 @@ export function journalReport({ from, to, ai = true, cycle = true, exercise = tr
     L.push('');
   }
 
+  // Tidur & bangun (realisasi vs target dari Activities)
+  if (sleep) {
+    const rows = entries.map(({ date, j }) => {
+      const tg = sleepTargets(date, tasksForDate);
+      return { date, wake: j?.wakeTime || '', bed: j?.sleepTime || '', tg, wd: wakeDiff(j?.wakeTime, tg.wake), bd: bedDiff(j?.sleepTime, tg.bed), dur: sleepDuration(date) };
+    });
+    const wakes = rows.filter((r) => r.wake);
+    const beds = rows.filter((r) => r.bed);
+    const durs = rows.map((r) => r.dur).filter((d) => d != null);
+    const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+    const onTime = (list, key) => list.filter((r) => r[key] != null);
+    L.push('TIDUR & BANGUN');
+    if (!wakes.length && !beds.length) L.push('- belum ada catatan jam bangun / tidur');
+    else {
+      if (wakes.length) {
+        const w = onTime(wakes, 'wd');
+        L.push(`- Bangun: rata-rata ${fromMin(avg(wakes.map((r) => toMin(r.wake))))} (${wakes.length} hari)${w.length ? ` · sesuai target (±15m) ${w.filter((r) => Math.abs(r.wd) <= 15).length} dari ${w.length} hari · rata-rata ${diffText(avg(w.map((r) => r.wd))) || 'tepat waktu'}` : ''}`);
+      }
+      if (beds.length) {
+        const b = onTime(beds, 'bd');
+        L.push(`- Tidur: rata-rata ${fromMin(avg(beds.map((r) => bedMin(r.bed))))} (${beds.length} hari)${b.length ? ` · sesuai target (±15m) ${b.filter((r) => Math.abs(r.bd) <= 15).length} dari ${b.length} hari · rata-rata ${diffText(avg(b.map((r) => r.bd))) || 'tepat waktu'}` : ''}`);
+      }
+      if (durs.length) L.push(`- Lama tidur: rata-rata ${fmtDur(avg(durs))}, terpendek ${fmtDur(Math.min(...durs))}, terpanjang ${fmtDur(Math.max(...durs))} (${durs.length} malam)`);
+    }
+    L.push('');
+  }
+
   // Catatan harian
   L.push('CATATAN HARIAN');
   entries.forEach(({ date, j }) => {
@@ -312,6 +389,12 @@ export function journalReport({ from, to, ai = true, cycle = true, exercise = tr
     }
     L.push(`${fmtDate(date, true)}${tags.length ? ` [${tags.join(' · ')}]` : ''}`);
     if (!j) return L.push('  (tidak mengisi jurnal)');
+    if (sleep && (j.wakeTime || j.sleepTime)) {
+      const tg = sleepTargets(date, tasksForDate);
+      const part = (label, actual, target, diff) => (actual ? `${label} ${actual}${target ? ` (target ${target}, ${diff})` : ''}` : '');
+      const dur = sleepDuration(date);
+      L.push(`  ${[part('Bangun', j.wakeTime, tg.wake, diffText(wakeDiff(j.wakeTime, tg.wake))), part('Tidur', j.sleepTime, tg.bed, diffText(bedDiff(j.sleepTime, tg.bed))), dur != null ? `lama tidur semalam ${fmtDur(dur)}` : ''].filter(Boolean).join(' · ')}`);
+    }
     const sc = SCALES.filter((s) => Number(j[s.key]) >= 1).map((s) => `${s.label} ${j[s.key]}/5`);
     if (sc.length) L.push(`  ${sc.join(' · ')}`);
     if ((j.feelings || []).length) L.push(`  Perasaan: ${j.feelings.join(', ')}`);
