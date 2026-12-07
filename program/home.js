@@ -29,7 +29,8 @@ export default {
   render(el) {
     const [hello, icon] = greeting();
     const is = inv.summary();
-    const fs = fin.summary(thisMonth());
+    const finPeriod = fin.currentPeriod(); // periode tgl 25 s/d 24 (sesuai pengaturan)
+    const fs = fin.summary(finPeriod);
     const low = inv.shoppingList().slice(0, 3);
     const empty = isAdmin() && is.totalItems === 0 && fs.income === 0 && fs.expense === 0;
     const sync = syncState();
@@ -150,7 +151,7 @@ export default {
       ${can('finance') ? `<a class="big-card tone-lavender" href="#/finance">
         <div class="big-card__top">
           <span class="big-card__icon">${glyph('💰')}</span>
-          <div><h2>Home Finance</h2><p>${monthLabel(thisMonth())}</p></div>
+          <div><h2>Home Finance</h2><p>${finPeriod.label}</p></div>
           <span class="big-card__arrow">›</span>
         </div>
         <div class="big-card__stats">

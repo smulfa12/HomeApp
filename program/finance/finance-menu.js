@@ -28,12 +28,13 @@ export default {
   title: 'Home Finance',
   render(el) {
     const month = thisMonth();
-    const s = fin.summary(month);
+    const period = fin.currentPeriod(); // mis. 25 Nov – 24 Des (ikut pengaturan periode)
+    const s = fin.summary(period);
     const b = fin.budgetVsActual(month);
     const pct = b.totalBudget ? Math.min(Math.round((b.totalSpent / b.totalBudget) * 100), 100) : 0;
 
     el.innerHTML = `
-      ${pageHeader({ title: 'Home Finance', subtitle: monthLabel(month), emoji: '💰', tone: 'lavender' })}
+      ${pageHeader({ title: 'Home Finance', subtitle: `Periode ${period.label}`, emoji: '💰', tone: 'lavender' })}
 
       <section class="balance-card">
         <div class="balance-card__label"><span>Saldo kas, bank & e-wallet</span>${eyeButton({ light: true })}</div>
@@ -45,7 +46,7 @@ export default {
         </div>
         ${b.totalBudget ? `
         <div class="balance-card__budget">
-          <div class="row between small"><span>Budget terpakai</span><span>${pct}%</span></div>
+          <div class="row between small"><span>Budget ${monthLabel(month)} terpakai</span><span>${pct}%</span></div>
           <div class="bar bar--light"><span style="width:${pct}%"></span></div>
         </div>` : ''}
       </section>
