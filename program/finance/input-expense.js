@@ -46,7 +46,8 @@ export default {
             <img src="${scanned.image}" alt="Foto nota" />
             <div class="grow">
               <div class="badge badge--ok">Nota terbaca</div>
-              <p class="small">Total terdeteksi: <strong>${scanned.total ? rupiah(scanned.total) : 'tidak terbaca'}</strong></p>
+              <p class="small">Total dibayar: <strong>${scanned.total ? rupiah(scanned.total) : 'tidak terbaca'}</strong></p>
+              ${scanned.discount ? `<p class="small text-mint">🏷️ Diskon ${rupiah(scanned.discount)} sudah dipotong${scanned.gross ? ` (sebelum diskon ${rupiah(scanned.gross)})` : ''}</p>` : ''}
               ${scanned.store ? `<p class="small muted">Toko: ${esc(scanned.store)}</p>` : ''}
               <p class="small muted">Periksa kembali sebelum menyimpan ya 🙏</p>
             </div>

@@ -36,26 +36,55 @@ export async function recognize(imageDataUrl, onProgress = () => {}) {
   return result.data.text || '';
 }
 
-const TOTAL_KEYWORDS = /(grand\s*total|total\s*bayar|total\s*belanja|jumlah\s*bayar|total\s*harga|net\s*total|tagihan|total|jumlah)/i;
-const SKIP_KEYWORDS = /(sub\s*total|kembali|kembalian|change|tunai|cash|diskon|disc|ppn|pajak|tax|hemat|item|qty)/i;
+// Yang benar-benar dibayar (sudah dipotong diskon) — diutamakan
+const PAID_KEYWORDS = /(di\s*bayar|total\s*bayar|yang\s*harus\s*dibayar|harus\s*dibayar|jumlah\s*bayar|grand\s*total|net\s*total|total\s*akhir|total\s*setelah)/i;
+const TOTAL_KEYWORDS = /(total\s*belanja|total\s*harga|tagihan|total|jumlah)/i;
+const DISCOUNT_KEYWORDS = /(diskon|discount|disc\b|potongan|hemat|voucher|promo)/i;
+const SKIP_KEYWORDS = /(sub\s*total|kembali|kembalian|change|tunai|cash|diskon|discount|disc\b|potongan|ppn|pajak|tax|hemat|voucher|item|qty|pembulatan)/i;
 const AMOUNT = /(\d{1,3}(?:[.,]\d{3})+|\d{4,})(?:[.,]\d{2}(?!\d))?/g;
 
 function amountsIn(line) {
   return [...line.matchAll(AMOUNT)].map((m) => parseNumber(m[1])).filter((n) => n >= 100 && n < 1e9);
 }
-
-function guessTotal(lines) {
-  // 1) Baris yang mengandung kata "total" (bukan subtotal / kembalian)
+// angka di baris itu, atau di baris berikutnya bila OCR memisahkan label & angka
+const amountAt = (lines, i) => {
+  const nums = amountsIn(lines[i]).length ? amountsIn(lines[i]) : amountsIn(lines[i + 1] || '');
+  return nums.length ? Math.max(...nums) : 0;
+};
+// cari dari bawah: baris yang cocok `rx` dan tidak cocok `skip`
+function findLine(lines, rx, skip) {
   for (let i = lines.length - 1; i >= 0; i--) {
-    const line = lines[i];
-    if (TOTAL_KEYWORDS.test(line) && !SKIP_KEYWORDS.test(line)) {
-      const nums = amountsIn(line).length ? amountsIn(line) : amountsIn(lines[i + 1] || '');
-      if (nums.length) return Math.max(...nums);
-    }
+    if (rx.test(lines[i]) && !(skip && skip.test(lines[i])) && amountAt(lines, i)) return i;
   }
-  // 2) Fallback: angka terbesar yang bukan baris tunai / kembalian
+  return -1;
+}
+
+/**
+ * { total, gross, discount }
+ *  total    = yang dibayar (setelah diskon)
+ *  gross    = total sebelum diskon (bila terbaca)
+ *  discount = diskon struk (bila terbaca)
+ */
+function guessTotal(lines) {
+  const iDisc = findLine(lines, DISCOUNT_KEYWORDS, /(sub\s*total|kembali|tunai|cash)/i);
+  const discount = iDisc >= 0 ? amountAt(lines, iDisc) : 0;
+  const iTotal = findLine(lines, TOTAL_KEYWORDS, SKIP_KEYWORDS);
+  const gross = iTotal >= 0 ? amountAt(lines, iTotal) : 0;
+
+  // 1) Baris "Dibayar / Total Bayar / Grand Total" — sudah termasuk diskon
+  const iPaid = findLine(lines, PAID_KEYWORDS, /(kembali|change|tunai|cash)/i);
+  if (iPaid >= 0) {
+    const total = amountAt(lines, iPaid);
+    return { total, gross: gross > total ? gross : 0, discount: gross > total ? discount || gross - total : discount };
+  }
+  // 2) Baris "Total"; bila diskon dicetak SETELAH total → belum dipotong
+  if (iTotal >= 0) {
+    if (discount && iDisc > iTotal && discount < gross) return { total: gross - discount, gross, discount };
+    return { total: gross, gross: 0, discount: 0 };
+  }
+  // 3) Fallback: angka terbesar yang bukan baris tunai / kembalian
   const all = lines.filter((l) => !/(tunai|cash|kembali|change)/i.test(l)).flatMap(amountsIn);
-  return all.length ? Math.max(...all) : 0;
+  return { total: all.length ? Math.max(...all) : 0, gross: 0, discount: 0 };
 }
 
 function guessDate(text) {
@@ -72,10 +101,10 @@ function guessStore(lines) {
   return first ? first.replace(/[^\w\s&.-]/g, '').trim().slice(0, 40) : '';
 }
 
-/** Ubah teks OCR menjadi {total, date, store, text}. */
+/** Ubah teks OCR menjadi {total, gross, discount, date, store, text}. */
 export function parseReceipt(text) {
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-  return { total: guessTotal(lines), date: guessDate(text), store: guessStore(lines), text };
+  return { ...guessTotal(lines), date: guessDate(text), store: guessStore(lines), text };
 }
 
 export async function scanReceipt(file, onProgress) {
