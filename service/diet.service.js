@@ -259,8 +259,8 @@ export function alerts(plan, upTo = today()) {
     else out.push({ tone: lastDone.diff > 1.5 ? 'warn' : 'info', icon: '📈', text: `Minggu ${lastDone.week}: rata-rata ${kg(lastDone.average)}, ${kg(lastDone.diff)} di atas target ${kg(lastDone.target)}. Tetap konsisten — yang dinilai tren, bukan angka harian.` });
   }
   if (week <= plan.weeks) {
-    const dow = (new Date(upTo + 'T00:00:00').getDay() + 6) % 7; // Senin = 0
-    if (cur && cur.weighIns < 3 && dow >= 3) out.push({ tone: 'info', icon: '⚖️', text: `Baru timbang ${cur.weighIns}× minggu ini. Target 3× seminggu, pagi setelah buang air & sebelum makan.` });
+    const dayOfWeek = diffDays(plan.startDate, upTo) % 7; // 0 = hari pertama minggu program
+    if (cur && cur.weighIns < 3 && dayOfWeek >= 3) out.push({ tone: 'info', icon: '⚖️', text: `Baru timbang ${cur.weighIns}× minggu ini. Target 3× seminggu, pagi setelah buang air & sebelum makan.` });
     const m = lastMeasure(upTo);
     if (!m || diffDays(m.date, upTo) >= 14) out.push({ tone: 'info', icon: '📏', text: m ? `Sudah ${diffDays(m.date, upTo)} hari belum ukur lingkar pinggang & panggul (tiap 2 minggu).` : 'Ukur lingkar pinggang & panggul sebagai patokan awal (lalu tiap 2 minggu).' });
     const dayInProgram = diffDays(plan.startDate, upTo);
