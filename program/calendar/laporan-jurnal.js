@@ -6,6 +6,7 @@ import { pageHeader, toast } from '../../service/ui.service.js';
 import { today, dateLabel, thisMonth } from '../../service/format.service.js';
 import * as hl from '../../service/health.service.js';
 import * as act from '../../service/activity.service.js';
+import * as dt from '../../service/diet.service.js';
 import { can } from '../../service/access.service.js';
 
 const RANGES = [
@@ -23,6 +24,7 @@ export default {
   autoRefresh: false,
   render(el) {
     const withActs = can('kegiatan');
+    const withDiet = Boolean(dt.getPlan());
     const saved = (() => {
       try {
         return JSON.parse(sessionStorage.getItem(KEY)) || {};
@@ -30,7 +32,7 @@ export default {
         return {};
       }
     })();
-    const st = { range: '7', from: hl.addDays(today(), -6), to: today(), ai: true, cycle: true, exercise: withActs, sleep: true, notes: true, ...saved };
+    const st = { range: '7', from: hl.addDays(today(), -6), to: today(), ai: true, cycle: true, exercise: withActs, sleep: true, notes: true, diet: true, ...saved };
     if (!withActs) st.exercise = false;
 
     el.innerHTML = `
@@ -46,6 +48,7 @@ export default {
           <label class="switch-row"><input type="checkbox" data-opt="ai" /> <span>🤖 Sertakan instruksi untuk AI</span></label>
           <label class="switch-row"><input type="checkbox" data-opt="cycle" /> <span>🩸 Sertakan data siklus</span></label>
           ${withActs ? '<label class="switch-row"><input type="checkbox" data-opt="exercise" /> <span>🏃 Sertakan olahraga</span></label>' : ''}
+          ${withDiet ? '<label class="switch-row"><input type="checkbox" data-opt="diet" /> <span>🥗 Sertakan program diet (berat, kalori, langkah)</span></label>' : ''}
           <label class="switch-row"><input type="checkbox" data-opt="sleep" /> <span>😴 Sertakan jam bangun & tidur</span></label>
           <label class="switch-row"><input type="checkbox" data-opt="notes" /> <span>📌 Sertakan catatan pribadi</span></label>
         </div>
@@ -82,7 +85,7 @@ export default {
       text.value = hl.journalReport({
         from, to, ai: st.ai, cycle: st.cycle, exercise: st.exercise, sleep: st.sleep !== false, notes: st.notes,
         tasksForDate: withActs ? act.tasksForDate : null, isExercise: act.isExercise,
-      });
+      }) + (withDiet && st.diet !== false ? '\n\n' + dt.dietReport(from, to).join('\n') : '');
     };
 
     el.querySelectorAll('[data-range]').forEach((b) =>

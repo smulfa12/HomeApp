@@ -13,6 +13,7 @@ import { can, isAdmin } from '../service/access.service.js';
 import { glyph } from '../style/icons.js';
 import * as bill from '../service/bill.service.js';
 import * as hl from '../service/health.service.js';
+import * as dt from '../service/diet.service.js';
 import { billRow, openPaySheet } from './finance/tagihan.js';
 
 function greeting() {
@@ -75,6 +76,7 @@ export default {
     if (can('kalender')) {
       const ct = hl.cycleToday();
       const jr = hl.getJournal(today());
+      const dietPlan = dt.getPlan();
       const cycleTxt = !ct
         ? 'Lacak siklus menstruasi, jurnal perasaan & olahraga'
         : ct.inPeriod ? `🩸 Haid · hari ke-${ct.cycleDay}`
@@ -85,6 +87,7 @@ export default {
           <div class="card__head"><h2>🗓️ Calendar</h2><span class="link">Buka ›</span></div>
           <p class="small">${cycleTxt}</p>
           <p class="small muted">${jr ? `📝 Jurnal hari ini ${hl.moodIcon(jr)} sudah diisi` : '📝 Jurnal hari ini belum diisi — gimana perasaanmu?'}</p>
+          ${dietPlan ? `<p class="small muted diet-line">🥗 ${esc(dt.homeLine(dietPlan))}</p>` : ''}
         </a>`;
     }
 

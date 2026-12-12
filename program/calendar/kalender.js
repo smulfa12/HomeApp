@@ -9,6 +9,7 @@ import * as hl from '../../service/health.service.js';
 import * as act from '../../service/activity.service.js';
 import { EXERCISES, isExercise } from '../../service/activity.service.js';
 import { can } from '../../service/access.service.js';
+import * as dt from '../../service/diet.service.js';
 
 const DOW = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
@@ -24,6 +25,13 @@ const iso = (y, m, d) => {
   const t = new Date(y, m - 1, d);
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
 };
+
+/** Link ke halaman Diet + status singkat. */
+function dietLink() {
+  const plan = dt.getPlan();
+  if (!plan) return '<a class="link-card" href="#/kalender/diet">🥗 Program diet & monitoring berat <span>›</span></a>';
+  return `<a class="link-card" href="#/kalender/diet">🥗 ${dt.homeLine(plan)} <span>›</span></a>`;
+}
 
 export default {
   path: '/kalender',
@@ -62,6 +70,7 @@ export default {
           </div>
         </section>
         <div data-day></div>
+        ${dietLink()}
         <a class="link-card" href="#/kalender/laporan">📋 Laporan jurnal (copy untuk dianalisa AI) <span>›</span></a>
         ${historyCard()}
         <p class="muted small center">🔒 Data siklus & jurnal hanya bisa dilihat akun ini. Prediksi hanya perkiraan — bukan alat medis / kontrasepsi.</p>`;
