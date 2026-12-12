@@ -5,7 +5,7 @@
  */
 import { pageHeader, esc, toast } from '../../service/ui.service.js';
 import { rupiah, today } from '../../service/format.service.js';
-import { scanReceipt } from '../../service/ocr.service.js';
+import { scanReceipt, matchAccount } from '../../service/ocr.service.js';
 import * as fin from '../../service/finance.service.js';
 import { transactionFormHtml, bindTransactionForm } from '../shared/transaction-form.js';
 
@@ -40,16 +40,11 @@ export default {
     // setelah simpan tetap di menu Expense; tanggal & rekening terakhir dipertahankan
     let last = {};
 
-    // rekening dari resi (mis. "SeaBank") → cocokkan dengan nama akun Bank / E-Wallet
-    const ALIAS = { livin: 'mandiri' };
-    const payerAccount = (payer) => {
-      if (!payer) return null;
-      const want = [payer, ALIAS[payer]].filter(Boolean);
-      return fin.expenseAccounts().find((a) => ['Bank', 'E-Wallet'].includes(a.group) && want.some((w) => new RegExp(`\\b${w}\\b`, 'i').test(a.name))) || null;
-    };
+    // rekening dari resi: "OCTO Pay" → akun OctoPay, "Main Pocket" → akun Jago, "SeaBank" → SeaBank
+    const payerAccount = (scan) => matchAccount(scan, fin.expenseAccounts());
 
     const renderForm = (body) => {
-      const payerAcc = payerAccount(scanned?.payer);
+      const payerAcc = payerAccount(scanned);
       body.innerHTML = `
         ${scanned?.image ? `
           <div class="receipt-preview card">
