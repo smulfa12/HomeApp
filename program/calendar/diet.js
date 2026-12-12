@@ -12,6 +12,9 @@ import { addDays, diffDays } from '../../service/health.service.js';
 
 const { kg, fmtNum } = dt;
 const n = (v) => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Number(v));
+const DAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+/** "Sab 19/12" */
+const dayShort = (iso) => `${DAYS[new Date(iso + 'T00:00:00').getDay()]} ${short(iso)}`;
 const short = (iso) => {
   const [, m, d] = iso.split('-').map(Number);
   return `${d}/${m}`;
@@ -60,7 +63,7 @@ export default {
           <p class="small"><b>${status}</b></p>
           <div class="stat-row">
             <div class="stat"><span>Berat sekarang</span><strong class="small-num">${kg(nowW)}</strong><small class="muted">${latest ? (latest.avg7 != null ? 'rata-rata 7 hari' : short(latest.date)) : 'belum timbang'}</small></div>
-            <div class="stat"><span>Target minggu ini</span><strong class="small-num">${kg(tgtNow)}</strong><small class="muted">${nowW != null && week > 0 ? diffText(nowW - tgtNow) : '&nbsp;'}</small></div>
+            <div class="stat"><span>Target ${week > 0 && week <= plan.weeks ? dayShort(dt.weekRange(plan, week).to) : 'minggu ini'}</span><strong class="small-num">${kg(tgtNow)}</strong><small class="muted">${nowW != null && week > 0 ? diffText(nowW - tgtNow) : '&nbsp;'}</small></div>
             <div class="stat"><span>BMI</span><strong class="small-num">${b ? b.toFixed(1).replace('.', ',') : '–'}</strong><small class="muted">${dt.bmiLabel(b) || '&nbsp;'}</small></div>
           </div>
           <div class="bar-list__label small"><span>${kg(plan.startWeight)} → ${kg(plan.targetWeight)}</span><span>turun ${kg(Math.max(0, lost))} dari ${kg(total)}</span></div>
@@ -174,6 +177,16 @@ export default {
 
     const phasesCard = (plan, week) => `
       <section class="card">
+        <div class="card__head"><h2>🎯 Checkpoint berat</h2></div>
+        <div class="diet-targets">${dt.targetPoints(plan).slice(1).map((c) => {
+          const end = dt.weekRange(plan, c.week).to;
+          const w = dt.weeklySummary(plan, today()).find((x) => x.week === c.week);
+          const done = w && w.complete && w.average != null;
+          return `<span class="${done ? (w.diff <= 0.3 ? 'text-ok' : 'text-warn') : ''}">${dayShort(end)} · <b>${kg(c.weight)}</b>${done ? ` · ${w.diff <= 0.3 ? '✅' : kg(w.average)}` : ''}</span>`;
+        }).join('')}</div>
+        <p class="muted small">Tiap minggu program ${DAYS[new Date(plan.startDate + 'T00:00:00').getDay()]}–${DAYS[(new Date(plan.startDate + 'T00:00:00').getDay() + 6) % 7]}; checkpoint di hari terakhirnya. Dinilai dari rata-rata timbang minggu itu.</p>
+      </section>
+      <section class="card">
         <div class="card__head"><h2>🧭 Fase program</h2></div>
         <div class="diet-phases">
           ${plan.phases.map((p, i) => {
@@ -183,7 +196,7 @@ export default {
             return `<div class="diet-phase ${on ? 'is-on' : ''}">
               <div><b>${esc(p.name)}</b> <small class="muted">mg ${from}–${p.toWeek}${on ? ' · sekarang' : ''}</small></div>
               <small>${fmtNum(p.kcal)} kkal${p.protein ? ` · P ${p.protein} g` : ''}${p.carbs ? ` · K ${p.carbs} g` : ''}${p.fat ? ` · L ${p.fat} g` : ''}${steps ? ` · ${steps}` : ''}${p.refeedKcal ? ` · Sabtu refeed ${fmtNum(p.refeedKcal)} kkal` : ''}</small>
-              <small class="muted">Target akhir: ${kg(dt.targetAt(plan, p.toWeek))}</small>
+              <small class="muted">Target akhir ${dayShort(dt.weekRange(plan, p.toWeek).to)}: <b>${kg(dt.targetAt(plan, p.toWeek))}</b></small>
             </div>`;
           }).join('')}
         </div>
