@@ -98,6 +98,16 @@ export default {
           <input type="file" accept="image/*" hidden data-file />
           🖼️ Pilih dari galeri
         </label>
+        <button type="button" class="upload upload--small" data-paste>📋 Tempel screenshot resi</button>
+        <details class="notice tone-sky small">
+          <summary><strong>Resi dari m-banking tanpa simpan ke galeri</strong></summary>
+          <ol class="paste-steps">
+            <li>Screenshot resinya, lalu langsung <b>ketuk gambar kecil</b> di pojok kiri bawah.</li>
+            <li>Ketuk <b>Done</b> → pilih <b>Copy and Delete</b>. Screenshot tersalin, tidak tersimpan di Photos.</li>
+            <li>Buka Rumahku → Expense → Scan Nota → <b>📋 Tempel screenshot resi</b> → ketuk <b>Paste</b>.</li>
+          </ol>
+          <p class="muted">Bisa juga: tombol Bagikan resi di aplikasi bank → <b>Copy</b>, lalu tempel di sini.</p>
+        </details>
         <div class="card hidden" data-progress>
           <p class="center">🔎 Membaca nota… <strong data-pct>0%</strong></p>
           <div class="bar"><span data-bar style="width:0%"></span></div>
@@ -106,9 +116,7 @@ export default {
         <div class="notice tone-butter">💡 Tips: foto nota di tempat terang, lurus, dan seluruh bagian total terlihat.</div>`;
 
       const progress = body.querySelector('[data-progress]');
-      body.querySelectorAll('[data-file]').forEach((input) =>
-        input.addEventListener('change', async () => {
-          const file = input.files[0];
+      const run = async (file) => {
           if (!file) return;
           progress.classList.remove('hidden');
           body.querySelectorAll('.upload').forEach((u) => u.classList.add('hidden'));
@@ -123,8 +131,23 @@ export default {
             scanned = { image: '', total: 0, date: null, store: '', text: '' };
           }
           draw();
-        })
-      );
+      };
+      body.querySelectorAll('[data-file]').forEach((input) => input.addEventListener('change', () => run(input.files[0])));
+
+      // tempel gambar dari clipboard (screenshot "Copy and Delete" di iPhone) — tanpa simpan ke galeri
+      body.querySelector('[data-paste]').addEventListener('click', async () => {
+        try {
+          if (!navigator.clipboard?.read) throw new Error('unsupported');
+          for (const item of await navigator.clipboard.read()) {
+            const type = item.types.find((t) => t.startsWith('image/'));
+            if (type) return run(await item.getType(type));
+          }
+          toast('Belum ada gambar yang disalin. Screenshot → Done → Copy and Delete dulu ya', 'warn');
+        } catch (err) {
+          if (err?.name === 'NotAllowedError') return; // pengguna menutup tombol "Paste"
+          toast('Tidak bisa membaca clipboard di browser ini — pakai "Pilih dari galeri"', 'warn');
+        }
+      });
     };
 
     draw();

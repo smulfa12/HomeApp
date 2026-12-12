@@ -160,6 +160,8 @@
 .upload strong { font-size: 16px; font-weight: 900; }
 .upload small { color: var(--t-ink); font-weight: 700; }
 .upload--small { padding: 14px; background: var(--surface); border: 2px solid var(--line); font-weight: 800; flex-direction: row; justify-content: center; }
+button.upload--small { width: 100%; font: inherit; font-weight: 800; color: inherit; cursor: pointer; }
+.paste-steps { margin: 8px 0 6px; padding-left: 18px; display: grid; gap: 4px; }
 
 .receipt-preview { flex-direction: row; align-items: flex-start; }
 .receipt-preview img { width: 92px; height: 120px; object-fit: cover; border-radius: 12px; flex: none; }
