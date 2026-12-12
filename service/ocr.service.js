@@ -121,9 +121,11 @@ function guessDate(text) {
 
 const clean = (s) => s.replace(/^[^\p{L}\d]+/u, '').replace(/[^\p{L}\d\s&.'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40);
 /** Resi digital (m-banking / e-wallet / QRIS), bukan struk kasir. */
-const isEReceipt = (text) => /(bukti\s*transaksi|transaksi\s*berhasil|transfer\s*berhasil|pembayaran\s*berhasil|no\.?\s*referensi|no\.?\s*transaksi|nama\s*acquirer|merchant|sumber\s*dana|metode\s*pembayaran)/i.test(text)
+const isEReceipt = (text) => /(bukti\s*transaksi|transaksi\s*berhasil|transfer\s*berhasil|pembayaran\s*berhasil|no\.?\s*referensi|no\.?\s*transaksi|nama\s*acquirer|merchant|sumber\s*dana|metode\s*pembayaran|transaction\s*(details?|id|time)|detail\s*transaksi|source\s*of\s*(account|fund)|purchase\s*with|\bidr\s*\d)/i.test(text)
   // struk kasir cetak (ada qty "1 X 15,000" atau "Kembali") bukan resi, walau dibayar pakai QRIS
   && !/(\d\s*x\s*[\d.,]{3,}|kembali(an)?\s*:|terima\s*kasih\s*atas\s*kunjungan)/i.test(text);
+
+const HEADER = /(transaction\s*details?|detail\s*transaksi|rincian|receipt|bukti|amount|jumlah|nominal|total|berhasil|success|purchase\s*with|^by\b|\bidr\b|\brp\b)/i;
 
 /** Toko / penerima. Resi digital: baris "Ke / Penerima / Merchant / Tujuan"; struk: baris teks pertama. */
 function guessStore(lines) {
@@ -135,7 +137,8 @@ function guessStore(lines) {
     const next = clean(lines[i + 1] || '');
     if (next.length >= 3 && !/\d{6,}/.test(next)) return next;
   }
-  const first = lines.find((l) => /[a-z]{3,}/i.test(l) && !/\d{4,}/.test(l));
+  // baris teks pertama yang bukan judul layar, logo bank, nominal, atau nama rekening
+  const first = lines.find((l) => /\p{L}{4,}/u.test(l) && !/\d{4,}/.test(l) && !HEADER.test(l) && !brandsIn(l).length);
   return first ? clean(first) : '';
 }
 
@@ -151,6 +154,60 @@ function guessPayer(lines) {
     if (hit) return hit;
   }
   return '';
+}
+
+/**
+ * Kata khas tiap bank / e-wallet (huruf kecil, tanpa spasi). Mis. "Main Pocket" = kantong utama Bank Jago,
+ * "OCTO Pay" = CIMB Niaga.
+ */
+const BRANDS = {
+  jago: ['bankjago', 'jago', 'mainpocket', 'kantongutama'],
+  octo: ['octopay', 'octo', 'cimbniaga', 'cimb'],
+  seabank: ['seabank'],
+  mandiri: ['mandiri', 'livin'],
+  bca: ['mybca', 'klikbca', 'bca'],
+  blu: ['blubybca', 'blu'],
+  bri: ['brimo', 'bri'],
+  bni: ['wondr', 'bni'],
+  jenius: ['jenius'],
+  gopay: ['gopay'],
+  ovo: ['ovo'],
+  dana: ['dana'],
+  shopeepay: ['shopeepay', 'spay'],
+  linkaja: ['linkaja'],
+};
+const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// kata pendek (bca, bri, dana, …) harus berdiri sendiri; "Sumber Dana" bukan e-wallet DANA
+const keyIn = (line, key) => key.length > 4
+  ? norm(line).includes(key)
+  : new RegExp(`(^|[^a-z])${key}([^a-z]|$)`, 'i').test(line.replace(/sumber\s*dana|dana\s*darurat/gi, ''));
+const brandsIn = (line) => Object.keys(BRANDS).filter((b) => BRANDS[b].some((k) => keyIn(line, k)));
+// baris tujuan pembayaran (acquirer/merchant/penerima) bukan sumber dana
+const NOT_SOURCE = /(acquirer|merchant|penerima|kepada|tujuan|^ke\b|^to\b)/i;
+
+/**
+ * Pilih rekening pembayar dari daftar akun.
+ * 1) nama akun persis muncul di resi ("OCTO Pay" ↔ akun "OctoPay"),
+ * 2) bank dari label "Dari / Sumber dana",
+ * 3) kata khas bank di resi ("Main Pocket" → akun yang namanya memuat "Jago").
+ * "Sumber Dana" / "Dana Darurat" tidak dianggap e-wallet DANA.
+ */
+export function matchAccount(scan, accounts) {
+  if (!scan?.text || !accounts?.length) return null;
+  const lines = scan.text.split('\n').map((l) => l.trim()).filter(Boolean)
+    .filter((l, i, all) => !NOT_SOURCE.test(l) && !NOT_SOURCE.test(all[i - 1] || ''));
+  const body = norm(lines.join(' '));
+  const exact = accounts.filter((a) => norm(a.name).length >= 3 && body.includes(norm(a.name)))
+    .sort((a, b) => norm(b.name).length - norm(a.name).length)[0];
+  if (exact) return exact;
+  const payGroups = ['Bank', 'E-Wallet', 'Kartu Kredit', 'Paylater'];
+  // utamakan Bank / E-Wallet / kartu; akun grup lain tetap boleh (mis. "Jago" dimasukkan ke Tabungan)
+  const candidates = [...accounts.filter((a) => payGroups.includes(a.group)), ...accounts.filter((a) => !payGroups.includes(a.group))];
+  const ofBrand = (b) => candidates.find((a) => BRANDS[b].some((k) => keyIn(a.name, k)));
+  const fromLabel = scan.payer && Object.keys(BRANDS).find((b) => b === scan.payer || BRANDS[b].includes(scan.payer));
+  if (fromLabel && ofBrand(fromLabel)) return ofBrand(fromLabel);
+  for (const l of lines) for (const b of brandsIn(l)) if (ofBrand(b)) return ofBrand(b);
+  return null;
 }
 
 /** Biaya admin / transfer yang tercetak (info saja). */
