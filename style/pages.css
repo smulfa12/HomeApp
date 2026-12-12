@@ -836,3 +836,41 @@ a.stat { display: flex; flex-direction: column; }
 .sleep-field .input { min-width: 0; }
 .sleep-diff.is-good { color: var(--pos); }
 .sleep-diff.is-bad { color: var(--neg); }
+
+/* ---------- Diet ---------- */
+.diet-hero { background: var(--t-bg); }
+.diet-hero .stat { background: var(--surface); }
+.diet-hero .stat small { font-size: 11px; }
+.diet-targets { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.diet-targets span { padding: 5px 10px; border-radius: 99px; background: var(--bg); font-size: 12.5px; }
+.diet-log { margin-top: 14px; }
+.diet-log details { margin: 4px 0 8px; }
+.diet-log summary { cursor: pointer; padding: 6px 0; }
+.diet-workout { align-self: end; padding-bottom: 10px; }
+.diet-chart { overflow: hidden; }
+.diet-chart svg { display: block; }
+.diet-chart__target { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 5 4; }
+.diet-chart__cp { fill: var(--surface); stroke: var(--muted); stroke-width: 2; }
+.diet-chart__avg { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+.diet-chart__avgdot { fill: var(--accent); }
+.diet-chart__dot { fill: var(--accent); opacity: 0.35; }
+.diet-chart__phase { stroke: var(--line); stroke-dasharray: 3 3; }
+.diet-chart__now { stroke: var(--rose); stroke-width: 1.5; opacity: 0.7; }
+.diet-key { display: inline-block; width: 14px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 2.5px solid var(--accent); }
+.diet-key--target { border-top: 2px dashed var(--muted); }
+.diet-key--dot { width: 7px; height: 7px; border: 0; border-radius: 50%; background: var(--accent); opacity: 0.45; }
+.diet-alerts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.diet-alert { display: flex; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--bg); font-size: 13.5px; }
+.diet-alert p { margin: 0; }
+.diet-alert--good { background: color-mix(in srgb, var(--ok) 14%, transparent); }
+.diet-alert--warn { background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.diet-alert--bad { background: color-mix(in srgb, var(--danger) 13%, transparent); }
+.diet-weeks__row { display: grid; grid-template-columns: 0.7fr 1fr 1.2fr 0.9fr 1fr; gap: 6px; padding: 8px 2px; border-bottom: 1px dashed var(--line); font-size: 13px; align-items: center; }
+.diet-weeks__row small { display: block; font-size: 10.5px; color: var(--muted); }
+.diet-weeks__head { font-size: 11px; color: var(--muted); font-weight: 700; border-bottom: 0; padding-bottom: 2px; }
+.diet-phases { display: flex; flex-direction: column; gap: 8px; }
+.diet-phase { padding: 10px 12px; border-radius: 14px; background: var(--bg); display: flex; flex-direction: column; gap: 2px; }
+.diet-phase.is-on { outline: 2px solid var(--accent); background: var(--accent-soft); }
+.diet-phase-form { padding: 10px; border: 1px dashed var(--line); border-radius: 14px; margin-bottom: 10px; }
+.diet-phase-form .btn { align-self: end; }
+.health-home .diet-line { margin-top: 2px; }
