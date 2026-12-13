@@ -1,7 +1,7 @@
 /**
  * Diet Service — program diet bertahap: target per fase (kalori, protein, karbo,
  * lemak, langkah), checkpoint berat badan per minggu, catatan harian
- * (timbang, langkah, kalori, protein, air, latihan, lingkar pinggang/panggul)
+ * (timbang, langkah, kalori, protein, air, latihan, lingkar tubuh)
  * dan monitoring (rata-rata mingguan vs target, peringatan stuck / terlalu cepat).
  * Data PRIBADI per akun (lihat database/019_program_diet.sql).
  *
@@ -54,6 +54,7 @@ export function savePlan(data) {
       .map((c) => ({ week: Math.round(num(c.week)), weight: num(c.weight) }))
       .filter((c) => c.week > 0 && c.weight > 0)
       .sort((a, b) => a.week - b.week),
+    measureTargets: cleanMeasureTargets(data.measureTargets),
     note: String(data.note || '').trim(),
   };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(p.startDate || '')) throw new Error('Tanggal mulai tidak valid');
@@ -150,12 +151,56 @@ export function targetsFor(plan, date = today()) {
 
 /* ---------- Catatan harian ---------- */
 
-export const LOG_FIELDS = ['weight', 'stepCount', 'kcal', 'protein', 'waterMl', 'waist', 'hip'];
+export const LOG_FIELDS = ['weight', 'stepCount', 'kcal', 'protein', 'waterMl', 'waist', 'belly', 'lowerBelly', 'hip', 'arm'];
+
+/** Ukuran lingkar tubuh (cm) — urutan tampil dari atas ke bawah badan. */
+export const MEASURES = [
+  // perKg: perkiraan kasar cm turun per 1 kg berat turun (untuk isi target otomatis)
+  { key: 'waist', label: 'Pinggang', how: 'bagian terkecil di atas pusar', perKg: 1 },
+  { key: 'belly', label: 'Perut', how: 'tepat sejajar pusar', perKg: 1.1 },
+  { key: 'lowerBelly', label: 'Perut bawah', how: '± 2 jari (5 cm) di bawah pusar', perKg: 1 },
+  { key: 'hip', label: 'Panggul', how: 'bagian bokong paling lebar', perKg: 0.8 },
+  { key: 'arm', label: 'Lengan atas', how: 'tengah antara bahu & siku, lengan lemas', perKg: 0.3 },
+];
+export const MEASURE_KEYS = MEASURES.map((m) => m.key);
+
+/** Target lingkar {waist: 78, …} — hanya angka wajar yang disimpan. */
+function cleanMeasureTargets(obj) {
+  const out = {};
+  MEASURE_KEYS.forEach((k) => {
+    const v = num(obj?.[k]);
+    if (v != null && v >= (k === 'arm' ? 10 : 30) && v <= (k === 'arm' ? 80 : 250)) out[k] = round1(v);
+  });
+  return out;
+}
+
+/** Ukuran terakhir per bagian tubuh: {waist: {v, date}, …}. */
+export function latestMeasures(upTo = today()) {
+  const out = {};
+  listLogs('0000-01-01', upTo).forEach((r) => MEASURE_KEYS.forEach((k) => num(r[k]) != null && (out[k] = { v: num(r[k]), date: r.date })));
+  return out;
+}
+
+/**
+ * Perkiraan target lingkar dari ukuran terakhir & sisa kg yang mau diturunkan.
+ * Kasar saja (± 1 cm pinggang per 1 kg) — boleh diubah sendiri.
+ */
+export function suggestMeasureTargets(plan, kgLeft) {
+  const last = latestMeasures();
+  const out = {};
+  MEASURES.forEach((m) => {
+    if (last[m.key]) out[m.key] = Math.round(Math.max(m.key === 'arm' ? 15 : 50, last[m.key].v - Math.max(0, kgLeft) * m.perKg));
+  });
+  return out;
+}
+
+/** Ambang sehat pinggang perempuan Asia (WHO Asia-Pasifik). */
+export const WAIST_HEALTHY = 80;
 
 export const getLog = (date) => logs.filter((l) => l.date === date).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))[0] || null;
 export const listLogs = (from = '0000-01-01', to = '9999-12-31') => logs.filter((l) => l.date >= from && l.date <= to).sort((a, b) => a.date.localeCompare(b.date));
 
-const LIMITS = { weight: [25, 300], stepCount: [0, 100000], kcal: [0, 10000], protein: [0, 500], waterMl: [0, 10000], waist: [30, 250], hip: [30, 250] };
+const LIMITS = { weight: [25, 300], stepCount: [0, 100000], kcal: [0, 10000], protein: [0, 500], waterMl: [0, 10000], waist: [30, 250], belly: [30, 250], lowerBelly: [30, 250], hip: [30, 250], arm: [10, 80] };
 
 /** Simpan sebagian kolom catatan harian; kolom yang tidak dikirim tetap. Kosong = hapus nilai. */
 export function saveLog(date, patch) {
@@ -166,7 +211,7 @@ export function saveLog(date, patch) {
     if (!(k in patch)) return;
     const v = num(patch[k]);
     if (v != null && !(v >= LIMITS[k][0] && v <= LIMITS[k][1])) throw new Error(`Nilai ${k} di luar batas wajar`);
-    row[k] = v == null ? '' : ['weight', 'waist', 'hip'].includes(k) ? round1(v) : Math.round(v);
+    row[k] = v == null ? '' : (k === 'weight' || MEASURE_KEYS.includes(k)) ? round1(v) : Math.round(v);
   });
   if ('workout' in patch) row.workout = Boolean(patch.workout);
   if ('note' in patch) row.note = String(patch.note || '').trim();
@@ -217,7 +262,7 @@ export function latestWeight(upTo = today()) {
 }
 
 export function lastMeasure(upTo = today()) {
-  const rows = listLogs('0000-01-01', upTo).filter((r) => num(r.waist) != null || num(r.hip) != null);
+  const rows = listLogs('0000-01-01', upTo).filter((r) => MEASURE_KEYS.some((k) => num(r[k]) != null));
   return rows.length ? rows[rows.length - 1] : null;
 }
 
@@ -262,7 +307,7 @@ export function alerts(plan, upTo = today()) {
     const dayOfWeek = diffDays(plan.startDate, upTo) % 7; // 0 = hari pertama minggu program
     if (cur && cur.weighIns < 3 && dayOfWeek >= 3) out.push({ tone: 'info', icon: '⚖️', text: `Baru timbang ${cur.weighIns}× minggu ini. Target 3× seminggu, pagi setelah buang air & sebelum makan.` });
     const m = lastMeasure(upTo);
-    if (!m || diffDays(m.date, upTo) >= 14) out.push({ tone: 'info', icon: '📏', text: m ? `Sudah ${diffDays(m.date, upTo)} hari belum ukur lingkar pinggang & panggul (tiap 2 minggu).` : 'Ukur lingkar pinggang & panggul sebagai patokan awal (lalu tiap 2 minggu).' });
+    if (!m || diffDays(m.date, upTo) >= 14) out.push({ tone: 'info', icon: '📏', text: m ? `Sudah ${diffDays(m.date, upTo)} hari belum ukur lingkar tubuh (tiap 2 minggu).` : 'Ukur lingkar tubuh (pinggang, perut, panggul, lengan) sebagai patokan awal (lalu tiap 2 minggu).' });
     const dayInProgram = diffDays(plan.startDate, upTo);
     if (dayInProgram % 28 < 7) out.push({ tone: 'info', icon: '📸', text: 'Minggu foto progres: foto depan & samping (tiap 4 minggu).' });
   }
@@ -286,8 +331,7 @@ export function dietReport(from, to) {
     if (num(r.stepCount) != null) bits.push(`${fmtNum(num(r.stepCount))} langkah`);
     if (num(r.waterMl) != null) bits.push(`air ${fmtNum(num(r.waterMl))} ml`);
     if (r.workout === true) bits.push('latihan ✓');
-    if (num(r.waist) != null) bits.push(`pinggang ${num(r.waist)} cm`);
-    if (num(r.hip) != null) bits.push(`panggul ${num(r.hip)} cm`);
+    MEASURES.forEach((m) => num(r[m.key]) != null && bits.push(`${m.label.toLowerCase()} ${num(r[m.key])} cm`));
     L.push(`- ${r.date}: ${bits.join(', ') || r.note || '-'}`);
   });
   L.push('');

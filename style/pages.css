@@ -950,18 +950,26 @@ li.day-row.is-done .day-row__tx b { text-decoration: line-through; opacity: 0.6;
 
 /* Diet: grafik lingkar pinggang & panggul */
 .diet-seg { margin-bottom: 8px; }
-.diet-measure-btn { margin-top: 10px; }
+.diet-measure-btns { margin-top: 10px; display: grid; gap: 8px; }
+.diet-measure-btns.is-two { grid-template-columns: 1fr 1fr; }
+.diet-cps__tg { display: block; font-size: 10.5px; margin-top: 2px; color: var(--ink); }
+.diet-mchart__tgt { stroke: var(--mc); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: 0.55; }
+.diet-mchart__tdot { fill: var(--surface); stroke: var(--mc); stroke-width: 2; }
 .diet-chart__empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 34px 12px; color: var(--muted); font-size: 13px; text-align: center; }
 .diet-chart__empty::first-letter { font-size: 26px; }
 .diet-mchart__line { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
-.diet-mchart__line.is-waist { stroke: var(--accent); }
-.diet-mchart__line.is-hip { stroke: var(--peach); }
-.diet-mchart__dot { stroke: var(--surface); stroke-width: 2; }
-.diet-mchart__dot.is-waist { fill: var(--accent); }
-.diet-mchart__dot.is-hip { fill: var(--peach); }
-.diet-mchart__lbl.is-waist { fill: var(--accent); }
-.diet-mchart__lbl.is-hip { fill: var(--peach); }
-.diet-mkey { margin: 4px 0 6px; display: flex; align-items: center; gap: 4px; }
-.diet-key--waist { border-top-color: var(--accent); }
-.diet-key--hip { border-top-color: var(--peach); margin-left: 10px; }
+.diet-mchart__tgt.is-waist, .diet-mchart__tdot.is-waist, .diet-mchart__line.is-waist, .diet-mchart__dot.is-waist, .diet-dot.is-waist { --mc: var(--accent); }
+.diet-mchart__tgt.is-belly, .diet-mchart__tdot.is-belly, .diet-mchart__line.is-belly, .diet-mchart__dot.is-belly, .diet-dot.is-belly { --mc: var(--rose); }
+.diet-mchart__tgt.is-lowerBelly, .diet-mchart__tdot.is-lowerBelly, .diet-mchart__line.is-lowerBelly, .diet-mchart__dot.is-lowerBelly, .diet-dot.is-lowerBelly { --mc: var(--butter); }
+.diet-mchart__tgt.is-hip, .diet-mchart__tdot.is-hip, .diet-mchart__line.is-hip, .diet-mchart__dot.is-hip, .diet-dot.is-hip { --mc: var(--peach); }
+.diet-mchart__tgt.is-arm, .diet-mchart__tdot.is-arm, .diet-mchart__line.is-arm, .diet-mchart__dot.is-arm, .diet-dot.is-arm { --mc: var(--sky); }
+.diet-mchart__line { stroke: var(--mc); }
+.diet-mchart__dot { fill: var(--mc); }
+.diet-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--mc); margin-right: 5px; vertical-align: 1px; }
+.diet-mkey { margin: 4px 0 6px; }
+.diet-mfields { display: flex; flex-direction: column; border-top: 1px dashed var(--line); }
+.diet-mfield { display: grid; grid-template-columns: 1fr 104px; column-gap: 12px; row-gap: 1px; align-items: center; padding: 9px 0; border-bottom: 1px dashed var(--line); margin: 0; }
+.diet-mfield > span { grid-column: 1; grid-row: 1; }
+.diet-mfield > small { grid-column: 1; font-size: 11.5px; line-height: 1.3; }
+.diet-mfield > input { grid-column: 2; grid-row: 1 / span 3; text-align: center; }
 .diet-alert .btn { margin-top: 8px; }
