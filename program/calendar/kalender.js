@@ -1,15 +1,18 @@
 /**
- * Calendar — siklus menstruasi (catatan & prediksi), jurnal kesehatan harian,
- * dan jadwal olahraga / kegiatan (tersambung ke Activities).
- * Data siklus & jurnal bersifat pribadi per akun.
+ * Calendar — dua tab:
+ *  🗓️ Kalender: ringkasan siklus & olahraga hari ini, kalender bulan, lalu
+ *     baris ringkas untuk hari terpilih (olahraga, tidur, jurnal, siklus);
+ *     ketuk baris → panel detail / form.
+ *  🥗 Diet: program diet & monitoring (lihat diet.js).
+ * Data siklus, jurnal & diet bersifat pribadi per akun.
  */
 import { pageHeader, esc, toast, openSheet, confirmDialog } from '../../service/ui.service.js';
 import { today, dateLabel, monthLabel, addMonths, thisMonth } from '../../service/format.service.js';
 import * as hl from '../../service/health.service.js';
 import * as act from '../../service/activity.service.js';
-import { EXERCISES, isExercise } from '../../service/activity.service.js';
 import { can } from '../../service/access.service.js';
-import * as dt from '../../service/diet.service.js';
+import { dietTab } from './diet.js';
+import { exercisesOn, exerciseSheet, editExercise } from './exercise-sheet.js';
 
 const DOW = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
@@ -25,13 +28,10 @@ const iso = (y, m, d) => {
   const t = new Date(y, m - 1, d);
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
 };
-
-/** Link ke halaman Diet + status singkat. */
-function dietLink() {
-  const plan = dt.getPlan();
-  if (!plan) return '<a class="link-card" href="#/kalender/diet">🥗 Program diet & monitoring berat <span>›</span></a>';
-  return `<a class="link-card" href="#/kalender/diet">🥗 ${dt.homeLine(plan)} <span>›</span></a>`;
-}
+const DAY_LONG = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const dayTitle = (d) => `${DAY_LONG[new Date(d + 'T00:00:00').getDay()]}, ${Number(d.slice(8))} ${MON[Number(d.slice(5, 7)) - 1]}`;
+const dMon = (d) => `${Number(d.slice(8))} ${MON[Number(d.slice(5, 7)) - 1]}`;
 
 export default {
   path: '/kalender',
@@ -39,9 +39,32 @@ export default {
   render(el, params) {
     let month = /^\d{4}-\d{2}$/.test(params.m || '') ? params.m : sessionStorage.getItem('cal-month') || thisMonth();
     let selected = /^\d{4}-\d{2}-\d{2}$/.test(params.d || '') ? params.d : today();
+    let tab = params.tab === 'diet' || params.tab === 'kalender' ? params.tab : sessionStorage.getItem('cal-tab') || 'kalender';
     const withActs = can('kegiatan');
 
     const draw = () => {
+      sessionStorage.setItem('cal-tab', tab);
+      el.innerHTML = `
+        ${pageHeader({ title: 'Calendar', subtitle: 'Siklus, jurnal, olahraga & diet', emoji: '🗓️', tone: 'rose', back: '#/' })}
+        <div class="cal-tabs" role="tablist">
+          <button role="tab" class="${tab === 'kalender' ? 'on' : ''}" aria-selected="${tab === 'kalender'}" data-tab="kalender">🗓️ Kalender</button>
+          <button role="tab" class="${tab === 'diet' ? 'on' : ''}" aria-selected="${tab === 'diet'}" data-tab="diet">🥗 Diet</button>
+        </div>
+        <div data-tabbox class="stack"></div>`;
+      el.querySelectorAll('[data-tab]').forEach((b) =>
+        b.addEventListener('click', () => {
+          if (tab === b.dataset.tab) return;
+          tab = b.dataset.tab;
+          draw();
+        })
+      );
+      const box = el.querySelector('[data-tabbox]');
+      if (tab === 'diet') dietTab(box, { redraw: draw });
+      else drawCalendar(box);
+    };
+
+    /* =================== Tab Kalender =================== */
+    const drawCalendar = (box) => {
       sessionStorage.setItem('cal-month', month);
       const preds = hl.predictions(8);
       const ct = hl.cycleToday();
@@ -50,9 +73,11 @@ export default {
       const cells = Array.from({ length: 42 }, (_, i) => iso(y, m, i - lead + 1));
       const days = cells.slice(35).every((d) => d.slice(0, 7) !== month) ? cells.slice(0, 35) : cells;
 
-      el.innerHTML = `
-        ${pageHeader({ title: 'Calendar', subtitle: 'Siklus, jurnal kesehatan & olahraga', emoji: '🗓️', tone: 'rose', back: '#/' })}
-        ${statusCard(ct)}
+      box.innerHTML = `
+        <section class="cal-tiles ${withActs ? '' : 'cal-tiles--one'}">
+          ${cycleTile(ct)}
+          ${withActs ? exerciseTile() : ''}
+        </section>
         <section class="card cal">
           <div class="cal__nav">
             <button class="icon-btn icon-btn--sm" data-mon="-1" aria-label="Bulan sebelumnya">‹</button>
@@ -65,153 +90,37 @@ export default {
           </div>
           <div class="cal__legend">
             <span><i class="lg lg--period"></i>Haid</span><span><i class="lg lg--predicted"></i>Perkiraan</span>
-            <span><i class="lg lg--fertile"></i>Masa subur</span><span><i class="lg lg--ovulation"></i>Ovulasi</span>
+            <span><i class="lg lg--fertile"></i>Subur</span>
             ${withActs ? '<span><i class="lg lg--ex"></i>Olahraga</span>' : ''}
           </div>
         </section>
-        <div data-day></div>
-        ${dietLink()}
-        <a class="link-card" href="#/kalender/laporan">📋 Laporan jurnal (copy untuk dianalisa AI) <span>›</span></a>
-        ${historyCard()}
+        ${dayCard()}
+        <section class="cal-more">
+          ${withActs ? '<a href="#/kalender/olahraga">📅<span>Jadwal olahraga<small>per minggu</small></span></a>' : ''}
+          <button type="button" data-history>🩸<span>Riwayat siklus<small>${hl.listPeriods().length ? `${Math.min(hl.listPeriods().length, 12)} catatan terakhir` : 'catat haid sebelumnya'}</small></span></button>
+          <a href="#/kalender/laporan" class="${withActs ? 'cal-more__wide' : ''}">📋<span>Laporan jurnal<small>copy untuk dianalisa AI</small></span></a>
+        </section>
         <p class="muted small center">🔒 Data siklus & jurnal hanya bisa dilihat akun ini. Prediksi hanya perkiraan — bukan alat medis / kontrasepsi.</p>`;
 
-      el.querySelectorAll('[data-mon]').forEach((b) => b.addEventListener('click', () => ((month = addMonths(month, Number(b.dataset.mon))), draw())));
-      el.querySelector('[data-today]').addEventListener('click', () => ((month = thisMonth()), (selected = today()), draw()));
-      el.querySelectorAll('[data-date]').forEach((c) =>
+      box.querySelectorAll('[data-mon]').forEach((b) => b.addEventListener('click', () => ((month = addMonths(month, Number(b.dataset.mon))), draw())));
+      box.querySelector('[data-today]').addEventListener('click', () => ((month = thisMonth()), (selected = today()), draw()));
+      box.querySelectorAll('[data-date]').forEach((c) =>
         c.addEventListener('click', () => {
           selected = c.dataset.date;
           if (selected.slice(0, 7) !== month) month = selected.slice(0, 7);
           draw();
-          el.querySelector('[data-day]').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          el.querySelector('[data-daycard]')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         })
       );
-      el.querySelector('[data-setup]')?.addEventListener('submit', setup);
-      el.querySelector('[data-profile]')?.addEventListener('click', editProfile);
-      el.querySelector('[data-past]')?.addEventListener('click', () => editPeriod());
-      el.querySelectorAll('.card [data-period-edit]').forEach((b) => b.addEventListener('click', () => editPeriod(hl.getPeriod(b.dataset.periodEdit))));
-      drawDay();
-    };
-
-    /* ---------- Kartu status siklus ---------- */
-    const statusCard = (ct) => {
-      if (!ct) {
-        const p = hl.getProfile();
-        return `
-          <form class="card cal-setup" data-setup autocomplete="off">
-            <h2>🌸 Mulai lacak siklus</h2>
-            <p class="muted small">Isi haid terakhir & siklus biasanya. Setelah beberapa bulan dicatat, prediksi otomatis memakai rata-rata riwayatmu.</p>
-            <label class="field"><span>Haid terakhir mulai tanggal</span><input class="input" type="date" name="start" max="${today()}" required /></label>
-            <div class="grid-2">
-              <label class="field"><span>Panjang siklus (hari)</span><input class="input" type="number" name="cycle" min="15" max="60" value="${p.cycleLength}" /></label>
-              <label class="field"><span>Lama haid (hari)</span><input class="input" type="number" name="len" min="1" max="14" value="${p.periodLength}" /></label>
-            </div>
-            <button class="btn btn--primary btn--block" type="submit">🌸 Mulai</button>
-          </form>`;
-      }
-      const nextTxt = !ct.next
-        ? '-'
-        : ct.late
-          ? `<b>terlambat ${-ct.daysToNext} hari</b> (perkiraan ${dateLabel(ct.next.start)})`
-          : ct.daysToNext === 0 ? '<b>perkiraan mulai hari ini</b>' : `${dateLabel(ct.next.start)} · <b>${ct.daysToNext} hari lagi</b>`;
-      return `
-        <section class="hero-num tone-rose cal-status">
-          <span>${ct.inPeriod ? '🩸 Sedang haid' : ct.fertileNow ? '🌱 Masa subur (perkiraan)' : '🌸 Siklus'}</span>
-          <strong>Hari ke-${ct.cycleDay}</strong>
-          <small>Haid berikutnya: ${nextTxt}</small>
-          ${ct.fertile ? `<small>Masa subur: ${dateLabel(ct.fertile.fertileStart)} – ${dateLabel(ct.fertile.fertileEnd)} · ovulasi ~${dateLabel(ct.fertile.ovulation)}</small>` : ''}
-          <small>Rata-rata siklus <b>${ct.cycleLength} hari</b>, haid ${ct.periodLength} hari · ${ct.fromHistory ? `dari ${ct.cycleCount} siklus terakhir` : 'dari pengaturan awal'} · <button type="button" class="link link--light" data-profile>⚙️ atur</button></small>
-        </section>`;
-    };
-
-    /* ---------- Sel kalender ---------- */
-    const cellHtml = (d, preds) => {
-      const st = hl.dayStatus(d, preds);
-      const j = hl.getJournal(d);
-      const ex = withActs ? act.tasksForDate(d).filter(isExercise) : [];
-      const cls = ['cal__day', d.slice(0, 7) !== month ? 'is-out' : '', d === today() ? 'is-today' : '', d === selected ? 'is-selected' : '', st ? `st-${st}` : ''].join(' ');
-      return `<button class="${cls}" data-date="${d}" aria-label="${dateLabel(d)}${st ? ` · ${STATUS_TEXT[st][1]}` : ''}">
-        <span class="cal__num">${Number(d.slice(8))}</span>
-        <span class="cal__marks">${j ? `<i class="cal__mood">${hl.moodIcon(j)}</i>` : ''}${ex.length ? `<i class="cal__ex ${ex.some((t) => t.done) ? 'is-done' : ''}"></i>` : ''}</span>
-      </button>`;
-    };
-
-    /* ---------- Detail hari terpilih ---------- */
-    const drawDay = () => {
-      const box = el.querySelector('[data-day]');
-      const st = hl.dayStatus(selected);
-      const per = hl.periodOn(selected);
-      const ongoing = hl.ongoingPeriod();
-      const j = hl.getJournal(selected);
-      // di Calendar cukup olahraga saja; kegiatan lain tetap di menu Activities
-      const tasks = withActs ? act.tasksForDate(selected).filter(isExercise) : [];
-      const plans = withActs ? act.listExercises() : [];
-      const isPast = selected <= today();
-
-      box.innerHTML = `
-        <section class="card cal-dayc">
-          <div class="card__head"><h2>${selected === today() ? 'Hari ini' : dateLabel(selected)}</h2>
-            ${st ? `<span class="badge badge--${st === 'period' ? 'danger' : st === 'predicted' ? 'warn' : 'ok'}">${STATUS_TEXT[st][0]} ${STATUS_TEXT[st][1]}</span>` : ''}</div>
-
-          <div class="cal-block">
-            <h3>🩸 Siklus</h3>
-            ${per
-              ? `<p class="small">Haid hari ke-${hl.diffDays(per.startDate, selected) + 1} · mulai ${dateLabel(per.startDate)}${per.endDate ? ` s/d ${dateLabel(per.endDate)}` : ' (belum diakhiri)'}</p>
-                 <div class="row gap-sm">
-                   ${!per.endDate && isPast ? `<button class="btn btn--soft grow" data-end="${per.id}">✅ Haid selesai tgl ini</button>` : ''}
-                   <button class="btn btn--soft" data-period-edit="${per.id}">✏️ Ubah</button>
-                 </div>`
-              : isPast
-                ? `<button class="btn btn--soft btn--block" data-start>🩸 Catat mulai haid tgl ini</button>
-                   ${ongoing && selected > ongoing.startDate ? `<button class="btn btn--soft btn--block" data-end="${ongoing.id}">✅ Haid (mulai ${dateLabel(ongoing.startDate)}) selesai tgl ini</button>` : ''}`
-                : `<p class="muted small">${st ? STATUS_TEXT[st][1] : 'Tidak ada perkiraan haid di tanggal ini.'}</p>`}
-          </div>
-
-          ${isPast ? sleepBlock(j) : ''}
-
-          <div class="cal-block">
-            <div class="card__head"><h3>📝 Jurnal kesehatan</h3>${j ? '<button class="link small" data-journal>✏️ Ubah</button>' : ''}</div>
-            ${j ? journalView(j) : isPast ? `<button class="btn btn--primary btn--block" data-journal>✍️ Tulis jurnal ${selected === today() ? 'hari ini' : 'tanggal ini'}</button>` : '<p class="muted small">Jurnal bisa diisi pada hari itu.</p>'}
-          </div>
-
-          ${withActs ? `
-          <div class="cal-block">
-            <div class="card__head"><h3>🏃 Olahraga</h3><a class="link small" href="#/kegiatan">Activities ›</a></div>
-            ${tasks.length
-              ? `<ul class="cal-tasks">${tasks.map((t) => `
-                  <li class="is-ex ${t.done ? 'is-done' : ''}">
-                    <button class="cal-check" data-toggle="${t.id}" ${isPast ? '' : 'disabled'} aria-label="Tandai ${esc(t.title)}">${t.done ? '✓' : ''}</button>
-                    <span>${esc(t.icon || '🏃')} <b>${esc(t.title)}</b>${t.time ? ` <small class="muted">${t.time}</small>` : ''}${t.note ? `<small class="muted"> · ${esc(t.note)}</small>` : ''}</span>
-                  </li>`).join('')}</ul>`
-              : `<p class="muted small">Tidak ada jadwal olahraga ${selected === today() ? 'hari ini' : 'di tanggal ini'}.</p>`}
-            <h4 class="cal-sub">📅 Jadwal olahraga mingguan</h4>
-            ${plans.length
-              ? `<ul class="ex-plan">${plans.map((t) => `
-                  <li><button type="button" class="ex-plan__row" data-ex-edit="${t.id}">
-                    <span class="ex-plan__icon">${esc(t.icon || '🏃')}</span>
-                    <span class="grow"><b>${esc(t.title)}</b><small class="muted">${esc(act.repeatText(t))}${t.time ? ` · ${t.time}` : ''}${t.note ? ` · ${esc(t.note)}` : ''}</small></span>
-                    <span class="muted" aria-hidden="true">✏️</span>
-                  </button></li>`).join('')}</ul>`
-              : '<p class="muted small">Belum ada jadwal. Atur olahraga apa & hari apa saja — otomatis masuk ke Activities.</p>'}
-            <button class="btn btn--soft btn--block" data-exercise>➕ Tambah jadwal olahraga</button>
-          </div>` : ''}
-        </section>`;
-
-      box.querySelector('[data-start]')?.addEventListener('click', () => run(() => hl.startPeriod(selected), '🩸 Haid dicatat'));
-      box.querySelectorAll('[data-end]').forEach((b) => b.addEventListener('click', () => run(() => hl.endPeriod(b.dataset.end, selected), '✅ Haid selesai dicatat')));
-      box.querySelectorAll('[data-period-edit]').forEach((b) => b.addEventListener('click', () => editPeriod(hl.getPeriod(b.dataset.periodEdit))));
-      box.querySelectorAll('[data-journal]').forEach((b) => b.addEventListener('click', () => editJournal(j)));
-      // realisasi bangun & tidur: simpan langsung saat jam diubah
-      const saveSleep = (key, value, msg) => run(() => hl.setSleepLog(selected, { [key]: value }), msg);
-      box.querySelectorAll('[data-sleep]').forEach((inp) =>
-        inp.addEventListener('change', () => saveSleep(inp.dataset.sleep, inp.value, inp.value ? '✅ Jam tersimpan' : 'Jam dihapus'))
-      );
-      box.querySelectorAll('[data-sleep-now]').forEach((b) =>
-        b.addEventListener('click', () => {
-          const d = new Date();
-          const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-          saveSleep(b.dataset.sleepNow, hm, b.dataset.sleepNow === 'wakeTime' ? `🌅 Bangun ${hm} dicatat` : `🌙 Tidur ${hm} dicatat — selamat istirahat`);
-        })
-      );
+      box.querySelector('[data-cycle-tile]').addEventListener('click', () => (ct ? cycleSheet(ct) : setupSheet()));
+      box.querySelector('[data-ex-tile]')?.addEventListener('click', () => {
+        const t = exercisesOn(today())[0];
+        if (t) openExercise(t, today());
+        else location.hash = '#/kalender/olahraga';
+      });
+      box.querySelector('[data-history]').addEventListener('click', historySheet);
+      // baris hari terpilih
+      box.querySelectorAll('[data-ex-open]').forEach((b) => b.addEventListener('click', () => openExercise(exercisesOn(selected).find((t) => t.id === b.dataset.exOpen), selected)));
       box.querySelectorAll('[data-toggle]').forEach((b) =>
         b.addEventListener('click', () => {
           const done = act.toggleDone(b.dataset.toggle, selected);
@@ -219,8 +128,218 @@ export default {
           draw();
         })
       );
-      box.querySelector('[data-exercise]')?.addEventListener('click', () => editExercise());
-      box.querySelectorAll('[data-ex-edit]').forEach((b) => b.addEventListener('click', () => editExercise(act.getTodo(b.dataset.exEdit))));
+      box.querySelector('[data-ex-add]')?.addEventListener('click', () => editExercise(null, { date: selected, onDone: draw }));
+      box.querySelector('[data-sleep-open]')?.addEventListener('click', sleepSheet);
+      box.querySelector('[data-journal-open]')?.addEventListener('click', () => {
+        const j = hl.getJournal(selected);
+        if (j) journalSheet(j);
+        else editJournal(null);
+      });
+      box.querySelector('[data-cycle-open]').addEventListener('click', dayCycleSheet);
+    };
+
+    /* ---------- Kotak ringkas ---------- */
+    const cycleTile = (ct) => {
+      if (!ct) {
+        return `<button class="cal-tile tone-rose" data-cycle-tile><span class="cal-tile__go">›</span><small>🌸 SIKLUS</small><b>Mulai lacak</b><span>Isi haid terakhir untuk prediksi</span></button>`;
+      }
+      const next = !ct.next ? '' : ct.late ? `terlambat ${-ct.daysToNext} hari` : ct.daysToNext === 0 ? 'perkiraan mulai hari ini' : `haid ±${ct.daysToNext} hari lagi (${dMon(ct.next.start)})`;
+      return `<button class="cal-tile tone-rose" data-cycle-tile><span class="cal-tile__go">›</span>
+        <small>${ct.inPeriod ? '🩸 SEDANG HAID' : ct.fertileNow ? '🌱 MASA SUBUR' : '🌸 SIKLUS'}</small>
+        <b>Hari ke-${ct.cycleDay}</b><span>${next}</span></button>`;
+    };
+    const exerciseTile = () => {
+      const list = exercisesOn(today());
+      const t = list[0];
+      return `<button class="cal-tile tone-sky" data-ex-tile><span class="cal-tile__go">›</span>
+        <small>🏋️ OLAHRAGA HARI INI</small>
+        ${t ? `<b>${esc(t.title.split(' + ')[0])}</b><span>${t.time ? `${t.time} · ` : ''}${t.done ? '✅ selesai' : '○ belum'}${list.length > 1 ? ` · +${list.length - 1} lagi` : ''}</span>` : '<b>Libur</b><span>Lihat jadwal minggu ini</span>'}
+      </button>`;
+    };
+
+    /* ---------- Sel kalender ---------- */
+    const cellHtml = (d, preds) => {
+      const st = hl.dayStatus(d, preds);
+      const j = hl.getJournal(d);
+      const ex = withActs ? exercisesOn(d) : [];
+      const cls = ['cal__day', d.slice(0, 7) !== month ? 'is-out' : '', d === today() ? 'is-today' : '', d === selected ? 'is-selected' : '', st ? `st-${st}` : ''].join(' ');
+      return `<button class="${cls}" data-date="${d}" aria-label="${dateLabel(d)}${st ? ` · ${STATUS_TEXT[st][1]}` : ''}">
+        <span class="cal__num">${Number(d.slice(8))}</span>
+        <span class="cal__marks">${j ? `<i class="cal__mood">${hl.moodIcon(j)}</i>` : ''}${ex.length ? `<i class="cal__ex ${ex.every((t) => t.done) ? 'is-done' : ''}"></i>` : ''}</span>
+      </button>`;
+    };
+
+    /* ---------- Hari terpilih: baris ringkas ---------- */
+    const dayCard = () => {
+      const st = hl.dayStatus(selected);
+      const per = hl.periodOn(selected);
+      const j = hl.getJournal(selected);
+      const isPast = selected <= today();
+      const tasks = withActs ? exercisesOn(selected) : [];
+      const sleepTxt = () => {
+        if (!j?.wakeTime && !j?.sleepTime) return ['Bangun & tidur', 'belum dicatat'];
+        const tg = hl.sleepTargets(selected, withActs ? act.tasksForDate : null);
+        const dw = hl.wakeDiff(j.wakeTime, tg.wake);
+        const dur = hl.sleepDuration(selected);
+        return [`${j.wakeTime ? `Bangun ${j.wakeTime}` : ''}${j.wakeTime && j.sleepTime ? ' · ' : ''}${j.sleepTime ? `Tidur ${j.sleepTime}` : ''}`, [dw != null ? hl.diffText(dw) : '', dur != null ? `tidur ${hl.fmtDur(dur)}` : ''].filter(Boolean).join(' · ') || 'ketuk untuk lengkapi'];
+      };
+      const jTxt = j ? [hl.SCALES.map((s) => (j[s.key] ? s.icons[j[s.key] - 1] : '')).join(' ').trim(), (j.feelings || []).slice(0, 3).join(', ')].filter(Boolean).join(' · ') || 'sudah diisi' : '';
+      const cycleTxt = per
+        ? `Haid hari ke-${hl.diffDays(per.startDate, selected) + 1}${per.endDate ? '' : ' · belum diakhiri'}`
+        : st ? STATUS_TEXT[st][1] : isPast ? 'Bukan hari haid · catat haid' : 'Tidak ada perkiraan haid';
+      const row = (attr, tone, icon, title, sub, end = '<span class="day-row__go">›</span>') =>
+        `<li><button class="day-row" ${attr}><span class="day-row__ic ${tone}">${icon}</span><span class="day-row__tx"><b>${title}</b><small>${sub}</small></span>${end}</button></li>`;
+      const [sT, sS] = sleepTxt();
+      return `
+        <section class="card" data-daycard>
+          <div class="card__head"><h2>${dayTitle(selected)}</h2>
+            ${selected === today() ? '<span class="badge badge--info">Hari ini</span>' : st ? `<span class="badge badge--${st === 'period' ? 'danger' : st === 'predicted' ? 'warn' : 'ok'}">${STATUS_TEXT[st][0]} ${STATUS_TEXT[st][1]}</span>` : ''}</div>
+          <ul class="day-rows">
+            ${withActs ? (tasks.length
+              ? tasks.map((t) => `<li class="day-row ${t.done ? 'is-done' : ''}">
+                  <button class="day-row__main" data-ex-open="${t.id}"><span class="day-row__ic tone-sky">${esc(t.icon || '🏃')}</span><span class="day-row__tx"><b>${esc(t.title)}</b><small>${[t.time ? `${t.time}${t.endTime ? '–' + t.endTime : ''}` : '', stepCount(t.note)].filter(Boolean).join(' · ') || 'ketuk untuk detail'}</small></span></button>
+                  <button class="cal-check ${t.done ? 'is-on' : ''}" data-toggle="${t.id}" ${isPast ? '' : 'disabled'} aria-label="Tandai ${esc(t.title)}">${t.done ? '✓' : ''}</button>
+                </li>`).join('')
+              : row('data-ex-add', 'tone-sky', '🏃', 'Tidak ada olahraga', 'ketuk untuk tambah jadwal', '<span class="day-row__go">＋</span>')) : ''}
+            ${isPast ? row('data-sleep-open', 'tone-lavender', '😴', sT, sS) : ''}
+            ${isPast ? row('data-journal-open', 'tone-butter', '📝', 'Jurnal', j ? esc(jTxt) : `belum diisi — ${selected === today() ? 'gimana perasaanmu hari ini?' : 'tulis jurnal'}`) : ''}
+            ${row('data-cycle-open', 'tone-rose', '🩸', 'Siklus', cycleTxt)}
+          </ul>
+        </section>`;
+    };
+    const stepCount = (note) => {
+      const n = String(note || '').split(' · ').filter((x) => /\d+\s*[×x]\s*\d/.test(x)).length;
+      return n > 1 ? `${n} gerakan` : '';
+    };
+
+    const openExercise = (t, date) => {
+      if (!t) return;
+      exerciseSheet(t, { date, onChange: draw, onEdit: (x) => editExercise(act.getTodo(x.id), { date, onDone: draw }) });
+    };
+
+    /* ---------- Panel: tidur ---------- */
+    const sleepSheet = () => {
+      const sheet = openSheet({ title: `😴 Bangun & tidur · ${dateLabel(selected)}`, body: sleepBlock(hl.getJournal(selected)) });
+      const saveSleep = (key, value, msg) => run(() => hl.setSleepLog(selected, { [key]: value }), msg);
+      sheet.el.querySelectorAll('[data-sleep]').forEach((inp) =>
+        inp.addEventListener('change', () => saveSleep(inp.dataset.sleep, inp.value, inp.value ? '✅ Jam tersimpan' : 'Jam dihapus'))
+      );
+      sheet.el.querySelectorAll('[data-sleep-now]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const d = new Date();
+          const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+          saveSleep(b.dataset.sleepNow, hm, b.dataset.sleepNow === 'wakeTime' ? `🌅 Bangun ${hm} dicatat` : `🌙 Tidur ${hm} dicatat — selamat istirahat`);
+          sheet.close();
+        })
+      );
+    };
+
+    /* ---------- Panel: jurnal ---------- */
+    const journalSheet = (j) => {
+      const sheet = openSheet({
+        title: `📝 Jurnal · ${dateLabel(selected)}`,
+        body: `${journalView(j)}<button class="btn btn--primary btn--block" data-jedit>✏️ Ubah jurnal</button>`,
+      });
+      sheet.el.querySelector('[data-jedit]').addEventListener('click', () => {
+        sheet.close();
+        editJournal(j);
+      });
+    };
+
+    /* ---------- Panel: siklus di tanggal terpilih ---------- */
+    const dayCycleSheet = () => {
+      const st = hl.dayStatus(selected);
+      const per = hl.periodOn(selected);
+      const ongoing = hl.ongoingPeriod();
+      const isPast = selected <= today();
+      const sheet = openSheet({
+        title: `🩸 Siklus · ${dateLabel(selected)}`,
+        body: `
+          ${st ? `<p><span class="badge badge--${st === 'period' ? 'danger' : st === 'predicted' ? 'warn' : 'ok'}">${STATUS_TEXT[st][0]} ${STATUS_TEXT[st][1]}</span></p>` : ''}
+          ${per
+            ? `<p class="small">Haid hari ke-${hl.diffDays(per.startDate, selected) + 1} · mulai ${dateLabel(per.startDate)}${per.endDate ? ` s/d ${dateLabel(per.endDate)}` : ' (belum diakhiri)'}</p>
+               ${!per.endDate && isPast ? `<button class="btn btn--primary btn--block" data-end="${per.id}">✅ Haid selesai tgl ini</button>` : ''}
+               <button class="btn btn--soft btn--block" data-period-edit="${per.id}">✏️ Ubah catatan haid</button>`
+            : isPast
+              ? `<button class="btn btn--primary btn--block" data-start>🩸 Catat mulai haid tgl ini</button>
+                 ${ongoing && selected > ongoing.startDate ? `<button class="btn btn--soft btn--block" data-end="${ongoing.id}">✅ Haid (mulai ${dateLabel(ongoing.startDate)}) selesai tgl ini</button>` : ''}`
+              : `<p class="muted small">${st ? STATUS_TEXT[st][1] : 'Tidak ada perkiraan haid di tanggal ini.'}</p>`}`,
+      });
+      const done = (fn, msg) => {
+        sheet.close();
+        run(fn, msg);
+      };
+      sheet.el.querySelector('[data-start]')?.addEventListener('click', () => done(() => hl.startPeriod(selected), '🩸 Haid dicatat'));
+      sheet.el.querySelectorAll('[data-end]').forEach((b) => b.addEventListener('click', () => done(() => hl.endPeriod(b.dataset.end, selected), '✅ Haid selesai dicatat')));
+      sheet.el.querySelector('[data-period-edit]')?.addEventListener('click', (e) => {
+        sheet.close();
+        editPeriod(hl.getPeriod(e.currentTarget.dataset.periodEdit));
+      });
+    };
+
+    /* ---------- Panel: status siklus (dari kotak atas) ---------- */
+    const cycleSheet = (ct) => {
+      const nextTxt = !ct.next
+        ? '-'
+        : ct.late
+          ? `<b>terlambat ${-ct.daysToNext} hari</b> (perkiraan ${dateLabel(ct.next.start)})`
+          : ct.daysToNext === 0 ? '<b>perkiraan mulai hari ini</b>' : `${dateLabel(ct.next.start)} · <b>${ct.daysToNext} hari lagi</b>`;
+      const sheet = openSheet({
+        title: '🌸 Siklus',
+        body: `
+          <section class="hero-num tone-rose cal-status">
+            <span>${ct.inPeriod ? '🩸 Sedang haid' : ct.fertileNow ? '🌱 Masa subur (perkiraan)' : '🌸 Siklus'}</span>
+            <strong>Hari ke-${ct.cycleDay}</strong>
+            <small>Haid berikutnya: ${nextTxt}</small>
+            ${ct.fertile ? `<small>Masa subur: ${dateLabel(ct.fertile.fertileStart)} – ${dateLabel(ct.fertile.fertileEnd)} · ovulasi ~${dateLabel(ct.fertile.ovulation)}</small>` : ''}
+            <small>Rata-rata siklus <b>${ct.cycleLength} hari</b>, haid ${ct.periodLength} hari · ${ct.fromHistory ? `dari ${ct.cycleCount} siklus terakhir` : 'dari pengaturan awal'}</small>
+          </section>
+          <div class="row gap-sm">
+            <button class="btn btn--soft grow" data-hist>📊 Riwayat</button>
+            <button class="btn btn--soft grow" data-prof>⚙️ Atur siklus</button>
+          </div>
+          <p class="muted small">Prediksi hanya perkiraan — bukan alat medis / kontrasepsi.</p>`,
+      });
+      sheet.el.querySelector('[data-hist]').addEventListener('click', () => (sheet.close(), historySheet()));
+      sheet.el.querySelector('[data-prof]').addEventListener('click', () => (sheet.close(), editProfile()));
+    };
+
+    const setupSheet = () => {
+      const p = hl.getProfile();
+      const sheet = openSheet({
+        title: '🌸 Mulai lacak siklus',
+        body: `
+          <form class="form" data-setup autocomplete="off">
+            <p class="muted small">Isi haid terakhir & siklus biasanya. Setelah beberapa bulan dicatat, prediksi otomatis memakai rata-rata riwayatmu.</p>
+            <label class="field"><span>Haid terakhir mulai tanggal</span><input class="input" type="date" name="start" max="${today()}" required /></label>
+            <div class="grid-2">
+              <label class="field"><span>Panjang siklus (hari)</span><input class="input" type="number" name="cycle" min="15" max="60" value="${p.cycleLength}" /></label>
+              <label class="field"><span>Lama haid (hari)</span><input class="input" type="number" name="len" min="1" max="14" value="${p.periodLength}" /></label>
+            </div>
+            <button class="btn btn--primary btn--block" type="submit">🌸 Mulai</button>
+          </form>`,
+      });
+      sheet.el.querySelector('[data-setup]').addEventListener('submit', (e) => {
+        if (setup(e)) sheet.close();
+      });
+    };
+
+    /* ---------- Panel: riwayat siklus ---------- */
+    const historySheet = () => {
+      const list = hl.listPeriods().reverse();
+      const s = hl.stats();
+      const lenOf = (p) => s.cycles.find((c) => c.start === p.startDate)?.length;
+      const sheet = openSheet({
+        title: '📊 Riwayat siklus',
+        body: `
+          ${list.length && s.fromHistory ? `<p class="muted small">Rata-rata ${s.cycleLength} hari (terpendek ${s.shortest}, terpanjang ${s.longest}) · haid ${s.periodLength} hari</p>` : '<p class="muted small">Catat haid bulan-bulan sebelumnya supaya prediksi memakai rata-rata siklusmu.</p>'}
+          ${list.length ? `<ul class="mini-list">${list.slice(0, 12).map((p) => `
+            <li><button class="link-row" data-period-edit="${p.id}"><span>🩸 ${dateLabel(p.startDate)}${p.endDate ? ` – ${dateLabel(p.endDate)}` : ''}<small>${p.endDate ? `${hl.diffDays(p.startDate, p.endDate) + 1} hari haid` : 'belum diakhiri'}${p.flow ? ` · ${p.flow}` : ''}</small></span>
+              <span class="muted small">${lenOf(p) ? `siklus ${lenOf(p)} hari` : ''} ›</span></button></li>`).join('')}</ul>` : ''}
+          <button class="btn btn--soft btn--block" data-past>➕ Catat haid sebelumnya</button>`,
+      });
+      sheet.el.querySelector('[data-past]').addEventListener('click', () => (sheet.close(), editPeriod()));
+      sheet.el.querySelectorAll('[data-period-edit]').forEach((b) => b.addEventListener('click', () => (sheet.close(), editPeriod(hl.getPeriod(b.dataset.periodEdit)))));
     };
 
     const run = (fn, msg) => {
@@ -337,83 +456,6 @@ export default {
       });
     };
 
-    /* ---------- Jadwal olahraga → Activities (tambah / ubah / hapus) ---------- */
-    const editExercise = (ex = null) => {
-      const [yy, mm, dd] = selected.split('-').map(Number);
-      const presetIdx = ex ? EXERCISES.findIndex(([i, n]) => n === ex.title) : 0;
-      let kind = ex ? [ex.icon || '🏃', ex.title] : EXERCISES[0];
-      let days = ex ? (ex.repeat === 'weekly' ? (ex.days || []).map(Number) : ex.repeat === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : ex.repeat === 'weekdays' ? [1, 2, 3, 4, 5] : [new Date(yy, mm - 1, dd).getDay()]) : [new Date(yy, mm - 1, dd).getDay()];
-      const weekly = ex ? ex.repeat !== 'none' : true;
-      const sheet = openSheet({
-        title: ex ? '🏃 Ubah Jadwal Olahraga' : '🏃 Jadwal Olahraga',
-        body: `
-          <form class="form" data-ex autocomplete="off">
-            <div class="field"><span>Olahraga</span>
-              <div class="chips chips--wrap">${EXERCISES.map(([i, n], k) => `<button type="button" class="chip ${k === presetIdx ? 'chip--on' : ''}" data-kind="${k}">${i} ${n}</button>`).join('')}</div>
-            </div>
-            <label class="field"><span>Atau tulis sendiri</span><input class="input" name="custom" maxlength="40" placeholder="cth. Pilates, Zumba" value="${ex && presetIdx < 0 ? esc(ex.title) : ''}" /></label>
-            <label class="switch-row"><input type="checkbox" name="repeat" ${weekly ? 'checked' : ''} /> <span>Rutin setiap minggu</span></label>
-            <div class="field ${weekly ? '' : 'hidden'}" data-days-box><span>Hari</span>
-              <div class="chips chips--wrap" data-days>${[1, 2, 3, 4, 5, 6, 0].map((i) => `<button type="button" class="chip ${days.includes(i) ? 'chip--on' : ''}" data-day="${i}">${act.DAY_SHORT[i]}</button>`).join('')}</div>
-            </div>
-            <div class="grid-2">
-              <label class="field"><span>Jam</span><input class="input" type="time" name="time" value="${ex ? ex.time || '' : '06:00'}" /></label>
-              <label class="field"><span>Durasi / target</span><input class="input" name="note" maxlength="60" placeholder="cth. 30 menit, 5 km" value="${esc(ex?.note || '')}" /></label>
-            </div>
-            <p class="muted small">${weekly ? '' : `Sekali saja pada ${dateLabel(ex?.date || selected)}. `}Tersimpan di Activities sebagai kegiatan dengan checklist harian.</p>
-            <button class="btn btn--primary btn--block" type="submit">💾 Simpan Jadwal</button>
-            ${ex ? '<button class="btn btn--danger-soft btn--block" type="button" data-ex-del>🗑️ Hapus Jadwal</button>' : ''}
-          </form>`,
-      });
-      const f = sheet.el.querySelector('[data-ex]');
-      f.querySelectorAll('[data-kind]').forEach((b) =>
-        b.addEventListener('click', () => {
-          kind = EXERCISES[Number(b.dataset.kind)];
-          f.custom.value = '';
-          f.querySelectorAll('[data-kind]').forEach((x) => x.classList.toggle('chip--on', x === b));
-        })
-      );
-      f.custom.addEventListener('input', () => f.custom.value.trim() && f.querySelectorAll('[data-kind]').forEach((x) => x.classList.remove('chip--on')));
-      f.querySelectorAll('[data-day]').forEach((b) =>
-        b.addEventListener('click', () => {
-          const d = Number(b.dataset.day);
-          days = days.includes(d) ? days.filter((x) => x !== d) : [...days, d];
-          b.classList.toggle('chip--on', days.includes(d));
-        })
-      );
-      f.repeat.addEventListener('change', () => f.querySelector('[data-days-box]').classList.toggle('hidden', !f.repeat.checked));
-      f.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const custom = f.custom.value.trim();
-        const title = custom || kind[1];
-        const icon = custom ? (ex && presetIdx < 0 ? ex.icon : '🏃') : kind[0];
-        try {
-          act.saveTodo({
-            ...(ex || {}),
-            title,
-            // nama bebas tetap dikenali sebagai olahraga lewat ikonnya
-            icon: icon || '🏃',
-            time: f.time.value,
-            date: f.repeat.checked ? (ex && ex.repeat !== 'none' ? ex.date : today() > selected ? today() : selected) : ex && ex.repeat === 'none' ? ex.date : selected,
-            repeat: f.repeat.checked ? (days.length === 7 ? 'daily' : 'weekly') : 'none',
-            days,
-            note: f.note.value,
-          });
-          sheet.close();
-          toast(ex ? `✅ Jadwal ${title} diperbarui` : `🏃 Jadwal ${title} masuk ke Activities`);
-          draw();
-        } catch (err) {
-          toast(err.message, 'error');
-        }
-      });
-      f.querySelector('[data-ex-del]')?.addEventListener('click', async () => {
-        if (!(await confirmDialog(`Hapus jadwal ${ex.title}? Kegiatan ini juga hilang dari Activities.`, { okText: 'Hapus', danger: true }))) return;
-        act.deleteTodo(ex.id);
-        sheet.close();
-        toast('Jadwal olahraga dihapus');
-        draw();
-      });
-    };
 
     /* ---------- Pengaturan & riwayat siklus ---------- */
     const setup = (e) => {
@@ -424,8 +466,10 @@ export default {
         hl.savePeriod({ startDate: f.start.value, endDate: hl.addDays(f.start.value, Number(f.len.value) - 1) });
         toast('🌸 Siklus mulai dilacak');
         draw();
+        return true;
       } catch (err) {
         toast(err.message, 'error');
+        return false;
       }
     };
 
@@ -499,20 +543,6 @@ export default {
       });
     };
 
-    const historyCard = () => {
-      const list = hl.listPeriods().reverse();
-      if (!list.length) return '';
-      const s = hl.stats();
-      const lenOf = (p) => s.cycles.find((c) => c.start === p.startDate)?.length;
-      return `
-        <section class="card">
-          <div class="card__head"><h2>📊 Riwayat siklus</h2><button class="link small" data-past>➕ Catat haid sebelumnya</button></div>
-          ${s.fromHistory ? `<p class="muted small">Rata-rata ${s.cycleLength} hari (terpendek ${s.shortest}, terpanjang ${s.longest}) · haid ${s.periodLength} hari</p>` : '<p class="muted small">Catat haid bulan-bulan sebelumnya supaya prediksi memakai rata-rata siklusmu.</p>'}
-          <ul class="mini-list">${list.slice(0, 12).map((p) => `
-            <li><button class="link-row" data-period-edit="${p.id}"><span>🩸 ${dateLabel(p.startDate)}${p.endDate ? ` – ${dateLabel(p.endDate)}` : ''}<small>${p.endDate ? `${hl.diffDays(p.startDate, p.endDate) + 1} hari haid` : 'belum diakhiri'}${p.flow ? ` · ${p.flow}` : ''}</small></span>
-              <span class="muted small">${lenOf(p) ? `siklus ${lenOf(p)} hari` : ''} ›</span></button></li>`).join('')}</ul>
-        </section>`;
-    };
 
     draw();
   },

@@ -874,3 +874,76 @@ a.stat { display: flex; flex-direction: column; }
 .diet-phase-form { padding: 10px; border: 1px dashed var(--line); border-radius: 14px; margin-bottom: 10px; }
 .diet-phase-form .btn { align-self: end; }
 .health-home .diet-line { margin-top: 2px; }
+
+/* ---------- Calendar: tab, kotak ringkas, baris hari ---------- */
+.stack { display: flex; flex-direction: column; gap: var(--gap, 14px); }
+.cal-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.06)); }
+.cal-tabs button { padding: 11px; border-radius: 12px; font-weight: 900; font-size: 15px; color: var(--muted); }
+.cal-tabs button.on { background: var(--accent-soft); color: var(--accent); }
+.cal-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cal-tiles--one { grid-template-columns: 1fr; }
+.cal-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px; border-radius: 18px; background: var(--t-bg); text-align: left; color: inherit; min-height: 98px; }
+.cal-tile small { font-size: 11px; font-weight: 900; color: var(--t-ink); letter-spacing: 0.2px; }
+.cal-tile b { font-size: 18px; font-weight: 900; line-height: 1.2; }
+.cal-tile > span:not(.cal-tile__go) { font-size: 12px; opacity: 0.75; line-height: 1.35; }
+.cal-tile__go { position: absolute; right: 10px; top: 8px; color: var(--t-ink); font-weight: 900; }
+.day-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.day-rows > li { border-bottom: 1px dashed var(--line); }
+.day-rows > li:last-child { border-bottom: 0; }
+.day-row, .day-row__main { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 2px; text-align: left; color: inherit; font: inherit; min-width: 0; }
+li.day-row { padding: 0 2px 0 0; }
+li.day-row .day-row__main { flex: 1; }
+.day-row__ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--t-bg); font-size: 19px; flex: none; }
+.day-row__tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.day-row__tx b { font-size: 14.5px; line-height: 1.3; }
+.day-row__tx small { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.day-row__go { color: var(--muted); font-size: 20px; flex: none; }
+li.day-row.is-done .day-row__tx b { text-decoration: line-through; opacity: 0.6; }
+.day-rows .cal-check, .wk-list .cal-check { width: 30px; height: 30px; border-radius: 50%; border-color: var(--ok); }
+.cal-check.is-on { background: var(--ok); }
+.cal-more { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cal-more > a, .cal-more > button { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.06)); font-weight: 800; font-size: 13.5px; text-align: left; color: inherit; font-family: inherit; }
+.cal-more span { display: flex; flex-direction: column; }
+.cal-more small { font-weight: 600; color: var(--muted); font-size: 11.5px; }
+.cal-more__wide, .cal-more > :only-child { grid-column: 1 / -1; }
+
+/* panel latihan & jadwal per minggu */
+.ex-detail { display: flex; flex-direction: column; gap: 10px; }
+.ex-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 7px; font-size: 14.5px; }
+.ex-steps small { color: var(--muted); font-weight: 700; }
+.wk-title { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 4px 8px; border-radius: 10px; }
+.wk-list { list-style: none; margin: 12px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.wk-list__row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 14px; background: var(--bg); }
+.wk-list__row.is-today { outline: 2px solid var(--accent); background: var(--accent-soft); }
+.wk-list__row.is-done .wk-list__text b { text-decoration: line-through; opacity: 0.6; }
+.wk-list__day { width: 38px; flex: none; font-size: 12px; font-weight: 800; color: var(--muted); line-height: 1.15; }
+.wk-list__day b { display: block; font-size: 17px; color: var(--ink); }
+.wk-list__text { display: flex; flex-direction: column; text-align: left; min-width: 0; color: inherit; font: inherit; }
+.wk-list__text b { font-size: 14px; line-height: 1.3; }
+.wk-list__text small { font-size: 12px; color: var(--muted); }
+
+/* tab Diet */
+.diet-hero__grid { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
+.diet-hero__stage { font-size: 11px; font-weight: 900; color: var(--t-ink); letter-spacing: 0.2px; }
+.diet-hero__big { font-size: 34px; font-weight: 900; line-height: 1.05; margin-top: 2px; }
+.diet-hero__goal { margin-top: 8px; }
+.diet-ring { width: 112px; height: 112px; }
+.diet-ring__bg { fill: none; stroke: var(--surface); stroke-width: 11; }
+.diet-ring__fg { fill: none; stroke: var(--accent); stroke-width: 11; stroke-linecap: round; }
+.diet-ring__num { font-size: 17px; font-weight: 900; fill: var(--ink); }
+.diet-ring__sub { font-size: 10.5px; fill: var(--muted); }
+.diet-kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.diet-kv > div { background: var(--surface); border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; }
+.diet-kv small { font-size: 11px; color: var(--muted); font-weight: 700; }
+.diet-kv b { font-size: 15px; }
+.diet-meters { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 14px; }
+.diet-meter { display: grid; grid-template-columns: 84px 1fr 108px; gap: 10px; align-items: center; font-size: 13px; }
+.diet-meter .bar { height: 9px; }
+.diet-meter > span:last-child { text-align: right; white-space: nowrap; }
+.diet-cps { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: none; }
+.diet-cps::-webkit-scrollbar { display: none; }
+.diet-cps span { flex: none; background: var(--bg); border-radius: 14px; padding: 7px 10px; font-size: 11.5px; text-align: center; line-height: 1.3; color: var(--muted); }
+.diet-cps span b { display: block; font-size: 15px; color: var(--ink); }
+.diet-cps span.is-now { outline: 2px solid var(--accent); background: var(--accent-soft); }
+.diet-cps span.is-ok b { color: var(--ok); }
+.diet-cps span.is-off b { color: var(--warn-ink, var(--warn)); }
