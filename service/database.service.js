@@ -74,6 +74,14 @@ export const TABLES = {
     table: 'hlt_diet_plan',
     columns: ['id', 'name', 'startDate', 'startWeight', 'targetWeight', 'heightCm', 'weeks', 'minKcal', 'waterMl', 'phases', 'checkpoints', 'measureTargets', 'note', 'createdAt', 'updatedAt'],
   },
+  'hlt.careSteps': {
+    table: 'hlt_care_steps',
+    columns: ['id', 'slot', 'kind', 'name', 'product', 'days', 'sort', 'archived', 'createdAt', 'updatedAt'],
+  },
+  'hlt.careLog': {
+    table: 'hlt_care_log',
+    columns: ['id', 'date', 'done', 'createdAt', 'updatedAt'],
+  },
   'hlt.dietLog': {
     table: 'hlt_diet_log',
     columns: ['id', 'date', 'weight', 'stepCount', 'kcal', 'protein', 'waterMl', 'waist', 'belly', 'lowerBelly', 'hip', 'arm', 'workout', 'note', 'createdAt', 'updatedAt'],
@@ -116,7 +124,7 @@ export function toRow(key, obj) {
 }
 
 /** Nilai pengganti NULL dari database untuk kolom non-teks. */
-const EMPTY = { feelings: [], rates: [], tenorMonths: 0, hidden: false, sort: 0, paid: {}, intervalMonths: 1, dueDay: 1, archived: false, accountIds: [], milestone: 0, items: [], days: [], doneDates: [], skipDates: [], ingredients: [], steps: [], tags: [], nutrition: {}, favorite: false, phases: [], checkpoints: [], measureTargets: {}, workout: false };
+const EMPTY = { feelings: [], rates: [], tenorMonths: 0, hidden: false, sort: 0, paid: {}, intervalMonths: 1, dueDay: 1, archived: false, accountIds: [], milestone: 0, items: [], days: [], doneDates: [], skipDates: [], ingredients: [], steps: [], tags: [], nutrition: {}, favorite: false, phases: [], checkpoints: [], measureTargets: {}, workout: false, done: [] };
 
 export function fromRow(key, row) {
   const out = {};
