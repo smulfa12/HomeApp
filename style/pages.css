@@ -947,3 +947,21 @@ li.day-row.is-done .day-row__tx b { text-decoration: line-through; opacity: 0.6;
 .diet-cps span.is-now { outline: 2px solid var(--accent); background: var(--accent-soft); }
 .diet-cps span.is-ok b { color: var(--ok); }
 .diet-cps span.is-off b { color: var(--warn-ink, var(--warn)); }
+
+/* Diet: grafik lingkar pinggang & panggul */
+.diet-seg { margin-bottom: 8px; }
+.diet-measure-btn { margin-top: 10px; }
+.diet-chart__empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 34px 12px; color: var(--muted); font-size: 13px; text-align: center; }
+.diet-chart__empty::first-letter { font-size: 26px; }
+.diet-mchart__line { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.diet-mchart__line.is-waist { stroke: var(--accent); }
+.diet-mchart__line.is-hip { stroke: var(--peach); }
+.diet-mchart__dot { stroke: var(--surface); stroke-width: 2; }
+.diet-mchart__dot.is-waist { fill: var(--accent); }
+.diet-mchart__dot.is-hip { fill: var(--peach); }
+.diet-mchart__lbl.is-waist { fill: var(--accent); }
+.diet-mchart__lbl.is-hip { fill: var(--peach); }
+.diet-mkey { margin: 4px 0 6px; display: flex; align-items: center; gap: 4px; }
+.diet-key--waist { border-top-color: var(--accent); }
+.diet-key--hip { border-top-color: var(--peach); margin-left: 10px; }
+.diet-alert .btn { margin-top: 8px; }
