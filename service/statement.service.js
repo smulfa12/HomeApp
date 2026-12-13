@@ -95,6 +95,10 @@ const OUT_WORDS = /(\bdb\b|\bdr\b|debit|debet|keluar|bayar|pembayaran|payment|pu
 
 /* ---------- Teks → baris transaksi ---------- */
 
+// baris status bar HP di screenshot (sinyal / baterai)
+const STATUS_BAR = /(\b[345]G\b|\bLTE\b|\bull\b|€|%\s*$)/i;
+const APP_UI = /(riwayat\s*transaksi|hari\s*terakhir|semua\s*transaksi|tampilkan\s|filter|unduh\s*mutasi|download)/i;
+const SUMMARY = /(saldo|total|uang)\s*(keluar|masuk)\s*:|total\s*(pengeluaran|pemasukan)\s*:/i;
 const NOISE = /^(saldo\s*awal|saldo\s*akhir|opening|closing|beginning|ending|total|mutasi\s*(debet|kredit|debit)|halaman|page|tanggal\s+keterangan|date\s+description|periode|period|no\.?\s*rek|account\s*(no|number)|nama|name|cabang|branch|mata\s*uang|currency|bersambung|continued)/i;
 
 /**
@@ -116,17 +120,21 @@ export function parseStatementText(text) {
   let pending = []; // teks sebelum nominal (nama merchant di screenshot)
 
   const close = () => {
-    if (cur && cur.amount) rows.push(cur);
+    if (cur && cur.amount && cur.date) rows.push(cur);
     cur = null;
   };
 
   for (const line of lines) {
+    if (SUMMARY.test(line)) continue; // "Saldo keluar: Rp …" ringkasan bulan
+    if (APP_UI.test(line) && !moneyIn(line).some((m) => m.strong)) continue; // tombol / filter di screenshot
     const d = findDate(line, year);
+    const hasTime = /(?<!\d)\d{1,2}[:.]\d{2}(?!\d)/.test(d ? line.slice(d.index + d.length) + line.slice(0, d.index) : line);
     let rest = line;
     if (d) rest = (line.slice(0, d.index) + ' ' + line.slice(d.index + d.length)).trim();
     rest = rest.replace(/(?<!\d)\d{1,2}[:.]\d{2}(?::\d{2})?(\s*(wib|wita|wit))?(?!\d)/gi, ' ').trim(); // jam
     const money = moneyIn(rest);
-    const words = rest.replace(MONEY_RX, ' ').replace(/\s+/g, ' ').trim();
+    const words = rest.replace(MONEY_RX, ' ').replace(/\s+/g, ' ').trim()
+      .replace(/^(\S|\(?[a-z0-9]{1,2}\))\s+(?=\S{3})/i, ''); // "S Shopee", "8) Pembayaran", "(a) …" → sisa ikon
 
     if (NOISE.test(words) && (!d || /^(saldo\s*(awal|akhir)|opening|closing|beginning|ending)/i.test(words))) {
       if (/saldo\s*(awal|akhir)|opening|closing|beginning|ending/i.test(words) && money.length) {
@@ -136,6 +144,14 @@ export function parseStatementText(text) {
     }
 
     if (d && !money.length && words.replace(/[^a-z]/gi, '').length <= 12 && !/[a-z]{4,}/i.test(words.replace(new RegExp(MONTH_RX, 'gi'), ''))) {
+      // tanggal + jam di bawah nominal (gaya SeaBank / ShopeePay): milik transaksi di atasnya
+      if (hasTime && cur && cur.amount && !cur.own) {
+        cur.date = d.iso;
+        cur.own = true;
+        close();
+        pending = [];
+        continue;
+      }
       // tanggal berdiri sendiri → judul hari
       close();
       dayDate = d.iso;
@@ -145,7 +161,7 @@ export function parseStatementText(text) {
 
     if (d) {
       close();
-      cur = { date: d.iso, desc: words, amount: 0, dir: null, balance: null };
+      cur = { date: d.iso, own: true, desc: words, amount: 0, dir: null, balance: null };
       if (money.length) setMoney(cur, money);
       continue;
     }
@@ -158,9 +174,9 @@ export function parseStatementText(text) {
         setMoney(cur, money);
         continue;
       }
-      // baris nominal tanpa tanggal → transaksi baru di bawah judul hari
-      const date = dayDate || cur?.date;
-      if (!date) continue;
+      // baris nominal tanpa tanggal → transaksi baru di bawah judul hari,
+      // atau menunggu tanggal yang tertulis di bawahnya
+      const date = dayDate || cur?.date || null;
       close();
       cur = { date, desc: [...pending, words].filter(Boolean).join(' '), amount: 0, dir: null, balance: null };
       setMoney(cur, usable);
@@ -173,7 +189,7 @@ export function parseStatementText(text) {
     if (cur && (!cur.amount || !dayDate)) cur.desc = `${cur.desc} ${textOnly}`.trim();
     else {
       if (cur) close();
-      pending = [...pending.slice(-1), textOnly];
+      if (/[a-z]{3,}/i.test(textOnly) && !STATUS_BAR.test(textOnly)) pending = [...pending.slice(-1), textOnly]; // abaikan sisa ikon OCR
     }
   }
   close();
@@ -208,6 +224,7 @@ function inferDirections(rows, opening = null) {
 }
 
 function finishRow(r) {
+  delete r.own;
   r.desc = r.desc
     .replace(/\s+/g, ' ')
     .replace(/^[-–:|·•\s]+|[-–:|·•\s]+$/g, '')
