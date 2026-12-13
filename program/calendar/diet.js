@@ -13,6 +13,8 @@ import { can } from '../../service/access.service.js';
 import { weekProgress, exercisesOn } from './exercise-sheet.js';
 
 const { kg, fmtNum } = dt;
+/** 1 desimal, koma: 89.5 → "89,5" */
+const d1 = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 const n = (v) => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Number(v));
 const DAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 const short = (iso) => {
@@ -99,6 +101,11 @@ export function dietTab(box, { redraw }) {
     // checkpoint Sabtu minggu ini (bila minggu ini bukan checkpoint) di depan
     if (inProgram && !cps.some((c) => c.week === week)) cps.unshift({ week, weight: Math.round(tgtWeek * 10) / 10, end: wkEnd, now: true });
     const alerts = dt.alerts(plan, today());
+    let mode = 'w';
+    try {
+      mode = sessionStorage.getItem('diet-chart') === 'm' ? 'm' : 'w';
+    } catch {}
+    const measures = dt.listLogs('0000-01-01', today()).filter((r) => n(r.waist) != null || n(r.hip) != null);
     const exw = can('kegiatan') ? weekProgress(today()) : null;
     const exToday = can('kegiatan') ? exercisesOn(today())[0] : null;
 
@@ -133,9 +140,16 @@ export function dietTab(box, { redraw }) {
       </section>
 
       <section class="card">
-        <div class="card__head"><h2>📉 Berat vs target</h2><button class="link small" data-weeks>Per minggu ›</button></div>
+        <div class="card__head"><h2>${mode === 'w' ? '📉 Berat vs target' : '📏 Lingkar tubuh'}</h2><button class="link small" data-weeks>Per minggu ›</button></div>
+        <div class="segmented diet-seg" data-mode>
+          <button type="button" data-m="w" class="${mode === 'w' ? 'on' : ''}">⚖️ Berat</button>
+          <button type="button" data-m="m" class="${mode === 'm' ? 'on' : ''}">📏 Lingkar</button>
+        </div>
         <div data-chart class="diet-chart"></div>
-        <div class="diet-cps">${cps.map((c) => `<span class="${c.week === week ? 'is-now' : ''} ${c.done ? (c.ok ? 'is-ok' : 'is-off') : ''}">${dayShort(c.end)}<b>${kg(c.weight).replace(' kg', '')}</b>${c.done ? (c.ok ? '✅' : kg(c.avg)) : c.week === plan.weeks ? '🏁' : `mg ${c.week}`}</span>`).join('')}</div>
+        ${mode === 'w'
+          ? `<div class="diet-cps">${cps.map((c) => `<span class="${c.week === week ? 'is-now' : ''} ${c.done ? (c.ok ? 'is-ok' : 'is-off') : ''}">${dayShort(c.end)}<b>${kg(c.weight).replace(' kg', '')}</b>${c.done ? (c.ok ? '✅' : kg(c.avg)) : c.week === plan.weeks ? '🏁' : `mg ${c.week}`}</span>`).join('')}</div>`
+          : measureChips()}
+        <button class="btn btn--ghost btn--block diet-measure-btn" data-measure>📏 Timbang & ukur lingkar</button>
       </section>
 
       <section class="card">
@@ -148,7 +162,17 @@ export function dietTab(box, { redraw }) {
       </section>
       <p class="muted small center">🔒 Hanya bisa dilihat akun ini. Bukan pengganti saran dokter / ahli gizi.</p>`;
 
-    chart(box.querySelector('[data-chart]'), plan);
+    if (mode === 'w') chart(box.querySelector('[data-chart]'), plan);
+    else measureChart(box.querySelector('[data-chart]'), plan);
+    box.querySelectorAll('[data-mode] [data-m]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        try {
+          sessionStorage.setItem('diet-chart', btn.dataset.m);
+        } catch {}
+        draw();
+      }),
+    );
+    box.querySelector('[data-measure]').addEventListener('click', () => measureSheet(today()));
     box.querySelector('[data-log]').addEventListener('click', () => logSheet(today()));
     box.querySelector('[data-weeks]').addEventListener('click', weeksSheet);
     box.querySelector('[data-alerts]').addEventListener('click', alertsSheet);
@@ -228,12 +252,120 @@ export function dietTab(box, { redraw }) {
 
     /* ---------- Panel: evaluasi ---------- */
     function alertsSheet() {
-      openSheet({
+      const sheet = openSheet({
         title: '🔔 Evaluasi & saran',
         body: alerts.length
-          ? `<ul class="diet-alerts">${alerts.map((a) => `<li class="diet-alert diet-alert--${a.tone}"><span>${a.icon}</span><p>${esc(a.text)}</p></li>`).join('')}</ul>`
+          ? `<ul class="diet-alerts">${alerts.map((a) => `<li class="diet-alert diet-alert--${a.tone}"><span>${a.icon}</span><p>${esc(a.text)}${a.icon === '📏' ? '<br><button type="button" class="btn btn--primary btn--sm" data-go-measure>📏 Ukur sekarang</button>' : ''}</p></li>`).join('')}</ul>`
           : '<p class="muted">Belum ada catatan. Timbang 3× seminggu supaya evaluasi bisa dihitung.</p>',
       });
+      sheet.el.querySelector('[data-go-measure]')?.addEventListener('click', () => {
+        sheet.close();
+        measureSheet(today());
+      });
+    }
+
+    /* ---------- Panel: timbang & ukur lingkar ---------- */
+    function measureSheet(date) {
+      const lg = dt.getLog(date) || {};
+      const prev = measures.filter((r) => r.date < date);
+      const last = (k) => [...prev].reverse().find((r) => n(r[k]) != null);
+      const lastW = dt.listLogs('0000-01-01', addDays(date, -1)).filter((r) => n(r.weight) != null).pop();
+      const hint = (r, k, unit) => (r ? `terakhir ${d1(n(r[k]))} ${unit} · ${short(r.date)}` : 'belum pernah');
+      const sheet = openSheet({
+        title: '📏 Timbang & ukur lingkar',
+        body: `
+          <form class="form" data-measuref>
+            <label class="field"><span>Tanggal</span><input class="input" type="date" name="date" value="${date}" max="${today()}" /></label>
+            <label class="field"><span>⚖️ Berat badan (kg)</span><input class="input" type="number" inputmode="decimal" step="0.1" name="weight" value="${esc(lg.weight ?? '')}" placeholder="pagi, sesudah ke toilet, sebelum makan" /><small class="muted">${hint(lastW, 'weight', 'kg')}</small></label>
+            <div class="grid-2">
+              <label class="field"><span>Pinggang (cm)</span><input class="input" type="number" inputmode="decimal" step="0.1" name="waist" value="${esc(lg.waist ?? '')}" /><small class="muted">${hint(last('waist'), 'waist', 'cm')}</small></label>
+              <label class="field"><span>Panggul (cm)</span><input class="input" type="number" inputmode="decimal" step="0.1" name="hip" value="${esc(lg.hip ?? '')}" /><small class="muted">${hint(last('hip'), 'hip', 'cm')}</small></label>
+            </div>
+            <p class="small muted">📐 Pinggang: lingkar terkecil di atas pusar, buang napas biasa. Panggul: bagian bokong paling lebar. Pita pas di kulit, tidak menekan. Ukur tiap 2 minggu, pagi hari.</p>
+            <button class="btn btn--primary btn--block" type="submit">💾 Simpan</button>
+          </form>`,
+      });
+      const f = sheet.el.querySelector('[data-measuref]');
+      f.date.addEventListener('change', () => {
+        if (!f.date.value || f.date.value > today()) return;
+        sheet.close();
+        measureSheet(f.date.value);
+      });
+      f.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (![f.weight, f.waist, f.hip].some((i) => i.value !== '') && !dt.getLog(f.date.value)) return toast('Isi berat atau lingkar dulu', 'error');
+        try {
+          dt.saveLog(f.date.value || date, { weight: f.weight.value, waist: f.waist.value, hip: f.hip.value });
+          sheet.close();
+          toast('💾 Ukuran disimpan');
+          if (f.waist.value || f.hip.value) {
+            try {
+              sessionStorage.setItem('diet-chart', 'm');
+            } catch {}
+          }
+          draw();
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      });
+    }
+
+    /* ---------- Ringkasan lingkar (di bawah grafik lingkar) ---------- */
+    function measureChips() {
+      if (!measures.length) return '<p class="small muted center">Belum ada ukuran lingkar. Ukur pinggang & panggul sebagai patokan awal.</p>';
+      const chip = (k, label) => {
+        const rows = measures.filter((r) => n(r[k]) != null);
+        if (!rows.length) return '';
+        const first = n(rows[0][k]);
+        const lastV = n(rows[rows.length - 1][k]);
+        const d = lastV - first;
+        return `<span class="${rows.length > 1 && d < 0 ? 'is-ok' : ''}">${label}<b>${d1(lastV)}</b>${rows.length > 1 ? `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d).toFixed(1).replace('.', ',')} cm` : 'awal'}</span>`;
+      };
+      const lastBoth = [...measures].reverse().find((r) => n(r.waist) != null && n(r.hip) != null);
+      const ratio = lastBoth ? n(lastBoth.waist) / n(lastBoth.hip) : null;
+      return `<div class="diet-cps">
+        ${chip('waist', 'Pinggang')}${chip('hip', 'Panggul')}
+        ${ratio ? `<span class="${ratio <= 0.85 ? 'is-ok' : ''}">Rasio P/P<b>${ratio.toFixed(2).replace('.', ',')}</b>${ratio <= 0.85 ? 'sehat ≤ 0,85' : 'target ≤ 0,85'}</span>` : ''}
+        <span>Terakhir<b>${short(measures[measures.length - 1].date)}</b>${((x) => (x ? `${x} hari lalu` : 'hari ini'))(diffDays(measures[measures.length - 1].date, today()))}</span>
+      </div>`;
+    }
+
+    /* ---------- Grafik lingkar ---------- */
+    function measureChart(box, plan) {
+      if (!measures.length) {
+        box.innerHTML = '<div class="diet-chart__empty">📏<span>Grafik pinggang & panggul muncul setelah ukuran pertama.</span></div>';
+        return;
+      }
+      const w = Math.max(280, box.clientWidth || 320);
+      const H = 200;
+      const P = { t: 18, r: 12, b: 24, l: 34 };
+      const wkOfDate = (d) => diffDays(plan.startDate, d) / 7;
+      const minWk = Math.min(0, ...measures.map((r) => wkOfDate(r.date)));
+      const X = (wk) => P.l + ((Math.min(plan.weeks, wk) - minWk) / (plan.weeks - minWk)) * (w - P.l - P.r);
+      const vals = measures.flatMap((r) => [n(r.waist), n(r.hip)]).filter((v) => v != null);
+      const lo = Math.floor(Math.min(...vals) - 3);
+      const hi = Math.ceil(Math.max(...vals) + 3);
+      const Y = (v) => P.t + ((hi - v) / (hi - lo)) * (H - P.t - P.b);
+      const step = hi - lo > 30 ? 10 : 5;
+      const grid = [];
+      for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) grid.push(`<line class="chart__grid" x1="${P.l}" x2="${w - P.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="chart__axis" x="${P.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`);
+      const series = (k, cls) => {
+        const rows = measures.filter((r) => n(r[k]) != null);
+        if (!rows.length) return '';
+        const d = rows.map((r, i) => `${i ? 'L' : 'M'}${X(wkOfDate(r.date)).toFixed(1)},${Y(n(r[k])).toFixed(1)}`).join(' ');
+        const lastR = rows[rows.length - 1];
+        const lx = X(wkOfDate(lastR.date));
+        return `${rows.length > 1 ? `<path class="diet-mchart__line ${cls}" d="${d}"/>` : ''}
+          ${rows.map((r) => `<circle class="diet-mchart__dot ${cls}" cx="${X(wkOfDate(r.date))}" cy="${Y(n(r[k]))}" r="4"/>`).join('')}
+          <text class="chart__axis diet-mchart__lbl ${cls}" x="${lx}" y="${Y(n(lastR[k])) - 8}" text-anchor="${lx > w - 40 ? 'end' : 'middle'}">${d1(n(lastR[k]))}</text>`;
+      };
+      const phaseLines = plan.phases.slice(0, -1).map((p) => `<line class="diet-chart__phase" x1="${X(p.toWeek)}" x2="${X(p.toWeek)}" y1="${P.t}" y2="${H - P.b}"/>`).join('');
+      const nowWk = wkOfDate(today());
+      const now = nowWk >= minWk && nowWk <= plan.weeks ? `<line class="diet-chart__now" x1="${X(nowWk)}" x2="${X(nowWk)}" y1="${P.t}" y2="${H - P.b}"/>` : '';
+      const xl = [0, ...plan.phases.map((p) => p.toWeek)].map((wk) => `<text class="chart__axis" x="${X(wk)}" y="${H - 6}" text-anchor="${wk === 0 && minWk === 0 ? 'start' : wk === plan.weeks ? 'end' : 'middle'}">Mg ${wk}</text>`).join('');
+      box.innerHTML = `<svg width="${w}" height="${H}" role="img" aria-label="Grafik lingkar pinggang dan panggul">
+          ${grid.join('')}${phaseLines}${now}${series('hip', 'is-hip')}${series('waist', 'is-waist')}${xl}</svg>
+        <p class="small muted diet-mkey"><span class="diet-key diet-key--waist"></span>Pinggang <span class="diet-key diet-key--hip"></span>Panggul <span class="muted">(cm)</span></p>`;
     }
 
     /* ---------- Panel: fase ---------- */
@@ -244,15 +376,15 @@ export function dietTab(box, { redraw }) {
           ${plan.phases.map((p, i) => {
             const from = i ? plan.phases[i - 1].toWeek + 1 : 1;
             const on = week >= from && week <= p.toWeek;
-            const steps = p.stepsMin ? `${fmtNum(p.stepsMin)}${p.stepsMax ? '–' + fmtNum(p.stepsMax) : ''} langkah` : '';
+            const steps = p.stepsMin ? `${d1(p.stepsMin)}${p.stepsMax ? '–' + d1(p.stepsMax) : ''} langkah` : '';
             return `<div class="diet-phase ${on ? 'is-on' : ''}">
               <div><b>${esc(p.name)}</b> <small class="muted">mg ${from}–${p.toWeek} · ${dMon(dt.weekRange(plan, from).from)} – ${dMon(dt.weekRange(plan, p.toWeek).to)}${on ? ' · sekarang' : ''}</small></div>
-              <small>${fmtNum(p.kcal)} kkal${p.protein ? ` · P ${p.protein} g` : ''}${p.carbs ? ` · K ${p.carbs} g` : ''}${p.fat ? ` · L ${p.fat} g` : ''}${steps ? ` · ${steps}` : ''}${p.refeedKcal ? ` · Sabtu refeed ${fmtNum(p.refeedKcal)} kkal` : ''}</small>
+              <small>${d1(p.kcal)} kkal${p.protein ? ` · P ${p.protein} g` : ''}${p.carbs ? ` · K ${p.carbs} g` : ''}${p.fat ? ` · L ${p.fat} g` : ''}${steps ? ` · ${steps}` : ''}${p.refeedKcal ? ` · Sabtu refeed ${d1(p.refeedKcal)} kkal` : ''}</small>
               <small class="muted">Target akhir ${dayShort(dt.weekRange(plan, p.toWeek).to)}: <b>${kg(dt.targetAt(plan, p.toWeek))}</b></small>
             </div>`;
           }).join('')}
         </div>
-        <p class="muted small">Minimal ${fmtNum(plan.minKcal)} kkal/hari · air ${fmtNum(plan.waterMl)} ml/hari.</p>`,
+        <p class="muted small">Minimal ${d1(plan.minKcal)} kkal/hari · air ${d1(plan.waterMl)} ml/hari.</p>`,
       });
     }
 
