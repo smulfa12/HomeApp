@@ -40,7 +40,8 @@ export default {
       ${accounts.length ? `
       <div data-picker></div>
       <div data-period-box></div>
-      <div data-body></div>` : `<section class="card">${emptyState('💳', 'Belum ada rekening', 'Tambahkan dompet / rekening dulu.', '<a class="btn btn--primary" href="#/finance/akun">Manage Accounts</a>')}</section>`}`;
+      <div data-body></div>
+      <a class="btn btn--ghost btn--block" href="#/finance/import">📥 Upload mutasi dari bank</a>` : `<section class="card">${emptyState('💳', 'Belum ada rekening', 'Tambahkan dompet / rekening dulu.', '<a class="btn btn--primary" href="#/finance/akun">Manage Accounts</a>')}</section>`}`;
     if (!accounts.length) return;
     const body = el.querySelector('[data-body]');
 

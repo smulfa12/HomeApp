@@ -64,6 +64,7 @@ import kategori from './program/finance/kategori.js';
 import tren from './program/finance/tren.js';
 import tagihan from './program/finance/tagihan.js';
 import mutasi from './program/finance/mutasi.js';
+import importMutasi from './program/finance/import-mutasi.js';
 import bunga from './program/finance/bunga.js';
 import kpr from './program/finance/kpr.js';
 
@@ -73,7 +74,7 @@ const MODULES = [
   kalender, laporanJurnal, diet, olahraga,
   resep, resepForm, resepDetail, belanjaMingguan,
   inventoryMenu, inputBarang, stockKeluar, stockOpname, daftarBelanja, modeBelanja, riwayatBelanja, dipakai, kedaluwarsa, barangLokasi, lokasiAtur,
-  financeMenu, inputIncome, inputExpense, laporanPengeluaran, laporanPemasukan, neracaLabaRugi, budget, akun, transfer, targetTabungan, kategori, tren, tagihan, mutasi, bunga, kpr,
+  financeMenu, inputIncome, inputExpense, laporanPengeluaran, laporanPemasukan, neracaLabaRugi, budget, akun, transfer, targetTabungan, kategori, tren, tagihan, mutasi, importMutasi, bunga, kpr,
 ];
 
 /** Tandai tab navigasi bawah yang aktif sesuai halaman. */
