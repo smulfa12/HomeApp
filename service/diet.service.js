@@ -54,6 +54,7 @@ export function savePlan(data) {
       .map((c) => ({ week: Math.round(num(c.week)), weight: num(c.weight) }))
       .filter((c) => c.week > 0 && c.weight > 0)
       .sort((a, b) => a.week - b.week),
+    measureTargets: cleanMeasureTargets(data.measureTargets),
     note: String(data.note || '').trim(),
   };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(p.startDate || '')) throw new Error('Tanggal mulai tidak valid');
@@ -154,13 +155,47 @@ export const LOG_FIELDS = ['weight', 'stepCount', 'kcal', 'protein', 'waterMl', 
 
 /** Ukuran lingkar tubuh (cm) — urutan tampil dari atas ke bawah badan. */
 export const MEASURES = [
-  { key: 'waist', label: 'Pinggang', how: 'bagian terkecil di atas pusar' },
-  { key: 'belly', label: 'Perut', how: 'tepat sejajar pusar' },
-  { key: 'lowerBelly', label: 'Perut bawah', how: '± 2 jari (5 cm) di bawah pusar' },
-  { key: 'hip', label: 'Panggul', how: 'bagian bokong paling lebar' },
-  { key: 'arm', label: 'Lengan atas', how: 'tengah antara bahu & siku, lengan lemas' },
+  // perKg: perkiraan kasar cm turun per 1 kg berat turun (untuk isi target otomatis)
+  { key: 'waist', label: 'Pinggang', how: 'bagian terkecil di atas pusar', perKg: 1 },
+  { key: 'belly', label: 'Perut', how: 'tepat sejajar pusar', perKg: 1.1 },
+  { key: 'lowerBelly', label: 'Perut bawah', how: '± 2 jari (5 cm) di bawah pusar', perKg: 1 },
+  { key: 'hip', label: 'Panggul', how: 'bagian bokong paling lebar', perKg: 0.8 },
+  { key: 'arm', label: 'Lengan atas', how: 'tengah antara bahu & siku, lengan lemas', perKg: 0.3 },
 ];
 export const MEASURE_KEYS = MEASURES.map((m) => m.key);
+
+/** Target lingkar {waist: 78, …} — hanya angka wajar yang disimpan. */
+function cleanMeasureTargets(obj) {
+  const out = {};
+  MEASURE_KEYS.forEach((k) => {
+    const v = num(obj?.[k]);
+    if (v != null && v >= (k === 'arm' ? 10 : 30) && v <= (k === 'arm' ? 80 : 250)) out[k] = round1(v);
+  });
+  return out;
+}
+
+/** Ukuran terakhir per bagian tubuh: {waist: {v, date}, …}. */
+export function latestMeasures(upTo = today()) {
+  const out = {};
+  listLogs('0000-01-01', upTo).forEach((r) => MEASURE_KEYS.forEach((k) => num(r[k]) != null && (out[k] = { v: num(r[k]), date: r.date })));
+  return out;
+}
+
+/**
+ * Perkiraan target lingkar dari ukuran terakhir & sisa kg yang mau diturunkan.
+ * Kasar saja (± 1 cm pinggang per 1 kg) — boleh diubah sendiri.
+ */
+export function suggestMeasureTargets(plan, kgLeft) {
+  const last = latestMeasures();
+  const out = {};
+  MEASURES.forEach((m) => {
+    if (last[m.key]) out[m.key] = Math.round(Math.max(m.key === 'arm' ? 15 : 50, last[m.key].v - Math.max(0, kgLeft) * m.perKg));
+  });
+  return out;
+}
+
+/** Ambang sehat pinggang perempuan Asia (WHO Asia-Pasifik). */
+export const WAIST_HEALTHY = 80;
 
 export const getLog = (date) => logs.filter((l) => l.date === date).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))[0] || null;
 export const listLogs = (from = '0000-01-01', to = '9999-12-31') => logs.filter((l) => l.date >= from && l.date <= to).sort((a, b) => a.date.localeCompare(b.date));
