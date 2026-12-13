@@ -13,6 +13,8 @@ import * as act from '../../service/activity.service.js';
 import { can } from '../../service/access.service.js';
 import { dietTab } from './diet.js';
 import { exercisesOn, exerciseSheet, editExercise } from './exercise-sheet.js';
+import * as care from '../../service/care.service.js';
+import { careTile, careRows, careSheet } from './care.js';
 
 const DOW = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
@@ -64,6 +66,7 @@ export default {
     };
 
     /* =================== Tab Kalender =================== */
+    let careOn = false; // ada langkah ritual skincare
     const drawCalendar = (box) => {
       sessionStorage.setItem('cal-month', month);
       const preds = hl.predictions(8);
@@ -72,11 +75,13 @@ export default {
       const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7; // Senin = kolom pertama
       const cells = Array.from({ length: 42 }, (_, i) => iso(y, m, i - lead + 1));
       const days = cells.slice(35).every((d) => d.slice(0, 7) !== month) ? cells.slice(0, 35) : cells;
+      careOn = care.hasSetup();
 
       box.innerHTML = `
-        <section class="cal-tiles ${withActs ? '' : 'cal-tiles--one'}">
+        <section class="cal-tiles ${withActs ? 'cal-tiles--three' : ''}">
           ${cycleTile(ct)}
           ${withActs ? exerciseTile() : ''}
+          ${careTile()}
         </section>
         <section class="card cal">
           <div class="cal__nav">
@@ -92,13 +97,15 @@ export default {
             <span><i class="lg lg--period"></i>Haid</span><span><i class="lg lg--predicted"></i>Perkiraan</span>
             <span><i class="lg lg--fertile"></i>Subur</span>
             ${withActs ? '<span><i class="lg lg--ex"></i>Olahraga</span>' : ''}
+            ${careOn ? '<span><i class="lg lg--care"></i>Skincare lengkap</span>' : ''}
           </div>
         </section>
         ${dayCard()}
         <section class="cal-more">
           ${withActs ? '<a href="#/kalender/olahraga">📅<span>Jadwal olahraga<small>per minggu</small></span></a>' : ''}
+          <a href="#/kalender/skincare">🧴<span>Jadwal skincare<small>${careOn && care.streak() ? `🔥 ${care.streak()} hari beruntun` : 'ritual pagi & malam'}</small></span></a>
           <button type="button" data-history>🩸<span>Riwayat siklus<small>${hl.listPeriods().length ? `${Math.min(hl.listPeriods().length, 12)} catatan terakhir` : 'catat haid sebelumnya'}</small></span></button>
-          <a href="#/kalender/laporan" class="${withActs ? 'cal-more__wide' : ''}">📋<span>Laporan jurnal<small>copy untuk dianalisa AI</small></span></a>
+          <a href="#/kalender/laporan" class="${withActs ? '' : 'cal-more__wide'}">📋<span>Laporan jurnal<small>copy untuk dianalisa AI</small></span></a>
         </section>
         <p class="muted small center">🔒 Data siklus & jurnal hanya bisa dilihat akun ini. Prediksi hanya perkiraan — bukan alat medis / kontrasepsi.</p>`;
 
@@ -119,6 +126,11 @@ export default {
         else location.hash = '#/kalender/olahraga';
       });
       box.querySelector('[data-history]').addEventListener('click', historySheet);
+      box.querySelector('[data-care-tile]').addEventListener('click', () => {
+        if (care.hasSetup()) careSheet(today(), care.currentSlot(), { onChange: draw });
+        else location.hash = '#/kalender/skincare';
+      });
+      box.querySelectorAll('[data-care-open]').forEach((b) => b.addEventListener('click', () => careSheet(selected, b.dataset.careOpen, { onChange: draw })));
       // baris hari terpilih
       box.querySelectorAll('[data-ex-open]').forEach((b) => b.addEventListener('click', () => openExercise(exercisesOn(selected).find((t) => t.id === b.dataset.exOpen), selected)));
       box.querySelectorAll('[data-toggle]').forEach((b) =>
@@ -165,7 +177,7 @@ export default {
       const cls = ['cal__day', d.slice(0, 7) !== month ? 'is-out' : '', d === today() ? 'is-today' : '', d === selected ? 'is-selected' : '', st ? `st-${st}` : ''].join(' ');
       return `<button class="${cls}" data-date="${d}" aria-label="${dateLabel(d)}${st ? ` · ${STATUS_TEXT[st][1]}` : ''}">
         <span class="cal__num">${Number(d.slice(8))}</span>
-        <span class="cal__marks">${j ? `<i class="cal__mood">${hl.moodIcon(j)}</i>` : ''}${ex.length ? `<i class="cal__ex ${ex.every((t) => t.done) ? 'is-done' : ''}"></i>` : ''}</span>
+        <span class="cal__marks">${j ? `<i class="cal__mood">${hl.moodIcon(j)}</i>` : ''}${ex.length ? `<i class="cal__ex ${ex.every((t) => t.done) ? 'is-done' : ''}"></i>` : ''}${careOn && d <= today() && care.dayProgress(d).all ? '<i class="cal__care"></i>' : ''}</span>
       </button>`;
     };
 
@@ -201,6 +213,7 @@ export default {
                   <button class="cal-check ${t.done ? 'is-on' : ''}" data-toggle="${t.id}" ${isPast ? '' : 'disabled'} aria-label="Tandai ${esc(t.title)}">${t.done ? '✓' : ''}</button>
                 </li>`).join('')
               : row('data-ex-add', 'tone-sky', '🏃', 'Tidak ada olahraga', 'ketuk untuk tambah jadwal', '<span class="day-row__go">＋</span>')) : ''}
+            ${careRows(selected, row)}
             ${isPast ? row('data-sleep-open', 'tone-lavender', '😴', sT, sS) : ''}
             ${isPast ? row('data-journal-open', 'tone-butter', '📝', 'Jurnal', j ? esc(jTxt) : `belum diisi — ${selected === today() ? 'gimana perasaanmu hari ini?' : 'tulis jurnal'}`) : ''}
             ${row('data-cycle-open', 'tone-rose', '🩸', 'Siklus', cycleTxt)}

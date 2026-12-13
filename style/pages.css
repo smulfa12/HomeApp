@@ -991,3 +991,42 @@ li.day-row.is-done .day-row__tx b { text-decoration: line-through; opacity: 0.6;
 .imp-types { grid-template-columns: repeat(4, 1fr) !important; }
 .imp-types button { font-size: 12.5px; padding: 9px 4px; }
 .imp-done .btn { margin-top: 6px; }
+
+/* ---------- Ritual skincare & body care ---------- */
+.cal-tiles--three { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cal-tiles--three .cal-tile { padding: 10px 10px 11px; min-height: 92px; border-radius: 16px; }
+.cal-tiles--three .cal-tile small { font-size: 9.5px; letter-spacing: 0; padding-right: 10px; }
+.cal-tiles--three .cal-tile b { font-size: 14.5px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cal-tiles--three .cal-tile > span:not(.cal-tile__go) { font-size: 11px; }
+.cal-tiles--three .cal-tile__go { right: 7px; top: 6px; }
+.cal__care { width: 6px; height: 6px; border-radius: 50%; display: inline-block; background: var(--peach); }
+.lg--care { border-radius: 50%; width: 8px; height: 8px; background: var(--peach); }
+.care-pill { flex: none; font-size: 12px; font-weight: 900; padding: 4px 9px; border-radius: 99px; background: var(--bg); color: var(--muted); }
+.care-pill.is-part { background: var(--lavender-bg); color: var(--lavender); }
+.care-pill.is-done { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.care-seg { margin-bottom: 10px; }
+.care-seg small { font-size: 11px; opacity: 0.7; margin-left: 2px; }
+.care-progress { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; margin-bottom: 4px; }
+.care-h { margin: 14px 0 6px; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.care-h small { color: var(--muted); font-weight: 700; }
+.care-list { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.care-step { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--bg); text-align: left; color: inherit; font: inherit; }
+.care-step .cal-check { width: 26px; height: 26px; border-radius: 50%; flex: none; pointer-events: none; }
+.care-step__tx { display: flex; flex-direction: column; min-width: 0; }
+.care-step__tx b { font-size: 14.5px; }
+.care-step__tx small { font-size: 12px; color: var(--muted); }
+.care-step.is-done { background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.care-step.is-done b { text-decoration: line-through; opacity: 0.65; }
+.care-step:disabled { opacity: 0.7; }
+.care-chips { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.care-chip { padding: 8px 6px; border-radius: 12px; background: var(--surface); font-weight: 800; font-size: 13px; color: var(--muted); text-align: center; }
+.care-chip.is-part { background: var(--lavender-bg); color: var(--lavender); }
+.care-chip.is-done { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.care-edit { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; counter-reset: st; }
+.care-edit li { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 10px; border-radius: 14px; background: var(--bg); counter-increment: st; }
+.care-edit li::before { content: counter(st); font-size: 12px; font-weight: 900; color: var(--muted); width: 16px; flex: none; }
+.care-edit__main { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; color: inherit; font: inherit; }
+.care-edit__main b { font-size: 14px; }
+.care-edit__main small { font-size: 12px; color: var(--muted); }
+.care-edit__mv { display: flex; gap: 2px; flex: none; }
+.care-tpl { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
