@@ -20,6 +20,7 @@ const MENUS = [
   { href: '#/finance/tren', emoji: '📊', title: 'Trends', desc: 'Grafik pengeluaran & harga', tone: 'sky' },
   { href: '#/finance/laporan-pengeluaran', emoji: '📉', title: 'Expense Report', desc: 'Per periode', tone: 'rose' },
   { href: '#/finance/mutasi', emoji: '📜', title: 'Account Statement', desc: 'Mutasi per rekening', tone: 'lavender' },
+  { href: '#/finance/import', emoji: '📥', title: 'Import Statement', desc: 'Upload mutasi bank (PDF/CSV/SS)', tone: 'peach' },
   { href: '#/finance/akun', emoji: '💳', title: 'Manage Accounts', desc: 'Tambah / atur tempat uang', tone: 'mint' },
 ];
 
