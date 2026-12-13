@@ -76,7 +76,7 @@ export const TABLES = {
   },
   'hlt.careSteps': {
     table: 'hlt_care_steps',
-    columns: ['id', 'slot', 'kind', 'name', 'product', 'days', 'sort', 'archived', 'createdAt', 'updatedAt'],
+    columns: ['id', 'slot', 'kind', 'name', 'product', 'note', 'days', 'cycleLen', 'cycleStart', 'cycleNights', 'startOn', 'endOn', 'sort', 'archived', 'createdAt', 'updatedAt'],
   },
   'hlt.careLog': {
     table: 'hlt_care_log',
@@ -124,7 +124,7 @@ export function toRow(key, obj) {
 }
 
 /** Nilai pengganti NULL dari database untuk kolom non-teks. */
-const EMPTY = { feelings: [], rates: [], tenorMonths: 0, hidden: false, sort: 0, paid: {}, intervalMonths: 1, dueDay: 1, archived: false, accountIds: [], milestone: 0, items: [], days: [], doneDates: [], skipDates: [], ingredients: [], steps: [], tags: [], nutrition: {}, favorite: false, phases: [], checkpoints: [], measureTargets: {}, workout: false, done: [] };
+const EMPTY = { feelings: [], rates: [], tenorMonths: 0, hidden: false, sort: 0, paid: {}, intervalMonths: 1, dueDay: 1, archived: false, accountIds: [], milestone: 0, items: [], days: [], doneDates: [], skipDates: [], ingredients: [], steps: [], tags: [], nutrition: {}, favorite: false, phases: [], checkpoints: [], measureTargets: {}, workout: false, done: [], cycleLen: 0, cycleNights: [] };
 
 export function fromRow(key, row) {
   const out = {};

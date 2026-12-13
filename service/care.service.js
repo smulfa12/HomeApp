@@ -16,6 +16,7 @@ export const SLOTS = [
 export const KINDS = [
   { key: 'skin', label: 'Skincare', icon: '🧴' },
   { key: 'body', label: 'Body care', icon: '🛁' },
+  { key: 'supp', label: 'Vitamin', icon: '💊' },
 ];
 export const DAY_SHORT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
@@ -44,13 +45,33 @@ export const TEMPLATE = [
 
 const weekday = (date) => new Date(date + 'T00:00:00').getDay();
 const cleanDays = (days) => [...new Set((days || []).map(Number).filter((d) => d >= 0 && d <= 6))].sort();
+const cleanNights = (n, len) => [...new Set((n || []).map(Number).filter((x) => Number.isInteger(x) && x >= 1 && x <= len))].sort((a, b) => a - b);
+const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
+const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
+export const MAX_CYCLE = 31;
+
+/** Malam ke-berapa dalam rotasi (1..cycleLen) di tanggal itu; 0 kalau langkah tidak pakai rotasi. */
+export function cycleNight(step, date) {
+  const len = Number(step?.cycleLen) || 0;
+  if (!len || !isDate(step.cycleStart)) return 0;
+  return (((dayDiff(step.cycleStart, date) % len) + len) % len) + 1;
+}
+
+/** Apakah langkah berlaku di tanggal itu (periode, rotasi, atau hari dalam seminggu). */
+export function appliesOn(step, date) {
+  if (isDate(step.startOn) && date < step.startOn) return false;
+  if (isDate(step.endOn) && date > step.endOn) return false;
+  const n = cycleNight(step, date);
+  if (n) return (step.cycleNights || []).map(Number).includes(n);
+  return !(step.days || []).length || step.days.map(Number).includes(weekday(date));
+}
 
 /* ---------- Langkah rutinitas ---------- */
 
 /** Semua langkah aktif, urut slot → jenis → sort. */
 export function listSteps({ slot, kind } = {}) {
   const so = { pagi: 0, malam: 1 };
-  const ko = { skin: 0, body: 1 };
+  const ko = { skin: 0, body: 1, supp: 2 };
   return steps
     .filter((s) => !s.archived && (!slot || s.slot === slot) && (!kind || s.kind === kind))
     .sort((a, b) => so[a.slot] - so[b.slot] || ko[a.kind] - ko[b.kind] || (a.sort || 0) - (b.sort || 0) || String(a.createdAt).localeCompare(String(b.createdAt)));
@@ -60,16 +81,30 @@ export const getStep = (id) => steps.get(id);
 
 /** Langkah yang berlaku di tanggal & slot tertentu. */
 export function stepsFor(date, slot) {
-  const wd = weekday(date);
-  return listSteps({ slot }).filter((s) => !(s.days || []).length || s.days.map(Number).includes(wd));
+  return listSteps({ slot }).filter((s) => appliesOn(s, date));
 }
 
 export function saveStep(data) {
   const name = String(data.name || '').trim().slice(0, 60);
   if (!name) throw new Error('Nama langkah belum diisi');
   if (!SLOTS.some((s) => s.key === data.slot)) throw new Error('Pilih pagi / malam');
-  if (!KINDS.some((k) => k.key === data.kind)) throw new Error('Pilih skincare / body care');
-  const row = { slot: data.slot, kind: data.kind, name, product: String(data.product || '').trim().slice(0, 60), days: cleanDays(data.days) };
+  if (!KINDS.some((k) => k.key === data.kind)) throw new Error('Pilih skincare / body care / vitamin');
+  const len = Math.round(Number(data.cycleLen) || 0);
+  if (len && (len < 2 || len > MAX_CYCLE)) throw new Error(`Rotasi 2–${MAX_CYCLE} malam`);
+  const nights = len ? cleanNights(data.cycleNights, len) : [];
+  if (len && !nights.length) throw new Error('Pilih malam ke-berapa saja di rotasi');
+  if (len && !isDate(data.cycleStart)) throw new Error('Isi tanggal malam ke-1 rotasi');
+  const startOn = isDate(data.startOn) ? data.startOn : '';
+  const endOn = isDate(data.endOn) ? data.endOn : '';
+  if (startOn && endOn && endOn < startOn) throw new Error('Tanggal "sampai" sebelum tanggal mulai');
+  const row = {
+    slot: data.slot, kind: data.kind, name,
+    product: String(data.product || '').trim().slice(0, 60),
+    note: String(data.note || '').trim().slice(0, 200),
+    days: len ? [] : cleanDays(data.days),
+    cycleLen: len, cycleStart: len ? data.cycleStart : '', cycleNights: nights,
+    startOn, endOn,
+  };
   const cur = data.id ? steps.get(data.id) : null;
   if (cur) {
     // pindah slot / jenis → taruh di paling bawah kelompok barunya
@@ -109,6 +144,22 @@ export function daysText(days) {
   const d = cleanDays(days);
   if (!d.length || d.length === 7) return 'Tiap hari';
   return [1, 2, 3, 4, 5, 6, 0].filter((x) => d.includes(x)).map((x) => DAY_SHORT[x]).join(', ');
+}
+
+const shortDate = (d) => `${Number(d.slice(8))}/${Number(d.slice(5, 7))}`;
+
+/** Teks jadwal lengkap satu langkah: hari / rotasi + periode. */
+export function scheduleText(step) {
+  const len = Number(step.cycleLen) || 0;
+  const base = len ? `🔁 Rotasi ${len} malam: ${(step.cycleNights || []).join(', ')}` : daysText(step.days);
+  const per = [isDate(step.startOn) ? `mulai ${shortDate(step.startOn)}` : '', isDate(step.endOn) ? `s/d ${shortDate(step.endOn)}` : ''].filter(Boolean).join(' ');
+  return per ? `${base} · ${per}` : base;
+}
+
+/** Info rotasi di tanggal itu untuk slot (dari langkah rotasi pertama), mis. { night: 3, len: 16 }. */
+export function cycleInfo(date, slot) {
+  const s = listSteps({ slot }).find((x) => Number(x.cycleLen) && isDate(x.cycleStart));
+  return s ? { night: cycleNight(s, date), len: Number(s.cycleLen) } : null;
 }
 
 /* ---------- Centang per hari ---------- */
