@@ -1030,3 +1030,14 @@ li.day-row.is-done .day-row__tx b { text-decoration: line-through; opacity: 0.6;
 .care-edit__main small { font-size: 12px; color: var(--muted); }
 .care-edit__mv { display: flex; gap: 2px; flex: none; }
 .care-tpl { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+
+/* Skincare: rotasi, periode, vitamin */
+.care-cyc { margin: 0 0 8px; font-size: .85rem; color: var(--muted); }
+.care-cyc b { color: var(--ink); }
+.care-cyc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.care-cyc-row .field { margin: 0; }
+.care-nights .chip { min-width: 2.3em; justify-content: center; }
+.care-per { border: 1px dashed var(--line); border-radius: 12px; padding: 8px 10px; }
+.care-per summary { cursor: pointer; }
+.care-per[open] summary { margin-bottom: 8px; }
+.care-n { display: block; font-style: normal; font-size: .62rem; color: var(--muted); font-weight: 600; }
