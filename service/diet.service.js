@@ -1,7 +1,7 @@
 /**
  * Diet Service — program diet bertahap: target per fase (kalori, protein, karbo,
  * lemak, langkah), checkpoint berat badan per minggu, catatan harian
- * (timbang, langkah, kalori, protein, air, latihan, lingkar pinggang/panggul)
+ * (timbang, langkah, kalori, protein, air, latihan, lingkar tubuh)
  * dan monitoring (rata-rata mingguan vs target, peringatan stuck / terlalu cepat).
  * Data PRIBADI per akun (lihat database/019_program_diet.sql).
  *
@@ -150,12 +150,22 @@ export function targetsFor(plan, date = today()) {
 
 /* ---------- Catatan harian ---------- */
 
-export const LOG_FIELDS = ['weight', 'stepCount', 'kcal', 'protein', 'waterMl', 'waist', 'hip'];
+export const LOG_FIELDS = ['weight', 'stepCount', 'kcal', 'protein', 'waterMl', 'waist', 'belly', 'lowerBelly', 'hip', 'arm'];
+
+/** Ukuran lingkar tubuh (cm) — urutan tampil dari atas ke bawah badan. */
+export const MEASURES = [
+  { key: 'waist', label: 'Pinggang', how: 'bagian terkecil di atas pusar' },
+  { key: 'belly', label: 'Perut', how: 'tepat sejajar pusar' },
+  { key: 'lowerBelly', label: 'Perut bawah', how: '± 2 jari (5 cm) di bawah pusar' },
+  { key: 'hip', label: 'Panggul', how: 'bagian bokong paling lebar' },
+  { key: 'arm', label: 'Lengan atas', how: 'tengah antara bahu & siku, lengan lemas' },
+];
+export const MEASURE_KEYS = MEASURES.map((m) => m.key);
 
 export const getLog = (date) => logs.filter((l) => l.date === date).sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))[0] || null;
 export const listLogs = (from = '0000-01-01', to = '9999-12-31') => logs.filter((l) => l.date >= from && l.date <= to).sort((a, b) => a.date.localeCompare(b.date));
 
-const LIMITS = { weight: [25, 300], stepCount: [0, 100000], kcal: [0, 10000], protein: [0, 500], waterMl: [0, 10000], waist: [30, 250], hip: [30, 250] };
+const LIMITS = { weight: [25, 300], stepCount: [0, 100000], kcal: [0, 10000], protein: [0, 500], waterMl: [0, 10000], waist: [30, 250], belly: [30, 250], lowerBelly: [30, 250], hip: [30, 250], arm: [10, 80] };
 
 /** Simpan sebagian kolom catatan harian; kolom yang tidak dikirim tetap. Kosong = hapus nilai. */
 export function saveLog(date, patch) {
@@ -166,7 +176,7 @@ export function saveLog(date, patch) {
     if (!(k in patch)) return;
     const v = num(patch[k]);
     if (v != null && !(v >= LIMITS[k][0] && v <= LIMITS[k][1])) throw new Error(`Nilai ${k} di luar batas wajar`);
-    row[k] = v == null ? '' : ['weight', 'waist', 'hip'].includes(k) ? round1(v) : Math.round(v);
+    row[k] = v == null ? '' : (k === 'weight' || MEASURE_KEYS.includes(k)) ? round1(v) : Math.round(v);
   });
   if ('workout' in patch) row.workout = Boolean(patch.workout);
   if ('note' in patch) row.note = String(patch.note || '').trim();
@@ -217,7 +227,7 @@ export function latestWeight(upTo = today()) {
 }
 
 export function lastMeasure(upTo = today()) {
-  const rows = listLogs('0000-01-01', upTo).filter((r) => num(r.waist) != null || num(r.hip) != null);
+  const rows = listLogs('0000-01-01', upTo).filter((r) => MEASURE_KEYS.some((k) => num(r[k]) != null));
   return rows.length ? rows[rows.length - 1] : null;
 }
 
@@ -262,7 +272,7 @@ export function alerts(plan, upTo = today()) {
     const dayOfWeek = diffDays(plan.startDate, upTo) % 7; // 0 = hari pertama minggu program
     if (cur && cur.weighIns < 3 && dayOfWeek >= 3) out.push({ tone: 'info', icon: '⚖️', text: `Baru timbang ${cur.weighIns}× minggu ini. Target 3× seminggu, pagi setelah buang air & sebelum makan.` });
     const m = lastMeasure(upTo);
-    if (!m || diffDays(m.date, upTo) >= 14) out.push({ tone: 'info', icon: '📏', text: m ? `Sudah ${diffDays(m.date, upTo)} hari belum ukur lingkar pinggang & panggul (tiap 2 minggu).` : 'Ukur lingkar pinggang & panggul sebagai patokan awal (lalu tiap 2 minggu).' });
+    if (!m || diffDays(m.date, upTo) >= 14) out.push({ tone: 'info', icon: '📏', text: m ? `Sudah ${diffDays(m.date, upTo)} hari belum ukur lingkar tubuh (tiap 2 minggu).` : 'Ukur lingkar tubuh (pinggang, perut, panggul, lengan) sebagai patokan awal (lalu tiap 2 minggu).' });
     const dayInProgram = diffDays(plan.startDate, upTo);
     if (dayInProgram % 28 < 7) out.push({ tone: 'info', icon: '📸', text: 'Minggu foto progres: foto depan & samping (tiap 4 minggu).' });
   }
@@ -286,8 +296,7 @@ export function dietReport(from, to) {
     if (num(r.stepCount) != null) bits.push(`${fmtNum(num(r.stepCount))} langkah`);
     if (num(r.waterMl) != null) bits.push(`air ${fmtNum(num(r.waterMl))} ml`);
     if (r.workout === true) bits.push('latihan ✓');
-    if (num(r.waist) != null) bits.push(`pinggang ${num(r.waist)} cm`);
-    if (num(r.hip) != null) bits.push(`panggul ${num(r.hip)} cm`);
+    MEASURES.forEach((m) => num(r[m.key]) != null && bits.push(`${m.label.toLowerCase()} ${num(r[m.key])} cm`));
     L.push(`- ${r.date}: ${bits.join(', ') || r.note || '-'}`);
   });
   L.push('');

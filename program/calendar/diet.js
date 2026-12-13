@@ -105,7 +105,7 @@ export function dietTab(box, { redraw }) {
     try {
       mode = sessionStorage.getItem('diet-chart') === 'm' ? 'm' : 'w';
     } catch {}
-    const measures = dt.listLogs('0000-01-01', today()).filter((r) => n(r.waist) != null || n(r.hip) != null);
+    const measures = dt.listLogs('0000-01-01', today()).filter((r) => dt.MEASURE_KEYS.some((k) => n(r[k]) != null));
     const exw = can('kegiatan') ? weekProgress(today()) : null;
     const exToday = can('kegiatan') ? exercisesOn(today())[0] : null;
 
@@ -197,11 +197,10 @@ export function dietTab(box, { redraw }) {
               <label class="field"><span>💧 Air (ml)</span><input class="input" type="number" inputmode="numeric" step="50" name="waterMl" value="${esc(lg.waterMl ?? '')}" /></label>
               <label class="switch-row diet-workout"><input type="checkbox" name="workout" ${lg.workout === true ? 'checked' : ''} /> <span>🏋️ Latihan selesai</span></label>
             </div>
-            <details ${n(lg.waist) != null || n(lg.hip) != null ? 'open' : ''}>
-              <summary class="small"><b>📏 Lingkar pinggang & panggul</b> <span class="muted">(tiap 2 minggu)</span></summary>
+            <details ${dt.MEASURE_KEYS.some((k) => n(lg[k]) != null) ? 'open' : ''}>
+              <summary class="small"><b>📏 Lingkar tubuh (cm)</b> <span class="muted">(tiap 2 minggu)</span></summary>
               <div class="grid-2">
-                <label class="field"><span>Pinggang (cm)</span><input class="input" type="number" inputmode="decimal" step="0.1" name="waist" value="${esc(lg.waist ?? '')}" /></label>
-                <label class="field"><span>Panggul (cm)</span><input class="input" type="number" inputmode="decimal" step="0.1" name="hip" value="${esc(lg.hip ?? '')}" /></label>
+                ${dt.MEASURES.map((m) => `<label class="field"><span>${m.label}</span><input class="input" type="number" inputmode="decimal" step="0.1" name="${m.key}" value="${esc(lg[m.key] ?? '')}" /></label>`).join('')}
               </div>
             </details>
             <label class="field"><span>Catatan</span><input class="input" name="note" value="${esc(lg.note || '')}" placeholder="mis. haid hari ke-2, makan bareng teman" /></label>
@@ -277,11 +276,10 @@ export function dietTab(box, { redraw }) {
           <form class="form" data-measuref>
             <label class="field"><span>Tanggal</span><input class="input" type="date" name="date" value="${date}" max="${today()}" /></label>
             <label class="field"><span>⚖️ Berat badan (kg)</span><input class="input" type="number" inputmode="decimal" step="0.1" name="weight" value="${esc(lg.weight ?? '')}" placeholder="pagi, sesudah ke toilet, sebelum makan" /><small class="muted">${hint(lastW, 'weight', 'kg')}</small></label>
-            <div class="grid-2">
-              <label class="field"><span>Pinggang (cm)</span><input class="input" type="number" inputmode="decimal" step="0.1" name="waist" value="${esc(lg.waist ?? '')}" /><small class="muted">${hint(last('waist'), 'waist', 'cm')}</small></label>
-              <label class="field"><span>Panggul (cm)</span><input class="input" type="number" inputmode="decimal" step="0.1" name="hip" value="${esc(lg.hip ?? '')}" /><small class="muted">${hint(last('hip'), 'hip', 'cm')}</small></label>
+            <div class="diet-mfields">
+              ${dt.MEASURES.map((m) => `<label class="field diet-mfield"><span><i class="diet-dot is-${m.key}"></i>${m.label} (cm)</span><small class="muted">📐 ${m.how}</small><input class="input" type="number" inputmode="decimal" step="0.1" name="${m.key}" value="${esc(lg[m.key] ?? '')}" /><small class="muted">${hint(last(m.key), m.key, 'cm')}</small></label>`).join('')}
             </div>
-            <p class="small muted">📐 Pinggang: lingkar terkecil di atas pusar, buang napas biasa. Panggul: bagian bokong paling lebar. Pita pas di kulit, tidak menekan. Ukur tiap 2 minggu, pagi hari.</p>
+            <p class="small muted">Pita pas di kulit, tidak menekan, buang napas biasa. Ukur di sisi yang sama (lengan kanan), pagi hari, tiap 2 minggu. Boleh diisi sebagian.</p>
             <button class="btn btn--primary btn--block" type="submit">💾 Simpan</button>
           </form>`,
       });
@@ -293,12 +291,15 @@ export function dietTab(box, { redraw }) {
       });
       f.addEventListener('submit', (e) => {
         e.preventDefault();
-        if (![f.weight, f.waist, f.hip].some((i) => i.value !== '') && !dt.getLog(f.date.value)) return toast('Isi berat atau lingkar dulu', 'error');
+        const keys = ['weight', ...dt.MEASURE_KEYS];
+        if (!keys.some((k) => f[k].value !== '') && !dt.getLog(f.date.value)) return toast('Isi berat atau lingkar dulu', 'error');
         try {
-          dt.saveLog(f.date.value || date, { weight: f.weight.value, waist: f.waist.value, hip: f.hip.value });
+          const patch = {};
+          keys.forEach((k) => (patch[k] = f[k].value));
+          dt.saveLog(f.date.value || date, patch);
           sheet.close();
           toast('💾 Ukuran disimpan');
-          if (f.waist.value || f.hip.value) {
+          if (dt.MEASURE_KEYS.some((k) => f[k].value !== '')) {
             try {
               sessionStorage.setItem('diet-chart', 'm');
             } catch {}
@@ -310,62 +311,65 @@ export function dietTab(box, { redraw }) {
       });
     }
 
+    /** Riwayat satu ukuran: [{date, v}] urut tanggal. */
+    function seriesOf(k) {
+      return measures.filter((r) => n(r[k]) != null).map((r) => ({ date: r.date, v: n(r[k]) }));
+    }
+
     /* ---------- Ringkasan lingkar (di bawah grafik lingkar) ---------- */
     function measureChips() {
-      if (!measures.length) return '<p class="small muted center">Belum ada ukuran lingkar. Ukur pinggang & panggul sebagai patokan awal.</p>';
-      const chip = (k, label) => {
-        const rows = measures.filter((r) => n(r[k]) != null);
+      if (!measures.length) return '<p class="small muted center">Belum ada ukuran lingkar. Ukur pinggang, perut, panggul & lengan sebagai patokan awal.</p>';
+      const chip = (m) => {
+        const rows = seriesOf(m.key);
         if (!rows.length) return '';
-        const first = n(rows[0][k]);
-        const lastV = n(rows[rows.length - 1][k]);
-        const d = lastV - first;
-        return `<span class="${rows.length > 1 && d < 0 ? 'is-ok' : ''}">${label}<b>${d1(lastV)}</b>${rows.length > 1 ? `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d).toFixed(1).replace('.', ',')} cm` : 'awal'}</span>`;
+        const d = rows[rows.length - 1].v - rows[0].v;
+        return `<span class="${rows.length > 1 && d < 0 ? 'is-ok' : ''}"><i class="diet-dot is-${m.key}"></i>${m.label}<b>${d1(rows[rows.length - 1].v)}</b>${rows.length > 1 ? `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d).toFixed(1).replace('.', ',')} cm` : 'awal'}</span>`;
       };
       const lastBoth = [...measures].reverse().find((r) => n(r.waist) != null && n(r.hip) != null);
       const ratio = lastBoth ? n(lastBoth.waist) / n(lastBoth.hip) : null;
+      const lastD = measures[measures.length - 1].date;
       return `<div class="diet-cps">
-        ${chip('waist', 'Pinggang')}${chip('hip', 'Panggul')}
-        ${ratio ? `<span class="${ratio <= 0.85 ? 'is-ok' : ''}">Rasio P/P<b>${ratio.toFixed(2).replace('.', ',')}</b>${ratio <= 0.85 ? 'sehat ≤ 0,85' : 'target ≤ 0,85'}</span>` : ''}
-        <span>Terakhir<b>${short(measures[measures.length - 1].date)}</b>${((x) => (x ? `${x} hari lalu` : 'hari ini'))(diffDays(measures[measures.length - 1].date, today()))}</span>
+        ${dt.MEASURES.map(chip).join('')}
+        ${ratio ? `<span class="${ratio <= 0.85 ? 'is-ok' : ''}">Pinggang/panggul<b>${ratio.toFixed(2).replace('.', ',')}</b>${ratio <= 0.85 ? 'sehat ≤ 0,85' : 'target ≤ 0,85'}</span>` : ''}
+        <span>Terakhir<b>${short(lastD)}</b>${((x) => (x ? `${x} hari lalu` : 'hari ini'))(diffDays(lastD, today()))}</span>
       </div>`;
     }
 
-    /* ---------- Grafik lingkar ---------- */
+    /* ---------- Grafik lingkar: perubahan (cm) dibanding ukuran pertama ---------- */
     function measureChart(box, plan) {
       if (!measures.length) {
-        box.innerHTML = '<div class="diet-chart__empty">📏<span>Grafik pinggang & panggul muncul setelah ukuran pertama.</span></div>';
+        box.innerHTML = '<div class="diet-chart__empty">📏<span>Grafik lingkar tubuh muncul setelah ukuran pertama.</span></div>';
         return;
       }
       const w = Math.max(280, box.clientWidth || 320);
       const H = 200;
-      const P = { t: 18, r: 12, b: 24, l: 34 };
+      const P = { t: 14, r: 12, b: 24, l: 34 };
       const wkOfDate = (d) => diffDays(plan.startDate, d) / 7;
       const minWk = Math.min(0, ...measures.map((r) => wkOfDate(r.date)));
       const X = (wk) => P.l + ((Math.min(plan.weeks, wk) - minWk) / (plan.weeks - minWk)) * (w - P.l - P.r);
-      const vals = measures.flatMap((r) => [n(r.waist), n(r.hip)]).filter((v) => v != null);
-      const lo = Math.floor(Math.min(...vals) - 3);
-      const hi = Math.ceil(Math.max(...vals) + 3);
+      const all = dt.MEASURES.map((m) => {
+        const rows = seriesOf(m.key);
+        return { ...m, rows: rows.map((r) => ({ ...r, d: r.v - rows[0].v })) };
+      }).filter((m) => m.rows.length);
+      const deltas = all.flatMap((m) => m.rows.map((r) => r.d));
+      const lo = Math.floor(Math.min(0, ...deltas) - 1);
+      const hi = Math.ceil(Math.max(0, ...deltas) + 1);
       const Y = (v) => P.t + ((hi - v) / (hi - lo)) * (H - P.t - P.b);
-      const step = hi - lo > 30 ? 10 : 5;
+      const step = hi - lo > 16 ? 5 : hi - lo > 7 ? 2 : 1;
       const grid = [];
-      for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) grid.push(`<line class="chart__grid" x1="${P.l}" x2="${w - P.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="chart__axis" x="${P.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`);
-      const series = (k, cls) => {
-        const rows = measures.filter((r) => n(r[k]) != null);
-        if (!rows.length) return '';
-        const d = rows.map((r, i) => `${i ? 'L' : 'M'}${X(wkOfDate(r.date)).toFixed(1)},${Y(n(r[k])).toFixed(1)}`).join(' ');
-        const lastR = rows[rows.length - 1];
-        const lx = X(wkOfDate(lastR.date));
-        return `${rows.length > 1 ? `<path class="diet-mchart__line ${cls}" d="${d}"/>` : ''}
-          ${rows.map((r) => `<circle class="diet-mchart__dot ${cls}" cx="${X(wkOfDate(r.date))}" cy="${Y(n(r[k]))}" r="4"/>`).join('')}
-          <text class="chart__axis diet-mchart__lbl ${cls}" x="${lx}" y="${Y(n(lastR[k])) - 8}" text-anchor="${lx > w - 40 ? 'end' : 'middle'}">${d1(n(lastR[k]))}</text>`;
+      for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) grid.push(`<line class="${v === 0 ? 'chart__base' : 'chart__grid'}" x1="${P.l}" x2="${w - P.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="chart__axis" x="${P.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v > 0 ? '+' + v : v < 0 ? '−' + -v : 0}</text>`);
+      const series = (m) => {
+        const pts = m.rows.map((r) => [X(wkOfDate(r.date)), Y(r.d)]);
+        return `${pts.length > 1 ? `<path class="diet-mchart__line is-${m.key}" d="${pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}"/>` : ''}
+          ${pts.map((p) => `<circle class="diet-mchart__dot is-${m.key}" cx="${p[0]}" cy="${p[1]}" r="3.5"/>`).join('')}`;
       };
       const phaseLines = plan.phases.slice(0, -1).map((p) => `<line class="diet-chart__phase" x1="${X(p.toWeek)}" x2="${X(p.toWeek)}" y1="${P.t}" y2="${H - P.b}"/>`).join('');
       const nowWk = wkOfDate(today());
       const now = nowWk >= minWk && nowWk <= plan.weeks ? `<line class="diet-chart__now" x1="${X(nowWk)}" x2="${X(nowWk)}" y1="${P.t}" y2="${H - P.b}"/>` : '';
       const xl = [0, ...plan.phases.map((p) => p.toWeek)].map((wk) => `<text class="chart__axis" x="${X(wk)}" y="${H - 6}" text-anchor="${wk === 0 && minWk === 0 ? 'start' : wk === plan.weeks ? 'end' : 'middle'}">Mg ${wk}</text>`).join('');
-      box.innerHTML = `<svg width="${w}" height="${H}" role="img" aria-label="Grafik lingkar pinggang dan panggul">
-          ${grid.join('')}${phaseLines}${now}${series('hip', 'is-hip')}${series('waist', 'is-waist')}${xl}</svg>
-        <p class="small muted diet-mkey"><span class="diet-key diet-key--waist"></span>Pinggang <span class="diet-key diet-key--hip"></span>Panggul <span class="muted">(cm)</span></p>`;
+      box.innerHTML = `<svg width="${w}" height="${H}" role="img" aria-label="Grafik perubahan lingkar tubuh">
+          ${grid.join('')}${phaseLines}${now}${all.map(series).join('')}${xl}</svg>
+        <p class="small muted diet-mkey">Perubahan (cm) sejak ukuran pertama · di bawah 0 = mengecil</p>`;
     }
 
     /* ---------- Panel: fase ---------- */
@@ -548,4 +552,4 @@ export function dietTab(box, { redraw }) {
 
 }
 
-const LOG_KEYS = ['weight', 'kcal', 'protein', 'stepCount', 'waterMl', 'waist', 'hip'];
+const LOG_KEYS = ['weight', 'kcal', 'protein', 'stepCount', 'waterMl', ...dt.MEASURE_KEYS];

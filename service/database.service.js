@@ -76,7 +76,7 @@ export const TABLES = {
   },
   'hlt.dietLog': {
     table: 'hlt_diet_log',
-    columns: ['id', 'date', 'weight', 'stepCount', 'kcal', 'protein', 'waterMl', 'waist', 'hip', 'workout', 'note', 'createdAt', 'updatedAt'],
+    columns: ['id', 'date', 'weight', 'stepCount', 'kcal', 'protein', 'waterMl', 'waist', 'belly', 'lowerBelly', 'hip', 'arm', 'workout', 'note', 'createdAt', 'updatedAt'],
   },
   'rcp.recipes': {
     table: 'rcp_recipes',
