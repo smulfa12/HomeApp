@@ -114,7 +114,7 @@ HomeApp/
 1. Buat file di `program/...` yang meng-export `{ path, title, render(el, params) }`.
 2. Logika data taruh di `service/...`.
 3. Daftarkan di `app.js` (import + tambahkan ke `MODULES`).
-4. Tambahkan file baru ke daftar `CORE` di `sw.js` supaya ikut tersedia offline.
+4. Tambahkan file baru ke daftar `CORE` di `sw.js` (wajib — file aplikasi dilayani dari cache `CORE`, supaya cepat & tersedia offline).
 
 ## 🗄️ Database Supabase
 
@@ -226,4 +226,4 @@ Buka `http://localhost:8080` di browser.
 - Data utama di Supabase, cache di HP (localStorage). **Pengaturan → Backup data** tetap bisa dipakai untuk cadangan tambahan.
 - Scan barcode memakai `BarcodeDetector` bawaan Chrome Android; di iPhone otomatis memakai library `html5-qrcode`. Kode juga bisa diketik manual.
 - Scan nota memakai `Tesseract.js` (bahasa Indonesia + Inggris). Hasil total selalu bisa dikoreksi sebelum disimpan.
-- Saat mengubah file, naikkan `VERSION` di `sw.js` agar HP mengambil versi terbaru.
+- Saat mengubah file, **wajib** naikkan `VERSION` di `sw.js`: file aplikasi dilayani dari cache versi yang terpasang (cepat walau sinyal lemah), jadi tanpa `VERSION` baru HP tidak akan mengambil perubahan. Begitu versi baru terpasang, aplikasi memuat ulang sendiri.

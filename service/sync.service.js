@@ -12,7 +12,7 @@
  */
 import * as db from './database.service.js';
 import * as access from './access.service.js';
-import { setSyncHook, collection, save, load, clearAll, hasLocalData, removeLocal } from './storage.service.js';
+import { setSyncHook, collection, save, load, clearAll, hasLocalData, removeLocal, reportStorageFull } from './storage.service.js';
 
 const QUEUE_KEY = 'rumahku-sync-queue';
 const USER_KEY = 'rumahku-user';
@@ -49,7 +49,28 @@ function readQueue() {
     return [];
   }
 }
-const writeQueue = (q) => localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+function writeQueue(q) {
+  try {
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+  } catch (err) {
+    reportStorageFull(err); // antrian tidak tersimpan → beri tahu, jangan bikin aplikasi error
+  }
+}
+
+/** Jalankan fn untuk tiap item, paling banyak `limit` sekaligus; hasil sesuai urutan. */
+async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i], i);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+const PULL_PARALLEL = 6;
 
 function enqueue(op) {
   const q = readQueue();
@@ -142,10 +163,10 @@ export function pullAll() {
     if (readQueue().length) return false; // masih ada perubahan yang belum terkirim, jangan ditimpa
     emit({ status: 'syncing' });
     try {
-      await access.refresh(); // admin mungkin baru mengubah akses menu
-      const remote = {};
-      for (const key of Object.keys(db.TABLES)) remote[key] = await db.fetchTable(key);
-      const settings = await db.fetchSettings();
+      // admin mungkin baru mengubah akses menu; semua tabel diambil paralel (dulu satu per satu)
+      const keys = Object.keys(db.TABLES);
+      const [, rows, settings] = await Promise.all([access.refresh(), mapLimit(keys, PULL_PARALLEL, (key) => db.fetchTable(key)), db.fetchSettings()]);
+      const remote = Object.fromEntries(keys.map((key, i) => [key, rows[i]]));
       const remoteEmpty = Object.values(remote).every((r) => !r.length) && !Object.keys(settings).length;
 
       if (remoteEmpty && hasLocalData()) {
