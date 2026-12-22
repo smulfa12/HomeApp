@@ -13,21 +13,68 @@ let syncHook = null;
 export const setSyncHook = (fn) => (syncHook = fn);
 const notify = (op) => syncHook && syncHook(op);
 
+/*
+ * Cache di memori: hasil JSON.parse disimpan per key, jadi membaca data yang sama
+ * berkali-kali (mis. tiap tanggal di kalender) tidak mem-parse ulang localStorage.
+ * Semua tulis lewat file ini, jadi cache selalu ikut diperbarui; perubahan dari tab
+ * lain dibuang lewat event "storage".
+ * Array / objek dikembalikan sebagai salinan dangkal → push / sort / splice oleh
+ * pemanggil tidak mengubah cache. (Isi baris jangan diubah langsung — pakai update().)
+ */
+const memo = new Map();
+const MISSING = Symbol('missing');
+const copy = (v) => (Array.isArray(v) ? v.slice() : v && typeof v === 'object' ? { ...v } : v);
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('storage', (e) => {
+    if (e.key == null) memo.clear();
+    else if (e.key.startsWith(PREFIX)) memo.delete(e.key.slice(PREFIX.length));
+  });
+}
+
 export function load(key, fallback) {
-  try {
-    const raw = localStorage.getItem(PREFIX + key);
-    return raw == null ? fallback : JSON.parse(raw);
-  } catch {
-    return fallback;
+  let v = memo.get(key);
+  if (v === undefined) {
+    try {
+      const raw = localStorage.getItem(PREFIX + key);
+      v = raw == null ? MISSING : JSON.parse(raw);
+    } catch {
+      return fallback;
+    }
+    memo.set(key, v);
   }
+  return v === MISSING ? fallback : copy(v);
+}
+
+/* ---------- Memori HP penuh ---------- */
+
+export const QUOTA_CHARS = 5 * 1024 * 1024; // batas umum localStorage (±5 juta karakter)
+const isQuotaError = (err) => err && (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED' || err.code === 22 || err.code === 1014);
+
+/** Dipanggil bila penyimpanan HP penuh (perubahan terakhir mungkin tidak tersimpan). */
+export function reportStorageFull(err) {
+  console.error('Penyimpanan HP penuh', err);
+  if (typeof window !== 'undefined' && window.dispatchEvent) window.dispatchEvent(new CustomEvent('rumahku:storage-full'));
+}
+
+/** Perkiraan pemakaian localStorage oleh aplikasi: { used, quota, ratio } (dalam karakter). */
+export function storageUsage() {
+  let used = 0;
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    used += k.length + (localStorage.getItem(k) || '').length;
+  }
+  return { used, quota: QUOTA_CHARS, ratio: used / QUOTA_CHARS };
 }
 
 function writeRaw(key, value) {
   try {
     localStorage.setItem(PREFIX + key, JSON.stringify(value));
+    memo.set(key, value === undefined ? MISSING : copy(value));
     return true;
   } catch (err) {
-    console.error('Gagal menyimpan data', err);
+    memo.delete(key);
+    if (isQuotaError(err)) reportStorageFull(err);
+    else console.error('Gagal menyimpan data', err);
     return false;
   }
 }
@@ -119,12 +166,14 @@ export function clearAll({ silent = false } = {}) {
   Object.keys(localStorage)
     .filter((k) => k.startsWith(PREFIX))
     .forEach((k) => localStorage.removeItem(k));
+  memo.clear();
   if (!silent) notify({ kind: 'clear' });
 }
 
 /** Hapus satu key dari cache lokal tanpa mengirim ke database. */
 export function removeLocal(key) {
   localStorage.removeItem(PREFIX + key);
+  memo.delete(key);
 }
 
 /** Apakah ada data lokal (untuk migrasi pertama kali ke database). */

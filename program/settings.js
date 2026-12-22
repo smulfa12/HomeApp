@@ -2,7 +2,7 @@
  * Pengaturan — status database, backup / restore, data contoh, reset.
  */
 import { pageHeader, toast, confirmDialog, confirmTyped, esc } from '../service/ui.service.js';
-import { exportAll, importAll, clearAll } from '../service/storage.service.js';
+import { exportAll, importAll, clearAll, storageUsage } from '../service/storage.service.js';
 import { loadDemoData } from '../service/demo.service.js';
 import { today } from '../service/format.service.js';
 import { syncState, onSyncChange, syncNow, logout } from '../service/sync.service.js';
@@ -58,13 +58,16 @@ export default {
   render(el) {
     const cloud = syncState().mode === 'cloud';
     const admin = isAdmin();
+    const use = storageUsage();
+    const usePct = Math.min(100, Math.round(use.ratio * 100));
+    const useTxt = `Memori HP terpakai ${(use.used / 1048576).toLocaleString('id-ID', { maximumFractionDigits: 1 })} MB dari ±5 MB (${usePct}%)`;
     const rows = [
       admin && isManaged() && '<a class="setting-row" href="#/configure"><span>' + glyph('🔐') + '</span><div><strong>Configure</strong><small>Role admin / user & menu yang boleh dibuka tiap akun</small></div></a>',
       can('finance') && '<a class="setting-row" href="#/finance/akun?from=settings"><span>' + glyph('💳') + '</span><div><strong>Accounts</strong><small>Tambah / atur tempat penyimpanan uang & hutang</small></div></a>',
       can('inventory') && '<a class="setting-row" href="#/inventory/lokasi-atur?from=settings"><span>' + glyph('📍') + '</span><div><strong>Inventory Locations</strong><small>Atur tempat penyimpanan barang</small></div></a>',
       can('finance') && '<a class="setting-row" href="#/finance/kategori?from=settings"><span>' + glyph('🗂️') + '</span><div><strong>Budget Categories</strong><small>Atur kategori pengeluaran & pemasukan sendiri</small></div></a>',
       can('finance') && '<a class="setting-row" href="#/finance/transfer"><span>' + glyph('🔁') + '</span><div><strong>Transfer</strong><small>Pindah saldo antar dompet / rekening, bayar hutang</small></div></a>',
-      '<button class="setting-row" data-export><span>' + glyph('💾') + '</span><div><strong>Backup</strong><small>Unduh file cadangan (.json)</small></div></button>',
+      `<button class="setting-row" data-export><span>${glyph('💾')}</span><div><strong>Backup</strong><small>Unduh file cadangan (.json)</small><small class="${usePct >= 80 ? 'storage-warn' : 'muted'}" data-storage>${usePct >= 80 ? '⚠️ ' : ''}${useTxt}</small></div></button>`,
       admin && `<label class="setting-row"><input type="file" accept="application/json" hidden data-import /><span>${glyph('📂')}</span><div><strong>Restore</strong><small>Dari file backup${cloud ? ' (menggantikan data di database)' : ''}</small></div></label>`,
       admin && '<button class="setting-row" data-demo><span>' + glyph('🧸') + '</span><div><strong>Load Sample Data</strong><small>Untuk mencoba semua fitur</small></div></button>',
       admin && `<button class="setting-row setting-row--danger" data-reset><span>${glyph('🗑️')}</span><div><strong>Delete All Data</strong><small>${cloud ? 'Termasuk di database, untuk semua anggota keluarga' : 'Tidak bisa dibatalkan'}</small></div></button>`,

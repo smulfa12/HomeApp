@@ -2,7 +2,7 @@
  * Service Worker — supaya aplikasi bisa dibuka tanpa internet.
  * Naikkan VERSION setiap kali ada perubahan file agar cache diperbarui.
  */
-const VERSION = 'rumahku-v65';
+const VERSION = 'rumahku-v66';
 const CORE = [
   './',
   './index.html',
@@ -108,7 +108,10 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// File aplikasi: network-first (selalu versi terbaru bila online), fallback cache.
+// File aplikasi: cache-first dari cache VERSION ini — semua file versi ini dipasang sekaligus
+// saat install (CORE), jadi app langsung terbuka walau sinyal lemah dan versinya tidak pernah
+// campur aduk. Versi baru: sw.js berubah (VERSION naik) → cache baru dipasang → aplikasi
+// memuat ulang sendiri (update.service.js). File di luar CORE: ambil dari jaringan lalu disimpan.
 // Library CDN & font: cache-first.
 self.addEventListener('fetch', (e) => {
   const req = e.request;
@@ -117,16 +120,23 @@ self.addEventListener('fetch', (e) => {
   const sameOrigin = url.origin === location.origin;
 
   if (sameOrigin) {
-    // cache: 'no-cache' → selalu cek ke server dulu (tidak memakai cache HTTP browser yang bisa basi)
-    const fresh = req.mode === 'navigate' ? req : new Request(req, { cache: 'no-cache' });
+    const nav = req.mode === 'navigate';
     e.respondWith(
-      fetch(fresh)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(VERSION).then((c) => c.put(req, copy));
+      (async () => {
+        const cache = await caches.open(VERSION);
+        const hit = (await cache.match(req, { ignoreSearch: nav })) || (nav && (await cache.match('./index.html')));
+        if (hit) return hit;
+        try {
+          const res = await fetch(nav ? req : new Request(req, { cache: 'no-cache' }));
+          // hanya simpan respons yang berhasil — halaman error tidak ikut tersimpan
+          if (res.ok) await cache.put(req, res.clone());
           return res;
-        })
-        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
+        } catch (err) {
+          const shell = nav && (await cache.match('./index.html'));
+          if (shell) return shell;
+          throw err;
+        }
+      })()
     );
   } else if (/fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net/.test(url.host)) {
     e.respondWith(

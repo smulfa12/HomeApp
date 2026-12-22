@@ -275,6 +275,8 @@ button.upload--small { width: 100%; font: inherit; font-weight: 800; color: inhe
 .setting-row strong { display: block; font-size: 14.5px; }
 .setting-row small { color: var(--muted); font-size: 12.5px; }
 .setting-row--danger strong { color: var(--danger); }
+.setting-row small[data-storage] { display: block; margin-top: 2px; }
+.setting-row small.storage-warn { color: var(--warn-ink); font-weight: 600; }
 
 @media (max-width: 360px) {
   .cat-grid { grid-template-columns: repeat(3, 1fr); }

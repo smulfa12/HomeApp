@@ -8,7 +8,8 @@
  */
 import { createRouter } from './service/router.service.js';
 import { initData, needsLogin } from './service/sync.service.js';
-import { isUserBusy } from './service/ui.service.js';
+import { isUserBusy, confirmDialog, toast } from './service/ui.service.js';
+import { storageUsage } from './service/storage.service.js';
 import { enableAutoUpdate } from './service/update.service.js';
 import { canPath, MENUS, can } from './service/access.service.js';
 import { glyph } from './style/icons.js';
@@ -110,6 +111,23 @@ window.addEventListener('rumahku:rerender', () => router.rerender());
 // Siapkan database (Supabase) lalu tampilkan halaman pertama
 await initData({ onRemoteChange: () => router.refreshInBackground(isUserBusy) });
 router.start();
+
+// Memori HP penuh → jangan diam saja: beri tahu & arahkan ke Backup
+let fullWarnedAt = 0;
+window.addEventListener('rumahku:storage-full', async () => {
+  if (Date.now() - fullWarnedAt < 60000) return;
+  fullWarnedAt = Date.now();
+  const ok = await confirmDialog('⚠️ Memori Rumahku di HP ini penuh — perubahan terakhir mungkin tidak tersimpan di HP. Unduh Backup sekarang, lalu hapus data lama yang tidak dipakai.', { okText: 'Buka Settings' });
+  if (ok) location.hash = '#/settings';
+});
+try {
+  const { ratio } = storageUsage();
+  const day = new Date().toDateString();
+  if (ratio > 0.8 && localStorage.getItem('rumahku-storage-warned') !== day) {
+    localStorage.setItem('rumahku-storage-warned', day);
+    toast(`⚠️ Memori HP untuk Rumahku sudah ${Math.round(ratio * 100)}% — unduh Backup di Settings`, 'warn');
+  }
+} catch { /* abaikan */ }
 
 // Mode offline + update otomatis ke versi terbaru
 enableAutoUpdate();
