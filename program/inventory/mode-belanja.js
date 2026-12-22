@@ -33,7 +33,7 @@ export default {
       const stores = shop.recentStores();
 
       el.innerHTML = `
-        ${pageHeader({ title: 'Shopping Mode', subtitle: 'Scan / input barang yang kamu ambil', emoji: '🛍️', tone: 'peach', back: '#/inventory' })}
+        ${pageHeader({ title: 'Shopping Mode', subtitle: 'Scan / input barang yang kamu ambil', emoji: '🛍️', tone: 'peach', back: '#/inventory/belanja' })}
 
         <div class="card shop-store">
           <label class="field"><span>Belanja di</span>

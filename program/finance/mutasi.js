@@ -36,7 +36,7 @@ export default {
     let q = '';
 
     el.innerHTML = `
-      ${pageHeader({ title: 'Account Statement', subtitle: 'Mutasi per rekening & dompet', emoji: '📜', tone: 'sky', back: '#/finance', eye: true })}
+      ${pageHeader({ title: 'Account Statement', subtitle: 'Mutasi per rekening & dompet', emoji: '📜', tone: 'sky', back: '#/finance?tab=akun', eye: true })}
       ${accounts.length ? `
       <div data-picker></div>
       <div data-period-box></div>

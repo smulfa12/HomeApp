@@ -2,10 +2,11 @@
  * Menu Utama Resep — daftar menu masak, rencana menu 7 hari (dari jadwal
  * masak di Kegiatan), dan tulis resep baru.
  */
-import { pageHeader, esc, emptyState } from '../../service/ui.service.js';
+import { esc, emptyState } from '../../service/ui.service.js';
 import { today } from '../../service/format.service.js';
 import * as rcp from '../../service/recipe.service.js';
 import { can } from '../../service/access.service.js';
+import { inventoryTabs } from '../shared/section.js';
 
 const DAY = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
@@ -18,7 +19,10 @@ export default {
     let favorite = false;
 
     el.innerHTML = `
-      ${pageHeader({ title: 'Recipes', subtitle: 'Menu masak, resep & gizi keluarga', emoji: '🍳', tone: 'peach', back: '#/' })}
+      <header class="page-head tone-mint">
+        <div class="page-head__text"><h1>${can('inventory') ? 'Inventory' : 'Recipes'}</h1><p>Resep, menu masak & gizi keluarga</p></div>
+      </header>
+      ${inventoryTabs('resep')}
 
       <a class="btn btn--primary btn--block" href="#/resep/form">✍️ Tulis Resep Baru</a>
 

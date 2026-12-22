@@ -8,6 +8,17 @@ Bisa dipasang ke layar utama HP dan tetap jalan tanpa internet (kecuali scan not
 
 > Nama menu di aplikasi memakai bahasa Inggris (Home, Inventory, Finance, Activities, Recipes, Settings); isi & keterangan tetap bahasa Indonesia.
 
+### Navigasi (4 tab bawah)
+
+| Tab | Isi |
+| --- | --- |
+| **Home** | Agenda *Hari ini* (kegiatan, ritual skincare, jurnal), tagihan jatuh tempo, ringkasan uang & barang yang perlu dibeli, tombol **Catat**. ⚙️ Settings lewat ikon di kanan atas. |
+| **Finance** | Tab Ringkasan · Transaksi · Laporan · Akun. Tombol **Catat** = Keluar / Masuk / Transfer / Import mutasi. |
+| **Inventory** | Tab Stok · Belanja · Resep. Tombol **Scan** = barang masuk / keluar / mode belanja. |
+| **Calendar** | Kalender siklus, olahraga, skincare, diet, plus kegiatan per hari (Activities). |
+
+Semua halaman lama tetap ada di alamat yang sama (mis. `#/kegiatan`, `#/resep`, `#/finance/tren`), jadi tautan lama tetap jalan. Akses per menu (Configure) tidak berubah: tab Inventory tampil bila akun boleh membuka Inventory atau Recipes, tab Calendar bila boleh Calendar atau Activities.
+
 ### 📦 Menu Utama Inventory Rumah
 | # | Menu | Isi |
 |---|------|-----|

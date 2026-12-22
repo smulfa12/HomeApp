@@ -14,7 +14,7 @@ export default {
   title: 'Categories',
   render(el, params) {
     let type = params.type === 'income' ? 'income' : 'expense';
-    const back = { settings: '#/settings', budget: '#/finance/budget' }[params.from] || '#/finance';
+    const back = { settings: '#/settings', budget: '#/finance/budget' }[params.from] || '#/finance?tab=laporan';
 
     const draw = () => {
       const all = fin.getCategories(type, { includeHidden: true });

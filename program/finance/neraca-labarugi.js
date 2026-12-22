@@ -27,7 +27,7 @@ export default {
     let tab = 'labarugi';
 
     el.innerHTML = `
-      ${pageHeader({ title: 'Balance Sheet & P&L', subtitle: 'Laporan keuangan keluarga', emoji: '⚖️', tone: 'lavender', back: '#/finance', eye: true })}
+      ${pageHeader({ title: 'Balance Sheet & P&L', subtitle: 'Laporan keuangan keluarga', emoji: '⚖️', tone: 'lavender', back: '#/finance?tab=laporan', eye: true })}
       <div data-period-box></div>
       <div class="segmented">
         <button class="on" data-tab="labarugi">📊 Profit & Loss</button>

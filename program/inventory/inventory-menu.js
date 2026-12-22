@@ -1,62 +1,91 @@
 /**
- * Menu Utama Inventory Rumah
+ * Menu Utama Inventory — tab Stok · Belanja · Resep, menggantikan 10 kotak menu.
+ * Tab Stok: tombol Scan (masuk / keluar / mode belanja), "Perlu perhatian"
+ * (Expiring Items + In Use digabung), lalu daftar barang dengan cari & filter lokasi
+ * (pengganti Items by Location). Stock Count & Manage Locations jadi tautan.
  */
-import { glyph } from '../../style/icons.js';
-import { pageHeader } from '../../service/ui.service.js';
-import { sessionCount } from '../../service/shopping.service.js';
-import { summary, expiringItems, listItems } from '../../service/inventory.service.js';
-import { daysUntil } from '../../service/format.service.js';
-import { listActive, expiringSoon } from '../../service/inuse.service.js';
+import { esc, emptyState } from '../../service/ui.service.js';
+import * as inv from '../../service/inventory.service.js';
+import { listActive, expiringSoon, status as inUseStatus } from '../../service/inuse.service.js';
 import { itemCard } from '../shared/item-card.js';
-
-const MENUS = [
-  { href: '#/inventory/input', emoji: '📥', title: 'Stock In', desc: 'Scan barcode & tambah stok', tone: 'mint' },
-  { href: '#/inventory/keluar', emoji: '📤', title: 'Stock Out', desc: 'Scan saat barang dipakai', tone: 'peach' },
-  { href: '#/inventory/mode-belanja', emoji: '🛍️', title: 'Shopping Mode', desc: 'Scan saat di supermarket', tone: 'sky', badgeKey: 'cart' },
-  { href: '#/inventory/kedaluwarsa', emoji: '⏳', title: 'Expiring Items', desc: 'Pakai / buang sebelum basi', tone: 'rose', badgeKey: 'urgent' },
-  { href: '#/inventory/dipakai', emoji: '🫙', title: 'In Use', desc: 'Sudah dibuka & kedaluwarsanya', tone: 'peach', badgeKey: 'inUseSoon' },
-  { href: '#/inventory/belanja', emoji: '🛒', title: 'Shopping List', desc: 'Stok di bawah minimum', tone: 'rose', badgeKey: 'lowStock' },
-  { href: '#/inventory/opname', emoji: '📋', title: 'Stock Count', desc: 'Hitung stok sebelum belanja', tone: 'lavender' },
-  { href: '#/inventory/riwayat-belanja', emoji: '🧾', title: 'Shopping History', desc: 'Log setiap kali belanja', tone: 'butter' },
-  { href: '#/inventory/lokasi', emoji: '🗂️', title: 'Items by Location', desc: 'Lihat isi tiap tempat', tone: 'butter' },
-  { href: '#/inventory/lokasi-atur', emoji: '📍', title: 'Manage Locations', desc: 'Tambah / ubah tempat simpan', tone: 'mint' },
-];
+import { inventoryTabs, openScanSheet } from '../shared/section.js';
 
 export default {
   path: '/inventory',
-  title: 'Home Inventory',
+  title: 'Inventory',
   render(el) {
-    // mendesak: stok & barang dibuka yang kedaluwarsa ≤ 3 hari lagi / sudah lewat
-    const urgent = listItems().filter((i) => i.expiry && i.qty > 0 && daysUntil(i.expiry) <= 3).length + expiringSoon(3).length;
-    const s = { ...summary(), cart: sessionCount(), inUseSoon: expiringSoon(2).length, inUse: listActive().length, urgent };
-    const expiring = expiringItems(7).slice(0, 3);
+    let q = sessionStorage.getItem('inv-q') || '';
+    let loc = sessionStorage.getItem('inv-loc') || '';
+    const s = inv.summary();
+    const expiring = inv.expiringItems(3);
+    const opened = expiringSoon(2);
+    const inUse = listActive().length;
+    const locations = inv.getLocations().filter((n) => inv.locationItemCount(n) > 0);
+    if (loc && !locations.includes(loc)) loc = '';
+
+    const attn = [
+      ...expiring.map((i) => ({ name: i.name, sub: inv.expiryStatus(i).label, href: '#/inventory/kedaluwarsa', btn: 'Kelola' })),
+      ...opened.map((r) => ({ name: `${r.name} (dibuka)`, sub: inUseStatus(r).label, href: '#/inventory/dipakai', btn: 'Pakai' })),
+    ];
+
     el.innerHTML = `
-      ${pageHeader({ title: 'Home Inventory', subtitle: 'Stok barang rumah tetap terkendali', emoji: '🏠', tone: 'mint' })}
-      <section class="stat-row">
-        <div class="stat tone-mint"><span>Total barang</span><strong>${s.totalItems}</strong></div>
-        <div class="stat tone-rose"><span>Stok menipis</span><strong>${s.lowStock}</strong></div>
-        <a class="stat tone-butter" href="#/inventory/kedaluwarsa"><span>Hampir kadaluarsa ›</span><strong>${s.expiring}</strong></a>
+      <header class="page-head tone-mint">
+        <div class="page-head__text"><h1>Inventory</h1><p>${s.totalItems} barang · ${s.locations} lokasi</p></div>
+        <button class="head-action" data-scan><b>＋</b>Scan</button>
+      </header>
+      ${inventoryTabs('stok', { lowStock: s.lowStock })}
+
+      <section class="card">
+        <div class="card__head"><h2>Perlu perhatian</h2><span class="muted small">${attn.length ? `${attn.length} barang` : 'semua aman'}</span></div>
+        ${attn.slice(0, 4).map((a) => `
+          <div class="attn-row"><div><b>${esc(a.name)}</b><small class="text-warn">${esc(a.sub)}</small></div>
+            <a class="btn btn--soft btn--sm" href="${a.href}">${a.btn}</a></div>`).join('')}
+        ${attn.length ? '' : '<p class="muted small">Tidak ada yang hampir kedaluwarsa. 👍</p>'}
+        <div class="link-row">
+          <a href="#/inventory/kedaluwarsa">Kedaluwarsa (${s.expiring}) ›</a>
+          <a href="#/inventory/dipakai">Sedang dipakai (${inUse}) ›</a>
+        </div>
       </section>
 
-      <section class="menu-grid">
-        ${MENUS.map(
-          (m) => `
-          <a class="menu-tile tone-${m.tone}" href="${m.href}">
-            <span class="menu-tile__icon">${glyph(m.emoji)}</span>
-            <span class="menu-tile__title">${m.title}</span>
-            <span class="menu-tile__desc">${m.desc}</span>
-            ${m.badgeKey && s[m.badgeKey] ? `<span class="menu-tile__badge">${s[m.badgeKey]}</span>` : ''}
-          </a>`
-        ).join('')}
-      </section>
+      <input class="input" type="search" data-q placeholder="🔍 Cari barang…" value="${esc(q)}" aria-label="Cari barang" />
+      ${locations.length > 1 ? `<div class="chips" data-locs>
+        <button class="chip ${!loc ? 'chip--on' : ''}" data-loc="">Semua</button>
+        ${locations.map((n) => `<button class="chip ${loc === n ? 'chip--on' : ''}" data-loc="${esc(n)}">${inv.locationEmoji(n)} ${esc(n)}</button>`).join('')}
+      </div>` : ''}
+      <div class="list" data-list></div>
+      <div class="link-row">
+        <a href="#/inventory/opname">📋 Hitung stok</a>
+        <a href="#/inventory/lokasi">🗂️ Per lokasi</a>
+        <a href="#/inventory/lokasi-atur">📍 Atur lokasi</a>
+      </div>`;
 
-      ${
-        expiring.length
-          ? `<section class="card">
-              <div class="card__head"><h2>⏰ Segera kadaluarsa</h2><a href="#/inventory/kedaluwarsa" class="link">Kelola ›</a></div>
-              <div class="list">${expiring.map((i) => itemCard(i, { href: `#/inventory/input?id=${i.id}` })).join('')}</div>
-            </section>`
-          : ''
-      }`;
+    const drawList = () => {
+      const needle = q.trim().toLowerCase();
+      const rows = inv.listItems().filter((i) =>
+        (!loc || (i.location || inv.NO_LOCATION) === loc) &&
+        (!needle || [i.name, i.category, i.location, i.barcode].some((v) => String(v || '').toLowerCase().includes(needle)))
+      );
+      el.querySelector('[data-list]').innerHTML = rows.length
+        ? rows.map((i) => itemCard(i, { href: `#/inventory/input?id=${i.id}`, showLocation: !loc })).join('')
+        : s.totalItems
+          ? `<p class="muted small center">Tidak ada barang yang cocok.</p>`
+          : `<div class="card">${emptyState('📦', 'Belum ada barang', 'Ketuk Scan untuk menambah barang pertama.')}</div>`;
+    };
+    drawList();
+
+    el.querySelector('[data-scan]').addEventListener('click', openScanSheet);
+    el.querySelector('[data-q]').addEventListener('input', (e) => {
+      q = e.target.value;
+      sessionStorage.setItem('inv-q', q);
+      drawList();
+    });
+    el.querySelectorAll('[data-loc]').forEach((b) =>
+      b.addEventListener('click', () => {
+        loc = b.dataset.loc;
+        sessionStorage.setItem('inv-loc', loc);
+        el.querySelectorAll('[data-loc]').forEach((x) => x.classList.toggle('chip--on', x === b));
+        drawList();
+      })
+    );
   },
 };
