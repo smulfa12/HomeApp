@@ -11,7 +11,7 @@ import { initData, needsLogin } from './service/sync.service.js';
 import { isUserBusy, confirmDialog, toast } from './service/ui.service.js';
 import { storageUsage } from './service/storage.service.js';
 import { enableAutoUpdate } from './service/update.service.js';
-import { canPath, MENUS, can } from './service/access.service.js';
+import { canPath, can } from './service/access.service.js';
 import { glyph } from './style/icons.js';
 import { startNotifications } from './service/notification.service.js';
 import './service/theme.service.js'; // tema terang / gelap
@@ -79,15 +79,28 @@ const MODULES = [
   financeMenu, inputIncome, inputExpense, laporanPengeluaran, laporanPemasukan, neracaLabaRugi, budget, akun, transfer, targetTabungan, kategori, tren, tagihan, mutasi, importMutasi, bunga, kpr,
 ];
 
-/** Tandai tab navigasi bawah yang aktif sesuai halaman. */
+/**
+ * Tab bawah: Home · Finance · Inventory · Calendar.
+ * Recipes ada di dalam Inventory, Activities di dalam Calendar, Settings lewat ikon ⚙️.
+ * Tab tampil bila akun boleh membuka salah satu menu di dalamnya.
+ */
+const TAB_SECTIONS = [
+  { tab: 'finance', prefixes: ['/finance'], menus: [['finance', '#/finance']] },
+  { tab: 'inventory', prefixes: ['/inventory', '/resep'], menus: [['inventory', '#/inventory'], ['resep', '#/resep']] },
+  { tab: 'kalender', prefixes: ['/kalender', '/kegiatan'], menus: [['kalender', '#/kalender'], ['kegiatan', '#/kegiatan']] },
+];
 function highlightNav(path) {
   document.body.classList.toggle('auth-page', path === '/login');
-  const section = ['inventory', 'finance', 'kegiatan', 'kalender', 'resep', 'settings'].find((s) => path.startsWith('/' + s)) || 'home';
+  const hit = (p) => path === p || path.startsWith(p + '/');
+  const section = TAB_SECTIONS.find((s) => s.prefixes.some(hit))?.tab || (path === '/' ? 'home' : '');
   document.querySelectorAll('.tabbar a').forEach((a) => {
     a.classList.toggle('on', a.dataset.tab === section);
-    // sembunyikan tab menu yang tidak boleh diakses akun ini
-    const menu = MENUS.find((m) => m.key === a.dataset.tab);
-    a.classList.toggle('hidden', Boolean(menu) && !can(menu.key));
+    const sec = TAB_SECTIONS.find((s) => s.tab === a.dataset.tab);
+    if (!sec) return;
+    // sembunyikan tab yang tak satu pun menunya boleh diakses; arahkan ke menu yang boleh
+    const allowed = sec.menus.find(([key]) => can(key));
+    a.classList.toggle('hidden', !allowed);
+    if (allowed) a.setAttribute('href', allowed[1]);
   });
 }
 

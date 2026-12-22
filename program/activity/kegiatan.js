@@ -8,6 +8,7 @@ import { today, toISODate } from '../../service/format.service.js';
 import * as act from '../../service/activity.service.js';
 import { todoRow } from '../shared/todo-row.js';
 import * as rcp from '../../service/recipe.service.js';
+import { can } from '../../service/access.service.js';
 
 const DAY_LONG = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const MONTH_LONG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -47,7 +48,7 @@ export default {
       const timed = list.filter((t) => t.time);
 
       el.innerHTML = `
-        ${pageHeader({ title: 'Activities', subtitle: longLabel(date), emoji: '✅', tone: 'sky', back: '#/' })}
+        ${pageHeader({ title: 'Activities', subtitle: longLabel(date), emoji: '✅', tone: 'sky', back: can('kalender') ? '#/kalender' : '' })}
 
         <section class="week">
           <button class="icon-btn icon-btn--sm" data-week="-7" aria-label="Minggu sebelumnya">‹</button>

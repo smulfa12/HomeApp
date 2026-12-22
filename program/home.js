@@ -1,8 +1,9 @@
 /**
- * Beranda — ringkasan inventory & keuangan, akses cepat ke dua menu utama.
+ * Beranda — agenda "Hari ini" (kegiatan, ritual, jurnal), tagihan, ringkasan uang
+ * & belanja, dan satu tombol Catat untuk semua input.
  */
 import { esc, eyeButton } from '../service/ui.service.js';
-import { rupiahShort, thisMonth, monthLabel } from '../service/format.service.js';
+import { rupiahShort } from '../service/format.service.js';
 import * as inv from '../service/inventory.service.js';
 import * as fin from '../service/finance.service.js';
 import { syncState, onSyncChange } from '../service/sync.service.js';
@@ -15,6 +16,9 @@ import * as bill from '../service/bill.service.js';
 import * as hl from '../service/health.service.js';
 import * as dt from '../service/diet.service.js';
 import { billRow, openPaySheet } from './finance/tagihan.js';
+import * as care from '../service/care.service.js';
+import { careSheet } from './calendar/care.js';
+import { openCatatSheet } from './shared/section.js';
 
 function greeting() {
   const h = new Date().getHours();
@@ -23,6 +27,8 @@ function greeting() {
   if (h < 18) return ['Selamat sore', '🌇'];
   return ['Selamat malam', '🌙'];
 }
+
+const rerender = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
 
 export default {
   path: '/',
@@ -39,57 +45,43 @@ export default {
       st.mode === 'cloud' ? `${SYNC_LABEL[st.status] || SYNC_LABEL.idle}${st.pending ? ` · ${st.pending} antri` : ''}` : '';
     const SYNC_LABEL = { synced: '☁️ Tersinkron', syncing: '🔄 Sinkron…', offline: '📴 Offline', error: '⚠️ Gagal sinkron', idle: '☁️ Online' };
 
-    const goals = fin.listGoals().slice(0, 3);
-    const goalsHtml = goals.length && can('finance')
-      ? `<a class="card goal-mini" href="#/finance/target">
-          <div class="card__head"><h2>🐷 Savings Goals</h2><span class="link">Semua ›</span></div>
-          ${goals
-            .map((g) => {
-              const p = fin.goalProgress(g);
-              return `<div class="goal-mini__row">
-                <div class="row between small"><span>${esc(g.icon || '🐷')} <b>${esc(g.name)}</b></span><b>${p.pct}%</b></div>
-                <div class="goal-bar goal-bar--${p.done ? 'ok' : 'goal'} goal-bar--thin"><span style="width:${Math.min(p.pct, 100)}%"></span></div>
-              </div>`;
-            })
-            .join('')}
-        </a>`
-      : '';
-
-    // Kegiatan hari ini: yang belum selesai dulu (urut jam), maks. 4
-    const tasks = act.tasksForDate(today());
-    const doneCount = tasks.filter((t) => t.done).length;
-    const upcoming = [...tasks.filter((t) => !t.done), ...tasks.filter((t) => t.done)].slice(0, 4);
-    const todoHtml = !can('kegiatan') ? '' : `
-      <section class="card todo-home">
-        <div class="card__head">
-          <h2>✅ Today's Activities</h2>
-          <a class="link" href="#/kegiatan">${tasks.length ? `${doneCount}/${tasks.length} selesai ›` : 'Buka ›'}</a>
-        </div>
-        ${tasks.length
-          ? `<div class="bar"><span style="width:${Math.round((doneCount / tasks.length) * 100)}%"></span></div>
-             <ul class="todo-list">${upcoming.map((t) => todoRow(t, today(), { compact: true })).join('')}</ul>`
-          : `<p class="muted small">Belum ada kegiatan. <a class="link" href="#/kegiatan">Buat jadwal harian</a></p>`}
-      </section>`;
-
-    // Calendar: status siklus & jurnal hari ini (data pribadi akun ini)
-    let healthHtml = '';
-    if (can('kalender')) {
+    // Agenda hari ini: kegiatan + ritual skincare + jurnal (gabungan Activities & Calendar)
+    const tasks = can('kegiatan') ? act.tasksForDate(today()) : [];
+    const ordered = [...tasks.filter((t) => !t.done), ...tasks.filter((t) => t.done)];
+    const withCal = can('kalender');
+    const slots = withCal && care.hasSetup() ? care.SLOTS.map((s) => ({ ...s, p: care.progress(today(), s.key) })).filter((s) => s.p.total) : [];
+    const jr = withCal ? hl.getJournal(today()) : null;
+    const total = tasks.length + slots.length + (withCal ? 1 : 0);
+    const done = tasks.filter((t) => t.done).length + slots.filter((s) => s.p.done === s.p.total).length + (jr ? 1 : 0);
+    const extraRow = (attr, icon, title, sub, end) =>
+      `<li><button class="day-row" ${attr}><span class="day-row__ic tone-lavender">${icon}</span><span class="day-row__tx"><b>${title}</b><small>${sub}</small></span>${end}</button></li>`;
+    let infoLine = '';
+    if (withCal) {
       const ct = hl.cycleToday();
-      const jr = hl.getJournal(today());
       const dietPlan = dt.getPlan();
-      const cycleTxt = !ct
-        ? 'Lacak siklus menstruasi, jurnal perasaan & olahraga'
-        : ct.inPeriod ? `🩸 Haid · hari ke-${ct.cycleDay}`
-        : ct.late ? `🌸 Haid terlambat ${-ct.daysToNext} hari`
-        : `🌸 Hari ke-${ct.cycleDay} · haid berikutnya ${ct.daysToNext} hari lagi${ct.fertileNow ? ' · 🌱 masa subur' : ''}`;
-      healthHtml = `
-        <a class="card health-home" href="#/kalender">
-          <div class="card__head"><h2>🗓️ Calendar</h2><span class="link">Buka ›</span></div>
-          <p class="small">${cycleTxt}</p>
-          <p class="small muted">${jr ? `📝 Jurnal hari ini ${hl.moodIcon(jr)} sudah diisi` : '📝 Jurnal hari ini belum diisi — gimana perasaanmu?'}</p>
-          ${dietPlan ? `<p class="small muted diet-line">🥗 ${esc(dt.homeLine(dietPlan))}</p>` : ''}
-        </a>`;
+      infoLine = [
+        ct ? (ct.inPeriod ? `🩸 Haid hari ke-${ct.cycleDay}` : ct.late ? `🌸 Haid terlambat ${-ct.daysToNext} hari` : `🌸 Haid ±${ct.daysToNext} hari lagi${ct.fertileNow ? ' · 🌱 masa subur' : ''}`) : '',
+        dietPlan ? `🥗 ${esc(dt.homeLine(dietPlan))}` : '',
+      ].filter(Boolean).join(' · ');
     }
+    const agendaHtml = !total ? '' : `
+      <section class="card agenda todo-home">
+        <div class="card__head">
+          <h2>Hari ini</h2>
+          <span class="muted small">${done} dari ${total} selesai</span>
+        </div>
+        <div class="bar"><span style="width:${total ? Math.round((done / total) * 100) : 0}%"></span></div>
+        ${ordered.length ? `<ul class="todo-list">${ordered.slice(0, 6).map((t) => todoRow(t, today(), { compact: true })).join('')}</ul>` : ''}
+        ${withCal ? `<ul class="agenda-extra day-rows">
+          ${slots.map((s) => extraRow(`data-care="${s.key}"`, s.icon, s.label, `${s.p.done}/${s.p.total} langkah`, `<span class="badge badge--${s.p.done === s.p.total ? 'ok' : 'info'}">${s.p.done === s.p.total ? '✓' : `${s.p.done}/${s.p.total}`}</span>`)).join('')}
+          ${extraRow('data-journal', jr ? hl.moodIcon(jr) : '📝', 'Jurnal hari ini', jr ? 'sudah diisi' : 'gimana perasaanmu hari ini?', '<span class="day-row__go">›</span>')}
+        </ul>` : ''}
+        ${infoLine ? `<p class="small muted">${infoLine}</p>` : ''}
+        <div class="link-row">
+          ${can('kegiatan') ? `<a href="#/kegiatan">${tasks.length > 6 ? `Semua ${tasks.length} kegiatan` : 'Atur kegiatan'} ›</a>` : ''}
+          ${withCal ? '<a href="#/kalender">Calendar ›</a>' : ''}
+        </div>
+      </section>`;
 
     // Tagihan yang jatuh tempo ≤ 7 hari lagi / terlambat
     const dueBills = can('finance') ? bill.dueSoon(7) : [];
@@ -110,11 +102,12 @@ export default {
         </section>`
       : '';
 
-    const quick = [
-      ...(can('inventory') ? ['<a class="quick tone-mint" href="#/inventory/input"><span>' + glyph('📥') + '</span>Stock In</a>', '<a class="quick tone-peach" href="#/inventory/keluar"><span>' + glyph('📤') + '</span>Stock Out</a>'] : []),
-      ...(can('finance') ? ['<a class="quick tone-sky" href="#/finance/expense"><span>' + glyph('🧾') + '</span>Scan Receipt</a>', '<a class="quick tone-butter" href="#/finance/income"><span>' + glyph('💰') + '</span>Income</a>'] : []),
-    ];
     const menuCount = ['inventory', 'finance', 'kegiatan', 'kalender', 'resep'].filter(can).length;
+    const tiles = [
+      can('finance') && `<a class="home-tile tone-lavender" href="#/finance"><small>UANG BULAN INI</small><b>${rupiahShort(fs.net)}</b><span>masuk ${rupiahShort(fs.income)} · keluar ${rupiahShort(fs.expense)}</span></a>`,
+      can('inventory') && `<a class="home-tile tone-mint" href="#/inventory/belanja"><small>PERLU DIBELI</small><b>${is.lowStock} barang</b><span>${low.length ? esc(low.slice(0, 2).map((i) => i.name).join(', ')) + (is.lowStock > 2 ? ', …' : '') : 'stok aman'}${is.expiring ? ` · ${is.expiring} hampir kedaluwarsa` : ''}</span></a>`,
+    ].filter(Boolean);
+    const showFab = can('finance') || can('inventory');
 
     el.innerHTML = `
       <header class="home-head">
@@ -123,7 +116,7 @@ export default {
           <h1>Rumah<span class="accent-word">ku</span></h1>
           ${sync.mode === 'cloud' ? `<a class="sync-pill sync-pill--${sync.status}" href="#/settings" data-sync-pill>${pillHtml(sync)}</a>` : ''}
         </div>
-        <div class="row gap-sm">${can('finance') ? eyeButton() : ''}<a class="icon-btn" href="#/settings" aria-label="Pengaturan">${glyph('⚙️')}</a></div>
+        <div class="row gap-sm">${can('finance') ? eyeButton() : ''}<a class="icon-btn" href="#/settings" aria-label="Settings">${glyph('⚙️')}</a></div>
       </header>
 
       ${empty ? `
@@ -131,62 +124,30 @@ export default {
         👋 Data masih kosong. <a class="link" href="#/settings">Load Sample Data</a> untuk mencoba, atau langsung mulai input.
       </div>` : ''}
 
-      ${todoHtml}
-
-      ${healthHtml}
+      ${agendaHtml}
 
       ${billsHtml}
 
       ${depositHtml}
 
-      ${can('inventory') ? `<a class="big-card tone-mint" href="#/inventory">
-        <div class="big-card__top">
-          <span class="big-card__icon">${glyph('📦')}</span>
-          <div><h2>Home Inventory</h2><p>${is.totalItems} barang di ${is.locations} lokasi</p></div>
-          <span class="big-card__arrow">›</span>
-        </div>
-        <div class="big-card__stats">
-          <div><strong>${is.lowStock}</strong><small>stok menipis</small></div>
-          <div><strong>${is.expiring}</strong><small>segera kadaluarsa</small></div>
-        </div>
-      </a>` : ''}
-
-      ${can('finance') ? `<a class="big-card tone-lavender" href="#/finance">
-        <div class="big-card__top">
-          <span class="big-card__icon">${glyph('💰')}</span>
-          <div><h2>Home Finance</h2><p>${finPeriod.label}</p></div>
-          <span class="big-card__arrow">›</span>
-        </div>
-        <div class="big-card__stats">
-          <div><strong>${rupiahShort(fs.income)}</strong><small>pemasukan</small></div>
-          <div><strong>${rupiahShort(fs.expense)}</strong><small>pengeluaran</small></div>
-          <div><strong>${rupiahShort(fs.net)}</strong><small>selisih</small></div>
-        </div>
-      </a>` : ''}
-
-      ${quick.length ? `<h3 class="section-title">⚡ Quick Actions</h3>
-      <div class="quick-grid">${quick.join('')}</div>` : ''}
+      ${tiles.length ? `<div class="home-tiles">${tiles.join('')}</div>` : ''}
 
       ${menuCount ? '' : `<div class="notice tone-lavender">🔒 Akun ini belum diberi akses menu. Minta admin membuka menu lewat <b>Settings → Configure</b>.</div>`}
 
-      ${goalsHtml}
+      ${showFab ? `<button class="fab" data-catat aria-label="Catat"><b>＋</b>Catat</button>` : ''}`;
 
-      ${low.length && can('inventory') ? `
-      <section class="card">
-        <div class="card__head"><h2>🛒 To Buy</h2><a class="link" href="#/inventory/belanja">Semua (${is.lowStock})</a></div>
-        <ul class="mini-list">
-          ${low.map((i) => `<li><span>${inv.categoryInfo(i.category).emoji} ${esc(i.name)}</span><span class="badge badge--warn">sisa ${i.qty}</span></li>`).join('')}
-        </ul>
-      </section>` : ''}`;
+    el.querySelector('[data-catat]')?.addEventListener('click', () => openCatatSheet({ withStock: true }));
+    el.querySelectorAll('[data-care]').forEach((b) => b.addEventListener('click', () => careSheet(today(), b.dataset.care, { onChange: rerender })));
+    el.querySelector('[data-journal]')?.addEventListener('click', () => (location.hash = `#/kalender?d=${today()}`));
 
     el.querySelectorAll('[data-pay]').forEach((b) =>
-      b.addEventListener('click', () => openPaySheet(b.dataset.pay, b.dataset.month, () => window.dispatchEvent(new HashChangeEvent('hashchange'))))
+      b.addEventListener('click', () => openPaySheet(b.dataset.pay, b.dataset.month, () => rerender()))
     );
 
     el.querySelectorAll('[data-toggle]').forEach((b) =>
       b.addEventListener('click', () => {
         act.toggleDone(b.dataset.toggle, today());
-        window.dispatchEvent(new HashChangeEvent('hashchange')); // render ulang lewat router (listener lama dibersihkan)
+        rerender(); // render ulang lewat router (listener lama dibersihkan)
       })
     );
 

@@ -10,6 +10,7 @@ import { pageHeader, esc, toast, openSheet, confirmDialog } from '../../service/
 import { today, dateLabel, monthLabel, addMonths, thisMonth } from '../../service/format.service.js';
 import * as hl from '../../service/health.service.js';
 import * as act from '../../service/activity.service.js';
+import { isExercise } from '../../service/activity.service.js';
 import { can } from '../../service/access.service.js';
 import { dietTab } from './diet.js';
 import { exercisesOn, exerciseSheet, editExercise } from './exercise-sheet.js';
@@ -47,7 +48,7 @@ export default {
     const draw = () => {
       sessionStorage.setItem('cal-tab', tab);
       el.innerHTML = `
-        ${pageHeader({ title: 'Calendar', subtitle: 'Siklus, jurnal, olahraga & diet', emoji: '🗓️', tone: 'rose', back: '#/' })}
+        ${pageHeader({ title: 'Calendar', subtitle: 'Siklus, jurnal, olahraga & diet', emoji: '🗓️', tone: 'rose', back: '' })}
         <div class="cal-tabs" role="tablist">
           <button role="tab" class="${tab === 'kalender' ? 'on' : ''}" aria-selected="${tab === 'kalender'}" data-tab="kalender">🗓️ Kalender</button>
           <button role="tab" class="${tab === 'diet' ? 'on' : ''}" aria-selected="${tab === 'diet'}" data-tab="diet">🥗 Diet</button>
@@ -102,10 +103,11 @@ export default {
         </section>
         ${dayCard()}
         <section class="cal-more">
+          ${withActs ? '<a href="#/kegiatan">✅<span>Semua kegiatan<small>jadwal harian & rutin</small></span></a>' : ''}
           ${withActs ? '<a href="#/kalender/olahraga">📅<span>Jadwal olahraga<small>per minggu</small></span></a>' : ''}
           <a href="#/kalender/skincare">🧴<span>Jadwal skincare<small>${careOn && care.streak() ? `🔥 ${care.streak()} hari beruntun` : 'ritual pagi & malam'}</small></span></a>
           <button type="button" data-history>🩸<span>Riwayat siklus<small>${hl.listPeriods().length ? `${Math.min(hl.listPeriods().length, 12)} catatan terakhir` : 'catat haid sebelumnya'}</small></span></button>
-          <a href="#/kalender/laporan" class="${withActs ? '' : 'cal-more__wide'}">📋<span>Laporan jurnal<small>copy untuk dianalisa AI</small></span></a>
+          <a href="#/kalender/laporan" class="cal-more__wide">📋<span>Laporan jurnal<small>copy untuk dianalisa AI</small></span></a>
         </section>
         <p class="muted small center">🔒 Data siklus & jurnal hanya bisa dilihat akun ini. Prediksi hanya perkiraan — bukan alat medis / kontrasepsi.</p>`;
 
@@ -188,6 +190,7 @@ export default {
       const j = hl.getJournal(selected);
       const isPast = selected <= today();
       const tasks = withActs ? exercisesOn(selected) : [];
+      const others = withActs ? act.tasksForDate(selected).filter((t) => !isExercise(t)) : [];
       const sleepTxt = () => {
         if (!j?.wakeTime && !j?.sleepTime) return ['Bangun & tidur', 'belum dicatat'];
         const tg = hl.sleepTargets(selected, withActs ? act.tasksForDate : null);
@@ -204,9 +207,13 @@ export default {
       const [sT, sS] = sleepTxt();
       return `
         <section class="card" data-daycard>
-          <div class="card__head"><h2>${dayTitle(selected)}</h2>
+          <div class="card__head"><h2>${dayTitle(selected)}</h2>${withActs ? `<a class="link" href="#/kegiatan?date=${selected}">＋ Kegiatan</a>` : ''}
             ${selected === today() ? '<span class="badge badge--info">Hari ini</span>' : st ? `<span class="badge badge--${st === 'period' ? 'danger' : st === 'predicted' ? 'warn' : 'ok'}">${STATUS_TEXT[st][0]} ${STATUS_TEXT[st][1]}</span>` : ''}</div>
           <ul class="day-rows">
+            ${withActs ? others.map((t) => `<li class="day-row ${t.done ? 'is-done' : ''}">
+                  <a class="day-row__main" href="#/kegiatan?date=${selected}"><span class="day-row__ic tone-mint">${esc(t.icon || '✅')}</span><span class="day-row__tx"><b>${esc(t.title)}</b><small>${[t.time ? `${t.time}${t.endTime ? '–' + t.endTime : ''}` : 'kapan saja', t.who ? `👤 ${esc(t.who)}` : ''].filter(Boolean).join(' · ')}</small></span></a>
+                  <button class="cal-check ${t.done ? 'is-on' : ''}" data-toggle="${t.id}" ${isPast ? '' : 'disabled'} aria-label="Tandai ${esc(t.title)}">${t.done ? '✓' : ''}</button>
+                </li>`).join('') : ''}
             ${withActs ? (tasks.length
               ? tasks.map((t) => `<li class="day-row ${t.done ? 'is-done' : ''}">
                   <button class="day-row__main" data-ex-open="${t.id}"><span class="day-row__ic tone-sky">${esc(t.icon || '🏃')}</span><span class="day-row__tx"><b>${esc(t.title)}</b><small>${[t.time ? `${t.time}${t.endTime ? '–' + t.endTime : ''}` : '', stepCount(t.note)].filter(Boolean).join(' · ') || 'ketuk untuk detail'}</small></span></button>

@@ -13,7 +13,7 @@ export default {
   path: '/finance/akun',
   title: 'Manage Accounts',
   render(el, params) {
-    const back = params.from === 'settings' ? '#/settings' : params.from === 'neraca' ? '#/finance/neraca' : '#/finance';
+    const back = params.from === 'settings' ? '#/settings' : params.from === 'neraca' ? '#/finance/neraca' : '#/finance?tab=akun';
 
     const row = (a) => `
       <li class="acc-row ${a.archived ? 'acc-row--archived' : ''}" data-edit="${a.id}" role="button" tabindex="0">

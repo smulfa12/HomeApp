@@ -4,10 +4,11 @@
  * Mode Belanja (stok bertambah & pengeluaran dicatat saat "Selesai & Bayar").
  * Bisa dibagikan via WhatsApp.
  */
-import { pageHeader, esc, toast, emptyState, openSheet, bindMoneyInput } from '../../service/ui.service.js';
+import { esc, toast, emptyState, openSheet, bindMoneyInput } from '../../service/ui.service.js';
 import * as inv from '../../service/inventory.service.js';
 import * as shop from '../../service/shopping.service.js';
 import { number, rupiah, dateLabel, today, parseNumber } from '../../service/format.service.js';
+import { inventoryTabs, openScanSheet } from '../shared/section.js';
 
 export default {
   path: '/inventory/belanja',
@@ -22,7 +23,15 @@ export default {
       list.forEach((i) => (byCat[i.category] ||= []).push(i));
 
       el.innerHTML = `
-        ${pageHeader({ title: 'Shopping List', subtitle: 'Barang yang stoknya di bawah minimum', emoji: '🛒', tone: 'rose', back: '#/inventory' })}
+        <header class="page-head tone-mint">
+          <div class="page-head__text"><h1>Inventory</h1><p>Belanja: stok di bawah minimum</p></div>
+          <button class="head-action" data-scan><b>＋</b>Scan</button>
+        </header>
+        ${inventoryTabs('belanja', { lowStock: list.length })}
+        <div class="row gap-sm">
+          <a class="btn btn--primary grow" href="#/inventory/mode-belanja">🛍️ Mulai belanja${shop.sessionCount() ? ` (${shop.sessionCount()})` : ''}</a>
+          <a class="btn btn--soft grow" href="#/inventory/riwayat-belanja">🧾 Riwayat</a>
+        </div>
         ${
           !list.length
             ? `<div class="card">${emptyState('🎉', 'Semua stok aman!', 'Tidak ada barang di bawah minimum stok.', `<a class="btn btn--soft" href="#/inventory/opname">Lakukan Stock Opname</a>`)}</div>`
@@ -70,6 +79,7 @@ export default {
         list.map((i, n) => `${n + 1}. ${i.name} — ${number(i.needed)} ${i.unit}${i.price ? ` (≈ ${rupiah(cost(i))})` : ''}`).join('\n') +
         (estimate ? `\n\nEstimasi: ${rupiah(estimate)}` : '');
 
+      el.querySelector('[data-scan]').addEventListener('click', openScanSheet);
       el.querySelector('[data-share]')?.addEventListener('click', () => {
         window.open(`https://wa.me/?text=${encodeURIComponent(text())}`, '_blank');
       });

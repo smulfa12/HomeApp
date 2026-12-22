@@ -15,7 +15,7 @@ export default {
     let range;
 
     el.innerHTML = `
-      ${pageHeader({ title: 'Shopping History', subtitle: 'Catatan setiap kali belanja', emoji: '🧾', tone: 'sky', back: '#/inventory' })}
+      ${pageHeader({ title: 'Shopping History', subtitle: 'Catatan setiap kali belanja', emoji: '🧾', tone: 'sky', back: '#/inventory/belanja' })}
       <a class="btn btn--peach btn--block" href="#/inventory/mode-belanja">🛍️ ${shop.hasSession() ? `Lanjutkan belanja (${shop.sessionCount()} di keranjang)` : 'Mulai Belanja'}</a>
       <div data-period></div>
       <div data-content></div>`;
