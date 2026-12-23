@@ -96,10 +96,14 @@ async function swReady() {
 /** Pesan error yang mudah dipahami. */
 function pushError(err) {
   const m = String(err?.message || err || '');
+  if (err?.template || err?.status >= 500) return 'Isi fungsi "rumahku-push" belum diganti — tempel seluruh isi supabase/functions/rumahku-push/index.ts lalu Deploy';
   if (err?.status === 404 || /not found|404/i.test(m)) return 'Fungsi server "rumahku-push" belum di-deploy';
   if (/push_subscribe|PGRST202|does not exist|schema cache/i.test(m)) return 'Database perlu SQL 023 (Web Push)';
   if (err?.status === 401 || /JWT|Invalid token/i.test(m)) return 'Matikan "Verify JWT" di fungsi rumahku-push';
-  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Tidak ada internet';
+  if (/Failed to fetch|NetworkError|Load failed|fetch/i.test(m)) {
+    // Browser hanya bilang "Load failed" bila server menolak / tidak ada: biasanya fungsi belum di-deploy atau Verify JWT masih nyala
+    return navigator.onLine === false ? 'Tidak ada internet' : 'Fungsi server "rumahku-push" tidak bisa dihubungi — pastikan sudah di-deploy & "Verify JWT" dimatikan';
+  }
   if (/permission denied|NotAllowed/i.test(m)) return 'Browser menolak pendaftaran push — cek izin notifikasi situs ini';
   if (/push service|AbortError|not available/i.test(m)) return 'Layanan push browser tidak tersedia — coba Chrome atau buka dari Home Screen';
   return m || 'Gagal mendaftar push';
@@ -119,6 +123,7 @@ export async function syncPush({ force = false } = {}) {
   try {
     const reg = await swReady();
     const { publicKey } = await db.callFunction(PUSH_FN, { query: '?key' });
+    if (!publicKey) throw Object.assign(new Error('template'), { template: true });
     let sub = await reg.pushManager.getSubscription();
     if (sub && !sameKey(sub.options?.applicationServerKey, publicKey)) {
       await sub.unsubscribe(); // kunci server berganti → daftar ulang

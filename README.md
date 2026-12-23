@@ -233,6 +233,7 @@ mengecek tiap 5 menit dan mengirim notifikasi ke HP walau aplikasi ditutup. Grat
 1. **SQL Editor** → jalankan `service/database/023_web_push.sql`.
 2. **Edge Functions** → **Deploy a new function** → **Via Editor** → nama: `rumahku-push`.
    Hapus isi contoh, tempel seluruh isi `supabase/functions/rumahku-push/index.ts`, lalu **Deploy**.
+   (Cek: membuka `https://<project>.supabase.co/functions/v1/rumahku-push?key` tidak boleh menjawab "Hello" — itu tanda isi contoh belum diganti.)
 3. Di fungsi `rumahku-push` → **Details** → matikan **Verify JWT with legacy secret** → simpan.
    (Fungsi memeriksa sendiri: jadwal memakai kode rahasia di Vault, notifikasi uji memakai login.)
 4. Di aplikasi: **Settings → Notifications** → nyalakan. Status harus

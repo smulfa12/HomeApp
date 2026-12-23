@@ -179,9 +179,11 @@ export async function accessToken() {
 /** Panggil Edge Function. `query`: mis. '?key'. Gagal / belum di-deploy → error. */
 export async function callFunction(name, { query = '', body } = {}) {
   if (!isConfigured()) throw new Error('Supabase belum dikonfigurasi');
+  const token = await accessToken().catch(() => '');
   const res = await fetch(`${SUPABASE_URL}/functions/v1/${name}${query}`, {
     method: body ? 'POST' : 'GET',
-    headers: { apikey: SUPABASE_ANON_KEY, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    // Token login ikut dikirim: fungsi tetap bisa dipanggil walau "Verify JWT" lupa dimatikan
+    headers: { apikey: SUPABASE_ANON_KEY, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
