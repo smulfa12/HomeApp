@@ -96,6 +96,7 @@ async function swReady() {
 /** Pesan error yang mudah dipahami. */
 function pushError(err) {
   const m = String(err?.message || err || '');
+  if (err?.template || err?.status >= 500) return 'Isi fungsi "rumahku-push" belum diganti — tempel seluruh isi supabase/functions/rumahku-push/index.ts lalu Deploy';
   if (err?.status === 404 || /not found|404/i.test(m)) return 'Fungsi server "rumahku-push" belum di-deploy';
   if (/push_subscribe|PGRST202|does not exist|schema cache/i.test(m)) return 'Database perlu SQL 023 (Web Push)';
   if (err?.status === 401 || /JWT|Invalid token/i.test(m)) return 'Matikan "Verify JWT" di fungsi rumahku-push';
@@ -122,6 +123,7 @@ export async function syncPush({ force = false } = {}) {
   try {
     const reg = await swReady();
     const { publicKey } = await db.callFunction(PUSH_FN, { query: '?key' });
+    if (!publicKey) throw Object.assign(new Error('template'), { template: true });
     let sub = await reg.pushManager.getSubscription();
     if (sub && !sameKey(sub.options?.applicationServerKey, publicKey)) {
       await sub.unsubscribe(); // kunci server berganti → daftar ulang
