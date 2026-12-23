@@ -5,10 +5,13 @@
  *  - 🥫 barang segera kedaluwarsa (≤ 3 hari)
  *  - 🛒 stok menipis
  *
- * Dicek saat aplikasi dibuka, saat kembali ke aplikasi, dan tiap menit selama
- * aplikasi masih terbuka / di latar belakang. Saat aplikasi ditutup penuh,
- * HP tidak bisa diberi pengingat tanpa server push.
- * Pengaturan disimpan per HP (bukan di database).
+ * Dua jalur:
+ *  1. Di HP: dicek saat aplikasi dibuka, saat kembali ke aplikasi, dan tiap menit
+ *     selama aplikasi terbuka.
+ *  2. Web Push (SQL 023 + Edge Function supabase/functions/rumahku-push): server
+ *     mengecek tiap 5 menit & mengirim walau aplikasi ditutup. Kunci & judulnya sama
+ *     dengan jalur 1, jadi notifikasi yang sama saling menimpa (tidak dobel).
+ * Pengaturan disimpan per HP; jenis yang dimatikan ikut dikirim ke server.
  */
 import { today, rupiah } from './format.service.js';
 import { can } from './access.service.js';
@@ -17,6 +20,7 @@ import * as act from './activity.service.js';
 import * as bill from './bill.service.js';
 import * as use from './inuse.service.js';
 import * as fin from './finance.service.js';
+import * as db from './database.service.js';
 
 const SETTINGS_KEY = 'rumahku-notify';
 const SENT_KEY = 'rumahku-notified';
@@ -47,10 +51,123 @@ export async function enable() {
   if (result !== 'granted') throw new Error('Izin notifikasi ditolak. Buka pengaturan situs di browser untuk mengizinkan.');
   saveSettings({ ...getSettings(), enabled: true });
   check();
+  if (pushSupported()) await syncPush({ force: true }).catch(() => {}); // gagal → tetap jalan di HP
   return true;
 }
 
-export const disable = () => saveSettings({ ...getSettings(), enabled: false });
+export function disable() {
+  saveSettings({ ...getSettings(), enabled: false });
+  if (pushSupported()) unsubscribePush().catch(() => {});
+}
+
+/** Ubah satu jenis pengingat (ikut dikirim ke server push). */
+export function setType(key, on) {
+  const cur = getSettings();
+  saveSettings({ ...cur, types: { ...cur.types, [key]: on } });
+  if (cur.enabled && pushSupported()) syncPush({ force: true }).catch(() => {});
+}
+
+/* ---------- Web Push (server) ---------- */
+
+const PUSH_FN = 'rumahku-push';
+const PUSH_KEY = 'rumahku-push';
+let pushState = { ok: false, error: '', checked: false };
+export const pushInfo = () => ({ ...pushState });
+
+export const pushSupported = () => isSupported() && 'serviceWorker' in navigator && 'PushManager' in window && db.isConfigured();
+
+const b64ToBytes = (b64) => {
+  const s = atob((b64 + '='.repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+};
+const sameKey = (buf, b64) => {
+  if (!buf) return false;
+  const a = new Uint8Array(buf);
+  const b = b64ToBytes(b64);
+  return a.length === b.length && a.every((x, i) => x === b[i]);
+};
+
+async function swReady() {
+  const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(() => rej(new Error('Service worker belum siap — buka ulang aplikasi')), 8000))]);
+  if (!reg?.pushManager) throw new Error('HP ini belum mendukung Web Push');
+  return reg;
+}
+
+/** Pesan error yang mudah dipahami. */
+function pushError(err) {
+  const m = String(err?.message || err || '');
+  if (err?.status === 404 || /not found|404/i.test(m)) return 'Fungsi server "rumahku-push" belum di-deploy';
+  if (/push_subscribe|PGRST202|does not exist|schema cache/i.test(m)) return 'Database perlu SQL 023 (Web Push)';
+  if (err?.status === 401 || /JWT|Invalid token/i.test(m)) return 'Matikan "Verify JWT" di fungsi rumahku-push';
+  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Tidak ada internet';
+  if (/permission denied|NotAllowed/i.test(m)) return 'Browser menolak pendaftaran push — cek izin notifikasi situs ini';
+  if (/push service|AbortError|not available/i.test(m)) return 'Layanan push browser tidak tersedia — coba Chrome atau buka dari Home Screen';
+  return m || 'Gagal mendaftar push';
+}
+
+/**
+ * Daftarkan HP ini ke server push (dan perbarui jenis pengingat & zona waktu).
+ * Dipanggil saat notifikasi dinyalakan, saat jenis diubah, dan saat aplikasi dibuka (maks. 2× sehari).
+ */
+export async function syncPush({ force = false } = {}) {
+  if (!pushSupported()) return pushInfo();
+  const last = JSON.parse(localStorage.getItem(PUSH_KEY) || 'null');
+  if (!force && last?.at && Date.now() - last.at < 12 * 3600000) {
+    pushState = { ok: true, error: '', checked: true };
+    return pushInfo();
+  }
+  try {
+    const reg = await swReady();
+    const { publicKey } = await db.callFunction(PUSH_FN, { query: '?key' });
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && !sameKey(sub.options?.applicationServerKey, publicKey)) {
+      await sub.unsubscribe(); // kunci server berganti → daftar ulang
+      sub = null;
+    }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) });
+    const j = sub.toJSON();
+    const off = Object.fromEntries(Object.entries(getSettings().types).filter(([, v]) => v === false));
+    await db.rpc('push_subscribe', {
+      p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_types: off,
+      p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jakarta', p_user_agent: navigator.userAgent,
+    });
+    localStorage.setItem(PUSH_KEY, JSON.stringify({ endpoint: j.endpoint, at: Date.now() }));
+    pushState = { ok: true, error: '', checked: true };
+  } catch (err) {
+    localStorage.removeItem(PUSH_KEY);
+    pushState = { ok: false, error: pushError(err), checked: true };
+  }
+  return pushInfo();
+}
+
+export async function unsubscribePush() {
+  localStorage.removeItem(PUSH_KEY);
+  pushState = { ok: false, error: '', checked: true };
+  const reg = await swReady();
+  const sub = await reg.pushManager.getSubscription();
+  if (!sub) return;
+  await db.rpc('push_unsubscribe', { p_endpoint: sub.endpoint }).catch(() => {});
+  await sub.unsubscribe();
+}
+
+/** Status di server: { registered, lastOk, failCount } atau null. */
+export async function pushStatus() {
+  const reg = await swReady();
+  const sub = await reg.pushManager.getSubscription();
+  if (!sub) return null;
+  const [row] = (await db.rpc('push_status', { p_endpoint: sub.endpoint })) || [];
+  return row ? { registered: row.registered, lastOk: row.last_ok, failCount: row.fail_count } : null;
+}
+
+/** Notifikasi uji lewat server (bukti push jalan walau aplikasi ditutup). */
+export async function sendPushTest() {
+  const reg = await swReady();
+  const sub = await reg.pushManager.getSubscription();
+  if (!sub) throw new Error('HP ini belum terdaftar ke server push');
+  const r = await db.callFunction(PUSH_FN, { body: { run: 'test', token: await db.accessToken(), endpoint: sub.endpoint } });
+  if (!r.sent) throw new Error('Server belum bisa mengirim ke HP ini — coba matikan & nyalakan notifikasi');
+  return r;
+}
 
 /** Tampilkan satu notifikasi (lewat service worker supaya bisa diketuk membuka halaman). */
 export async function show(title, body, { tag, url = '#/' } = {}) {
@@ -156,6 +273,10 @@ let timer = null;
 export function startNotifications() {
   if (!isSupported()) return;
   check();
+  if (getSettings().enabled && permission() === 'granted' && pushSupported()) {
+    syncPush().catch(() => {});
+    navigator.serviceWorker.addEventListener('message', (e) => e.data?.type === 'push-resubscribe' && syncPush({ force: true }).catch(() => {}));
+  }
   clearInterval(timer);
   timer = setInterval(check, 60000);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && check());

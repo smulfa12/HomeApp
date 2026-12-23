@@ -2,7 +2,7 @@
  * Service Worker — supaya aplikasi bisa dibuka tanpa internet.
  * Naikkan VERSION setiap kali ada perubahan file agar cache diperbarui.
  */
-const VERSION = 'rumahku-v67';
+const VERSION = 'rumahku-v68';
 const CORE = [
   './',
   './index.html',
@@ -167,4 +167,28 @@ self.addEventListener('notificationclick', (e) => {
       return self.clients.openWindow(url);
     })
   );
+});
+
+// Web Push dari server (Edge Function rumahku-push): tampil walau aplikasi ditutup
+self.addEventListener('push', (e) => {
+  let d = {};
+  try {
+    d = e.data ? e.data.json() : {};
+  } catch {
+    d = { body: e.data ? e.data.text() : '' };
+  }
+  e.waitUntil(
+    self.registration.showNotification(d.title || '🏡 Rumahku', {
+      body: d.body || '',
+      tag: d.tag || undefined, // kunci sama dengan pengingat dari aplikasi → saling menimpa, tidak dobel
+      icon: 'style/assets/icon-192.png',
+      badge: 'style/assets/icon-192.png',
+      data: { url: d.url || '#/' },
+    })
+  );
+});
+
+// Alamat push diganti browser → beri tahu aplikasi supaya mendaftar ulang saat dibuka
+self.addEventListener('pushsubscriptionchange', () => {
+  self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => list.forEach((c) => c.postMessage({ type: 'push-resubscribe' })));
 });
