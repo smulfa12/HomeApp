@@ -151,7 +151,7 @@ Jalankan file yang belum pernah dijalankan, berurutan, di **SQL Editor** Supabas
 
 | File | Isi |
 |---|---|
-| `schema.sql` | skema awal (sudah termasuk migrasi 002–007; project baru: jalankan ini lalu `008`, `009`, `010`, `011`, `012`, `013`, `014`, `015`, `016` & `017`) |
+| `schema.sql` | skema awal (sudah termasuk migrasi 002–007; project baru: jalankan ini lalu `008` sampai `023` berurutan) |
 | `002_akun_uang.sql` | ikon, nomor rekening, catatan & arsip untuk dompet/rekening |
 | `003_transfer.sql` | transfer antar dompet / rekening (+ biaya admin) |
 | `004_target_tabungan.sql` | target tabungan (dikaitkan ke satu / beberapa rekening) |
@@ -168,6 +168,12 @@ Jalankan file yang belum pernah dijalankan, berurutan, di **SQL Editor** Supabas
 | `015_cicilan.sql` | tagihan Bills ditautkan ke akun hutang (KPR, kendaraan) untuk bayar cicilan |
 | `016_simulasi_kpr.sql` | simulasi & jadwal angsuran pinjaman (menu Loans) |
 | `017_kalender_kesehatan.sql` | menu Calendar: siklus menstruasi, jurnal kesehatan (data pribadi per akun) |
+| `018_jam_tidur.sql` | jurnal: realisasi jam bangun & jam tidur |
+| `019_program_diet.sql` | program diet (Calendar → Diet) |
+| `020_lingkar_tubuh.sql` | program diet: lingkar perut, perut bawah & lengan + target lingkar |
+| `021_ritual_skincare.sql` | ritual skincare & body care pagi / malam |
+| `022_skincare_rotasi.sql` | jadwal skincare: rotasi, periode, takaran, vitamin |
+| `023_web_push.sql` | **Web Push**: pengingat tetap datang walau aplikasi ditutup (lihat bagian Web Push) |
 
 Kalau aplikasi versi baru dipakai sebelum SQL-nya dijalankan, perubahan tetap aman tersimpan di HP
 (menu Atur menampilkan pesan "Database perlu diperbarui") dan otomatis terkirim setelah SQL dijalankan.
@@ -219,6 +225,29 @@ dan (setelah `008`) hanya untuk menu yang boleh dibuka akun tersebut.
 - Menu tanpa akses disembunyikan dari tab bar & Home, dan datanya ditolak oleh database (RLS).
 - Restore, Load Sample Data & Delete All Data hanya untuk Admin.
 - Tambah akun: Supabase → Authentication → Users → **Add user**.
+
+### 🔔 Web Push (pengingat saat aplikasi ditutup)
+Tanpa ini, pengingat hanya muncul selama aplikasi terbuka. Dengan Web Push, server Supabase
+mengecek tiap 5 menit dan mengirim notifikasi ke HP walau aplikasi ditutup. Gratis di paket free.
+
+1. **SQL Editor** → jalankan `service/database/023_web_push.sql`.
+2. **Edge Functions** → **Deploy a new function** → **Via Editor** → nama: `rumahku-push`.
+   Hapus isi contoh, tempel seluruh isi `supabase/functions/rumahku-push/index.ts`, lalu **Deploy**.
+3. Di fungsi `rumahku-push` → **Details** → matikan **Verify JWT with legacy secret** → simpan.
+   (Fungsi memeriksa sendiri: jadwal memakai kode rahasia di Vault, notifikasi uji memakai login.)
+4. Di aplikasi: **Settings → Notifications** → nyalakan. Status harus
+   "✅ Server push aktif". Tekan **Kirim notifikasi uji**, tutup aplikasi, dan notifikasi tetap datang.
+   Lakukan di tiap HP anggota keluarga.
+
+Catatan:
+- Tidak ada kunci yang perlu diisi. Kunci VAPID dibuat otomatis saat HP pertama mendaftar,
+  disimpan di tabel `push_keys`, dan jadwal pg_cron `rumahku-push` dipasang otomatis.
+- **iPhone**: wajib iOS 16.4+ dan Rumahku dibuka dari ikon di **Home Screen** (Safari → Bagikan → Tambahkan ke Layar Utama).
+- Yang dikirim: tagihan, deposito, kegiatan, kedaluwarsa & stok, sesuai jenis yang dicentang dan akses menu akun.
+  Data pribadi Calendar (siklus, jurnal, diet, skincare) tidak dibaca server.
+- Pengingat harian dikirim jam 07.00–22.00 waktu HP; kegiatan 15 menit sebelum mulai. Pengecekan di HP
+  tetap jalan sebagai cadangan; notifikasi yang sama tidak muncul dobel.
+- Project Supabase gratis dijeda setelah ±1 minggu tanpa aktivitas. Selama aplikasi rutin dibuka, aman.
 
 ## 🚀 Menjalankan
 

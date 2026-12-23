@@ -207,8 +207,11 @@ export default {
             : ''}
         ${on ? `
           <div class="notif-types">${types.map((t) => `<label class="switch-row"><input type="checkbox" data-notif-type="${t.key}" ${s.types[t.key] !== false ? 'checked' : ''} /> <span>${t.icon} ${t.label}</span></label>`).join('')}</div>
+          <div class="push-status" data-push>${pushLine()}</div>
           <button class="btn btn--soft btn--block" data-notif-test>🔔 Kirim notifikasi uji</button>` : ''}
-        <p class="small muted">Pengingat muncul selama aplikasi terbuka atau berjalan di latar belakang. Bila aplikasi ditutup penuh, pengingat dikirim saat aplikasi dibuka lagi. Pengaturan ini khusus HP ini.</p>`;
+        <p class="small muted">${notif.pushSupported()
+          ? 'Dengan server push aktif, pengingat tetap datang walau aplikasi ditutup (tagihan, stok & kedaluwarsa jam 07.00–22.00; kegiatan 15 menit sebelumnya).'
+          : 'Pengingat muncul selama aplikasi terbuka atau berjalan di latar belakang. Bila aplikasi ditutup penuh, pengingat dikirim saat aplikasi dibuka lagi.'} Pengaturan ini khusus HP ini.</p>`;
 
       notifBox.querySelector('[data-notif-on]')?.addEventListener('change', async (e) => {
         try {
@@ -222,15 +225,38 @@ export default {
         drawNotif();
       });
       notifBox.querySelectorAll('[data-notif-type]').forEach((c) =>
-        c.addEventListener('change', () => {
-          const cur = notif.getSettings();
-          notif.saveSettings({ ...cur, types: { ...cur.types, [c.dataset.notifType]: c.checked } });
-        })
+        c.addEventListener('change', () => notif.setType(c.dataset.notifType, c.checked))
       );
-      notifBox.querySelector('[data-notif-test]')?.addEventListener('click', () =>
-        notif.show('🏡 Rumahku', 'Notifikasi berhasil! Pengingat akan muncul seperti ini.', { tag: 'test' }).then(() => toast('Terkirim — cek bilah notifikasi HP'))
-      );
+      notifBox.querySelector('[data-notif-test]')?.addEventListener('click', async () => {
+        if (notif.pushInfo().ok) {
+          try {
+            await notif.sendPushTest();
+            toast('Terkirim dari server — cek bilah notifikasi HP');
+          } catch (err) {
+            toast(err.message, 'error');
+          }
+          return;
+        }
+        notif.show('🏡 Rumahku', 'Notifikasi berhasil! Pengingat akan muncul seperti ini.', { tag: 'test' }).then(() => toast('Terkirim — cek bilah notifikasi HP'));
+      });
+      notifBox.querySelector('[data-push-retry]')?.addEventListener('click', async () => {
+        notifBox.querySelector('[data-push]').innerHTML = '<span class="muted">⏳ Mendaftar ke server push…</span>';
+        await notif.syncPush({ force: true });
+        drawNotif();
+      });
+      if (on && notif.pushSupported() && !notif.pushInfo().checked) notif.syncPush().then(drawNotif);
     };
+    // Baris status server push
+    const pushLine = () => {
+      if (!notif.pushSupported()) return cloudPushHint();
+      const p = notif.pushInfo();
+      if (!p.checked) return '<span class="muted">⏳ Memeriksa server push…</span>';
+      if (p.ok) return '<span class="text-ok">✅ Server push aktif — pengingat datang walau aplikasi ditutup</span>';
+      return `<span class="text-warn">⚠️ Server push belum aktif: ${esc(p.error)}</span>
+        ${isAdmin() ? '<small class="muted">Admin: jalankan SQL 023 & deploy fungsi rumahku-push (README → Web Push).</small>' : ''}
+        <button class="btn btn--ghost btn--sm" data-push-retry>Coba lagi</button>`;
+    };
+    const cloudPushHint = () => (cloud ? '<span class="muted">📵 HP / browser ini belum mendukung server push. Di iPhone: pasang Rumahku ke Home Screen (iOS 16.4+).</span>' : '');
     drawNotif();
 
     return stop;

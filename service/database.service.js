@@ -162,6 +162,33 @@ const must = ({ data, error }) => {
   return data;
 };
 
+/* ---------- Fungsi database & Edge Function (Web Push) ---------- */
+
+/** Panggil fungsi SQL (rpc) dengan akses akun yang login. */
+export async function rpc(name, args = {}) {
+  const c = await client();
+  return must(await c.rpc(name, args));
+}
+
+/** Token login sekarang (untuk Edge Function yang memeriksa akun sendiri). */
+export async function accessToken() {
+  const s = await getSession();
+  return s?.access_token || '';
+}
+
+/** Panggil Edge Function. `query`: mis. '?key'. Gagal / belum di-deploy → error. */
+export async function callFunction(name, { query = '', body } = {}) {
+  if (!isConfigured()) throw new Error('Supabase belum dikonfigurasi');
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/${name}${query}`, {
+    method: body ? 'POST' : 'GET',
+    headers: { apikey: SUPABASE_ANON_KEY, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || data.msg || data.message || `HTTP ${res.status}`), { status: res.status });
+  return data;
+}
+
 /* ---------- Auth ---------- */
 
 export async function getSession() {
