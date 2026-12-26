@@ -64,19 +64,26 @@ export default {
             <select class="input" name="unit">${options(inv.getUnits(), 'pcs')}</select>
           </label>
         </div>
+        <label class="field" data-expiry>
+          <span data-expiry-label>Tanggal kedaluwarsa 🍱</span>
+          <input class="input" name="expiry" type="date" />
+          <small class="muted hidden" data-expiry-old></small>
+        </label>
         <label class="field">
           <span>Kategori</span>
           <select class="input" name="category">
             ${options(inv.getCategories(), 'Makanan', { valueKey: 'name', labelKey: (c) => `${c.emoji} ${c.name}` })}
           </select>
         </label>
-        <label class="field" data-expiry>
-          <span>Tanggal kadaluarsa 🍱</span>
-          <input class="input" name="expiry" type="date" />
+        <label class="field">
+          <span>Kelompok stok <small class="muted">(opsional)</small></span>
+          <input class="input" name="stockGroup" list="group-list" maxlength="60" placeholder="cth. Kantong Sampah" />
+          <datalist id="group-list">${options(inv.stockGroups())}</datalist>
+          <small class="muted" data-group-hint>Untuk barang beda merek tapi sama kebutuhan. Minimum stok dihitung dari total semua merek di kelompok.</small>
         </label>
         <div class="grid-2">
           <label class="field">
-            <span>Minimum stok</span>
+            <span data-min-label>Minimum stok</span>
             <input class="input" name="minStock" type="number" inputmode="decimal" min="0" step="any" value="1" />
           </label>
           <label class="field">
@@ -113,11 +120,28 @@ export default {
     form.category.addEventListener('change', toggleExpiry);
 
     const fill = (item) => {
-      ['barcode', 'name', 'unit', 'category', 'expiry', 'minStock', 'location', 'price'].forEach((k) => {
+      ['barcode', 'name', 'unit', 'category', 'expiry', 'minStock', 'location', 'price', 'stockGroup'].forEach((k) => {
         if (form[k] && item[k] != null) form[k].value = item[k] || '';
       });
       toggleExpiry();
+      groupInfo();
     };
+
+    // Info kelompok: anggota lain, total stok & minimum gabungan
+    const hint = el.querySelector('[data-group-hint]');
+    const minLabel = el.querySelector('[data-min-label]');
+    const defaultHint = hint.textContent;
+    const groupInfo = () => {
+      const g = form.stockGroup.value.trim();
+      const self = editing?.id || restockOf?.id;
+      const others = inv.groupMembers(g).filter((m) => m.id !== self);
+      minLabel.textContent = others.length ? 'Minimum stok kelompok' : 'Minimum stok';
+      if (!g || !others.length) return (hint.textContent = g ? 'Kelompok baru. Beri nama yang sama di merek lain.' : defaultHint);
+      const total = others.reduce((t, m) => t + (Number(m.qty) || 0), 0);
+      hint.textContent = `Satu kelompok dengan ${others.map((m) => m.name).join(', ')} (stok ${number(total)}). Minimum berlaku untuk total.`;
+      if (!editing && !restockOf && form.minStock.value === '1') form.minStock.value = inv.groupMin(g) || 1;
+    };
+    form.stockGroup.addEventListener('input', groupInfo);
 
     if (editing) {
       fill(editing);
@@ -131,6 +155,12 @@ export default {
       if (restockOf) {
         fill(restockOf);
         form.qty.value = 1;
+        // tanggal untuk stok yang baru dibeli; kosong = tanggal lama tetap dipakai
+        form.expiry.value = '';
+        el.querySelector('[data-expiry-label]').textContent = 'Kedaluwarsa stok baru 🍱';
+        const old = el.querySelector('[data-expiry-old]');
+        old.textContent = restockOf.expiry && restockOf.qty > 0 ? `Stok lama: ${restockOf.expiry.split('-').reverse().join('/')} · kosongkan bila sama` : 'Kosongkan bila tidak ada tanggal';
+        old.classList.remove('hidden');
         qtyLabel.textContent = 'Tambah stok sebanyak *';
         notice.innerHTML = `✨ <strong>${esc(restockOf.name)}</strong> sudah terdaftar (stok ${number(restockOf.qty)} ${esc(restockOf.unit)}). Isi jumlah yang ingin ditambahkan.`;
         notice.classList.remove('hidden');
@@ -172,7 +202,10 @@ export default {
           restockOf = null;
           qtyLabel.textContent = 'Jumlah stok *';
           notice.classList.add('hidden');
+          el.querySelector('[data-expiry-label]').textContent = 'Tanggal kedaluwarsa 🍱';
+          el.querySelector('[data-expiry-old]').classList.add('hidden');
           toggleExpiry();
+          groupInfo();
         }
       } catch (err) {
         toast(err.message, 'error');

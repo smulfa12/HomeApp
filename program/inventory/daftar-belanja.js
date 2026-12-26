@@ -57,8 +57,9 @@ export default {
                   <li>
                     <button class="check" data-buy="${i.id}" aria-label="Tandai ${esc(i.name)} sudah dibeli"></button>
                     <div class="grow">
-                      <div class="item-card__title">${esc(i.name)}</div>
-                      <div class="muted small">Sisa ${number(i.qty)} / min ${number(i.minStock)} ${esc(i.unit)}${i.location ? ` · 📍${esc(i.location)}` : ''}</div>
+                      <div class="item-card__title">${i.group ? `🔗 ${esc(i.group)}` : esc(i.name)}</div>
+                      ${i.group ? `<div class="small">Saran: <b>${esc(i.name)}</b>${i.alts.length ? ` <span class="muted">· atau ${esc(i.alts.join(' / '))}</span>` : ''}</div>` : ''}
+                      <div class="muted small">${i.group ? 'Total kelompok' : 'Sisa'} ${number(i.qty)} / min ${number(i.minStock)} ${esc(i.unit)}${i.location && !i.group ? ` · 📍${esc(i.location)}` : ''}</div>
                       ${i.price
                         ? `<button class="buy-cost" data-price="${i.id}">≈ <b>${rupiah(cost(i))}</b> <small>(@ ${rupiah(i.price)})</small></button>`
                         : `<button class="buy-cost buy-cost--empty" data-price="${i.id}">+ harga</button>`}
@@ -76,7 +77,7 @@ export default {
 
       const text = () =>
         `🛒 *Shopping List* (${dateLabel(today())})\n\n` +
-        list.map((i, n) => `${n + 1}. ${i.name} — ${number(i.needed)} ${i.unit}${i.price ? ` (≈ ${rupiah(cost(i))})` : ''}`).join('\n') +
+        list.map((i, n) => `${n + 1}. ${i.group ? `${i.group} (${[i.name, ...i.alts].join(' / ')})` : i.name} — ${number(i.needed)} ${i.unit}${i.price ? ` (≈ ${rupiah(cost(i))})` : ''}`).join('\n') +
         (estimate ? `\n\nEstimasi: ${rupiah(estimate)}` : '');
 
       el.querySelector('[data-scan]').addEventListener('click', openScanSheet);
@@ -122,12 +123,13 @@ export default {
 
       // Centang = masuk / keluar keranjang Mode Belanja
       const inCart = new Set(shop.getSession().items.map((i) => i.itemId));
+      const cartId = (item) => (item.memberIds || [item.id]).find((id) => inCart.has(id)); // kelompok: merek mana pun
       el.querySelectorAll('[data-buy]').forEach((b) => {
-        b.classList.toggle('check--on', inCart.has(b.dataset.buy));
+        const item = list.find((i) => i.id === b.dataset.buy);
+        b.classList.toggle('check--on', Boolean(cartId(item)));
         b.addEventListener('click', () => {
-          const item = list.find((i) => i.id === b.dataset.buy);
-          if (inCart.has(item.id)) {
-            shop.removeFromSession(item.id);
+          if (cartId(item)) {
+            shop.removeFromSession(cartId(item));
             toast(`↩️ ${item.name} dikeluarkan dari keranjang`);
           } else {
             shop.addToSession(item, item.needed);

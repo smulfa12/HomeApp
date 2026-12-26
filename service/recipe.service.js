@@ -150,7 +150,7 @@ export function ingredientStock(recipe) {
   return (recipe.ingredients || []).map((ing) => {
     const item = matchItem(ing.name);
     let status = 'none';
-    if (item) status = item.qty <= 0 ? 'out' : item.minStock > 0 && item.qty < item.minStock ? 'low' : 'ok';
+    if (item) status = inv.stockState(item).qty <= 0 ? 'out' : inv.isLow(item) ? 'low' : 'ok';
     return { ...ing, item, status };
   });
 }
@@ -226,11 +226,12 @@ export function weeklyShopping(days = 7, from = today()) {
     // kebutuhan dibandingkan dengan stok bila satuannya bisa disamakan
     const [stockUnit, mult] = UNIT_BASE[(g.item.unit || '').toLowerCase()] || [(g.item.unit || '').toLowerCase(), 1];
     const needSame = g.amounts[stockUnit];
-    const stock = g.item.qty * mult;
+    const st = inv.stockState(g.item); // kelompok stok: merek lain ikut dihitung
+    const stock = st.qty * mult;
     out.short = needSame != null && needSame > stock ? Math.ceil((needSame - stock) / mult) : 0;
-    out.status = g.item.qty <= 0 ? 'out' : g.item.minStock > 0 && g.item.qty < g.item.minStock ? 'low' : out.short > 0 ? 'short' : 'ok';
+    out.status = st.qty <= 0 ? 'out' : st.min > 0 && st.qty < st.min ? 'low' : out.short > 0 ? 'short' : 'ok';
     // jumlah beli yang disarankan (dalam satuan barang)
-    out.suggest = Math.max(1, out.short, g.item.minStock > g.item.qty ? g.item.minStock - g.item.qty : 0);
+    out.suggest = Math.max(1, out.short, st.min > st.qty ? st.min - st.qty : 0);
     (out.status === 'ok' ? ok : buy).push(out);
   });
   const byName = (a, b) => a.name.localeCompare(b.name);
