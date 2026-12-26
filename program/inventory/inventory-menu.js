@@ -2,7 +2,8 @@
  * Menu Utama Inventory — tab Stok · Belanja · Resep, menggantikan 10 kotak menu.
  * Tab Stok: tombol Scan (masuk / keluar / mode belanja), "Perlu perhatian"
  * (Expiring Items + In Use digabung), lalu daftar barang dengan cari & filter lokasi
- * (pengganti Items by Location). Stock Count & Manage Locations jadi tautan.
+ * (pengganti Items by Location). Hitung stok, Per lokasi & Atur lokasi di atas
+ * (tanpa harus scroll melewati semua barang).
  */
 import { esc, emptyState } from '../../service/ui.service.js';
 import * as inv from '../../service/inventory.service.js';
@@ -34,6 +35,11 @@ export default {
         <button class="head-action" data-scan><b>＋</b>Scan</button>
       </header>
       ${inventoryTabs('stok', { lowStock: s.lowStock })}
+      <div class="quick-links">
+        <a href="#/inventory/opname"><span>📋</span>Hitung stok</a>
+        <a href="#/inventory/lokasi"><span>🗂️</span>Per lokasi</a>
+        <a href="#/inventory/lokasi-atur"><span>📍</span>Atur lokasi</a>
+      </div>
 
       <section class="card">
         <div class="card__head"><h2>Perlu perhatian</h2><span class="muted small">${attn.length ? `${attn.length} barang` : 'semua aman'}</span></div>
@@ -52,12 +58,7 @@ export default {
         <button class="chip ${!loc ? 'chip--on' : ''}" data-loc="">Semua</button>
         ${locations.map((n) => `<button class="chip ${loc === n ? 'chip--on' : ''}" data-loc="${esc(n)}">${inv.locationEmoji(n)} ${esc(n)}</button>`).join('')}
       </div>` : ''}
-      <div class="list" data-list></div>
-      <div class="link-row">
-        <a href="#/inventory/opname">📋 Hitung stok</a>
-        <a href="#/inventory/lokasi">🗂️ Per lokasi</a>
-        <a href="#/inventory/lokasi-atur">📍 Atur lokasi</a>
-      </div>`;
+      <div class="list" data-list></div>`;
 
     const drawList = () => {
       const needle = q.trim().toLowerCase();

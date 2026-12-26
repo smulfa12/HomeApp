@@ -84,7 +84,7 @@ export default {
         e.preventDefault();
         try {
           const updated = inv.stockOut(selected.id, form.qty.value, form.note.value || 'Pemakaian');
-          const low = updated.minStock > 0 && updated.qty < updated.minStock;
+          const low = inv.isLow(updated);
           toast(low ? `⚠️ Sisa ${number(updated.qty)} — masuk daftar belanja` : `✅ Sisa stok ${number(updated.qty)} ${updated.unit}`, low ? 'warn' : 'ok');
           const startUse = form.inuse.checked;
           const qty = Number(form.qty.value) || 1;

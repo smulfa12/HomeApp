@@ -1,22 +1,36 @@
 /**
  * 3. Stock Opname
- * Hitung ulang stok fisik sebelum belanja. Selisih otomatis disesuaikan,
- * lalu langsung bisa lanjut ke daftar belanja.
+ * Hitung ulang stok fisik sebelum belanja. Selisih otomatis disesuaikan.
+ * Dihitung per lokasi: tiap "Simpan" menandai lokasi selesai & pindah ke lokasi
+ * berikutnya. Daftar belanja baru dibuka setelah SEMUA lokasi selesai
+ * (progres disimpan per hari, jadi boleh ditinggal lalu dilanjutkan).
  */
 import { pageHeader, esc, toast, emptyState, bindMoneyInput } from '../../service/ui.service.js';
 import { scanBarcode } from '../../service/barcode.service.js';
 import * as inv from '../../service/inventory.service.js';
-import { dateLabel, number, parseNumber } from '../../service/format.service.js';
+import { dateLabel, number, parseNumber, today } from '../../service/format.service.js';
 import { navigate } from '../../service/router.service.js';
+
+const PROGRESS_KEY = 'rumahku-opname-progress';
+function readProgress() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PROGRESS_KEY));
+    if (p?.date === today() && Array.isArray(p.done)) return p.done;
+  } catch { /* abaikan */ }
+  return [];
+}
+const saveProgress = (done) => localStorage.setItem(PROGRESS_KEY, JSON.stringify({ date: today(), done }));
+const clearProgress = () => localStorage.removeItem(PROGRESS_KEY);
 
 export default {
   path: '/inventory/opname',
   title: 'Stock Count',
   autoRefresh: false, // halaman form: jangan di-render ulang saat ada data baru
   render(el) {
-    const items = inv.listItems();
-    const counts = {};
-    const prices = {}; // harga satuan baru (diisi bila harganya berubah)
+    let items = inv.listItems();
+    let counts = {};
+    let prices = {}; // harga satuan baru (diisi bila harganya berubah)
+    let done = readProgress();
     let filter = 'Semua';
     const last = inv.lastOpnameDate();
 
@@ -27,6 +41,11 @@ export default {
     }
 
     const locations = ['Semua', ...new Set(items.map((i) => i.location || 'Belum ditentukan'))];
+    const places = locations.slice(1);
+    done = done.filter((l) => places.includes(l));
+    const remaining = () => places.filter((l) => !done.includes(l));
+    // lebih dari satu lokasi → mulai dari lokasi pertama yang belum dihitung
+    if (places.length > 1) filter = remaining()[0] || places[0];
 
     el.innerHTML = `
       ${pageHeader({ title: 'Stock Count', subtitle: last ? `Terakhir: ${dateLabel(last)}` : 'Hitung stok fisik sebelum belanja', emoji: '📋', tone: 'sky', back: '#/inventory' })}
@@ -36,15 +55,14 @@ export default {
       <div class="row gap-sm sticky-tools">
         <button class="btn btn--soft grow" data-scan>📷 Scan untuk cari</button>
       </div>
-      <div class="chips" data-filter>
-        ${locations.map((l) => `<button class="chip ${l === filter ? 'chip--on' : ''}" data-loc="${esc(l)}">${esc(l)}</button>`).join('')}
-      </div>
+      <div class="chips" data-filter></div>
+      ${places.length > 1 ? `<div class="opname-progress" data-progress></div>` : ''}
 
       <div class="list" data-list></div>
 
       <div class="bottom-bar">
         <div><small class="muted">Barang berubah</small><strong data-changed>0</strong> <small class="muted" data-price-changed></small></div>
-        <button class="btn btn--sky" data-save>Simpan Opname</button>
+        <button class="btn btn--sky" data-save>Simpan</button>
       </div>`;
 
     const list = el.querySelector('[data-list]');
@@ -55,6 +73,35 @@ export default {
       changedEl.textContent = Object.entries(counts).filter(([id, v]) => v !== '' && Number(v) !== inv.getItem(id)?.qty).length;
       const n = priceChanges().length;
       el.querySelector('[data-price-changed]').textContent = n ? `· ${n} harga` : '';
+    };
+
+    const drawChips = () => {
+      el.querySelector('[data-filter]').innerHTML = locations
+        .map((l) => `<button class="chip ${l === filter ? 'chip--on' : ''}" data-loc="${esc(l)}">${done.includes(l) ? '✓ ' : ''}${esc(l)}</button>`)
+        .join('');
+      el.querySelectorAll('[data-loc]').forEach((c) =>
+        c.addEventListener('click', () => {
+          filter = c.dataset.loc;
+          drawChips();
+          renderList();
+        })
+      );
+      const prog = el.querySelector('[data-progress]');
+      if (prog) {
+        prog.innerHTML = `<span>📍 Lokasi selesai <b>${done.length}/${places.length}</b></span>
+          ${done.length ? '<button class="link small" data-finish>Akhiri hitung ›</button>' : ''}`;
+        prog.querySelector('[data-finish]')?.addEventListener('click', () => finish(0, 0));
+      }
+      const left = remaining().filter((l) => l !== filter);
+      el.querySelector('[data-save]').textContent = filter === 'Semua' || !left.length ? 'Simpan & Selesai' : `Simpan & lanjut ${left[0]} ›`;
+    };
+
+    const finish = (changed, priced) => {
+      clearProgress();
+      const low = inv.shoppingList().length;
+      if (changed || priced) toast(`✅ Stock count selesai (${changed} barang disesuaikan${priced ? `, ${priced} harga diperbarui` : ''})`);
+      else toast('✅ Stock count selesai');
+      navigate(low ? '/inventory/belanja' : '/inventory');
     };
 
     const renderList = () => {
@@ -95,21 +142,14 @@ export default {
       });
     };
 
-    el.querySelectorAll('[data-loc]').forEach((c) =>
-      c.addEventListener('click', () => {
-        filter = c.dataset.loc;
-        el.querySelectorAll('[data-loc]').forEach((x) => x.classList.toggle('chip--on', x === c));
-        renderList();
-      })
-    );
 
     el.querySelector('[data-scan]').addEventListener('click', async () => {
       const code = await scanBarcode({ title: 'Scan untuk Opname' });
       if (!code) return;
       const item = inv.findByBarcode(code);
       if (!item) return toast('Barcode belum terdaftar', 'warn');
-      filter = 'Semua';
-      el.querySelectorAll('[data-loc]').forEach((x) => x.classList.toggle('chip--on', x.dataset.loc === 'Semua'));
+      filter = item.location || 'Belum ditentukan';
+      drawChips();
       renderList();
       const input = list.querySelector(`[data-count="${item.id}"]`);
       input.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -117,15 +157,29 @@ export default {
       input.focus();
     });
 
+    let total = { changed: 0, priced: 0 };
     el.querySelector('[data-save]').addEventListener('click', () => {
       const changed = inv.applyOpname(counts);
       const priced = priceChanges();
       priced.forEach(([id, price]) => inv.updateItemPrice(id, price));
-      const low = inv.shoppingList().length;
-      toast(`✅ Opname tersimpan (${changed} barang disesuaikan${priced.length ? `, ${priced.length} harga diperbarui` : ''})`);
-      navigate(low ? '/inventory/belanja' : '/inventory');
+      total = { changed: total.changed + changed, priced: total.priced + priced.length };
+      done = filter === 'Semua' ? [...places] : [...new Set([...done, filter])];
+      const next = remaining()[0];
+      if (!next) return finish(total.changed, total.priced);
+      // lokasi ini selesai → lanjut ke lokasi berikutnya (belum ke daftar belanja)
+      saveProgress(done);
+      toast(`✅ ${filter} selesai${changed ? ` (${changed} disesuaikan)` : ''} · lanjut ${next}`);
+      items = inv.listItems();
+      counts = {};
+      prices = {};
+      filter = next;
+      updateChanged();
+      drawChips();
+      renderList();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
+    drawChips();
     renderList();
   },
 };

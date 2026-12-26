@@ -84,6 +84,32 @@ function occursOn(t: Row, date: string) {
   return false;
 }
 
+/* --- sama dengan inv.shoppingList() (service/inventory.service.js) ---
+ * Kelompok stok (beda merek, sama kebutuhan): minimum dibandingkan TOTAL stok
+ * kelompok dan muncul satu baris dengan nama kelompoknya. */
+export function shoppingLow(items: Row[]) {
+  const key = (g: unknown) => String(g || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const sorted = [...items].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const groups = new Map<string, Row[]>();
+  sorted.forEach((i) => key(i.stockGroup) && groups.set(key(i.stockGroup), [...(groups.get(key(i.stockGroup)) || []), i]));
+  const out: Row[] = [];
+  const done = new Set<string>();
+  sorted.forEach((i) => {
+    const members = key(i.stockGroup) ? groups.get(key(i.stockGroup))! : [];
+    if (members.length > 1) {
+      const k = key(i.stockGroup);
+      if (done.has(k)) return;
+      done.add(k);
+      const qty = members.reduce((t, m) => t + (Number(m.qty) || 0), 0);
+      const min = Math.max(0, ...members.map((m) => Number(m.minStock) || 0));
+      if (min > 0 && qty < min) out.push({ name: String(i.stockGroup).trim().replace(/\s+/g, ' ').slice(0, 60), sortKey: String(i.stockGroup).trim().replace(/\s+/g, ' ').slice(0, 60) });
+      return;
+    }
+    if (Number(i.minStock) > 0 && Number(i.qty) < Number(i.minStock)) out.push({ name: i.name, sortKey: i.name });
+  });
+  return out.sort((a, b) => String(a.sortKey).localeCompare(String(b.sortKey)));
+}
+
 /* --- sama dengan service/bill.service.js --- */
 const monthsBetween = (a: string, b: string) => {
   const [y1, m1] = parts(a);
@@ -180,7 +206,7 @@ export function reminders(d: Data, now: Now, on: (type: string) => boolean): Rem
   }
 
   if (daily && on('stock')) {
-    const low = d.items.filter((i) => Number(i.minStock) > 0 && Number(i.qty) < Number(i.minStock)).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    const low = shoppingLow(d.items);
     if (low.length) out.push({ key: `stock:${date}`, type: 'stock', title: `🛒 ${low.length} barang stoknya menipis`, body: names(low), url: '#/inventory/belanja' });
   }
   return out;
@@ -254,7 +280,7 @@ async function loadData(c: Db): Promise<Data> {
     must(c.from('act_todos').select('id, title, icon, time, date, repeat, days, done_dates, skip_dates')),
     must(c.from('fin_bills').select('id, name, icon, amount, loan_account_id, due_day, interval_months, start_month, paid, archived')),
     must(c.from('fin_accounts').select('id, name, type, archived, maturity_date').not('maturity_date', 'is', null)),
-    must(c.from('inv_items').select('id, name, qty, min_stock, expiry')),
+    must(c.from('inv_items').select('*')), // * : kolom stock_group (SQL 024) boleh belum ada
     must(c.from('inv_in_use').select('id, name, expiry, finished_on').is('finished_on', null)),
   ]);
   const B = toJs(bills as Row[]);

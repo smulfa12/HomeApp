@@ -3,11 +3,15 @@
  */
 import { esc } from '../../service/ui.service.js';
 import { number } from '../../service/format.service.js';
-import { categoryInfo, expiryStatus } from '../../service/inventory.service.js';
+import { categoryInfo, expiryStatus, stockState } from '../../service/inventory.service.js';
 
 export function stockBadge(item) {
+  const st = stockState(item);
+  const low = st.min > 0 && st.qty < st.min;
+  // kelompok stok: merek ini habis tapi merek lain di kelompoknya masih cukup
+  if (item.qty <= 0 && st.group && !low && st.qty > 0) return `<span class="badge badge--info">Habis · ada ganti</span>`;
   if (item.qty <= 0) return `<span class="badge badge--danger">Habis</span>`;
-  if (item.minStock > 0 && item.qty < item.minStock) return `<span class="badge badge--warn">Menipis</span>`;
+  if (low) return `<span class="badge badge--warn">Menipis</span>`;
   return `<span class="badge badge--ok">Aman</span>`;
 }
 

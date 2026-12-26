@@ -56,7 +56,7 @@ export default {
             ${s.items.length ? `<button class="link small" data-discard>Kosongkan</button>` : ''}</div>
           ${
             s.items.length
-              ? `<ul class="shop-list">${s.items
+              ? `<ul class="shop-list">${[...s.items].reverse() // yang terakhir diambil paling atas
                   .map(
                     (i) => `
                 <li data-row="${i.itemId}">
@@ -93,7 +93,7 @@ export default {
                 <ul class="mini-list">
                   ${pending
                     .map(
-                      (i) => `<li><span>${inv.categoryInfo(i.category).emoji} ${esc(i.name)} <small class="muted">· perlu ${number(i.needed)} ${esc(i.unit)}</small></span>
+                      (i) => `<li><span>${inv.categoryInfo(i.category).emoji} ${i.group ? `${esc(i.group)} <small class="muted">(${esc([i.name, ...i.alts].join(' / '))})</small>` : esc(i.name)} <small class="muted">· perlu ${number(i.needed)} ${esc(i.unit)}</small></span>
                         <button class="btn btn--soft btn--sm" data-take="${i.id}">+ Ambil</button></li>`
                     )
                     .join('')}
@@ -165,6 +165,7 @@ export default {
           shop.addToSession(item, item.needed);
           toast(`🛒 ${item.name} ×${number(item.needed)}`);
           draw();
+          askExpiry([item.id]);
         })
       );
       el.querySelector('[data-discard]')?.addEventListener('click', async () => {
@@ -177,6 +178,7 @@ export default {
 
     /** Scan terus-menerus: kamera tetap terbuka, tiap barcode langsung masuk keranjang. */
     const scanLoop = async () => {
+      const scanned = new Set();
       const unknown = await scanBarcode({
         title: 'Scan Belanja',
         continuous: true,
@@ -184,11 +186,53 @@ export default {
           const item = inv.findByBarcode(code);
           if (!item) return { stop: true }; // barcode baru → tutup kamera & isi data barang
           const row = shop.addToSession(item, 1);
+          scanned.add(item.id);
           return { message: `✅ ${item.name} ×${number(row.qty)}` };
         },
       });
       draw();
       if (unknown) newItem({ barcode: unknown });
+      else askExpiry([...scanned]);
+    };
+
+    /**
+     * Isi tanggal kedaluwarsa langsung setelah barang diambil (tanpa scroll keranjang).
+     * Hanya barang mudah basi yang tanggalnya belum diisi.
+     */
+    const askExpiry = (ids) => {
+      const cart = shop.getSession().items;
+      const rows = ids.map((id) => cart.find((r) => r.itemId === id)).filter((r) => r && !r.expiry && inv.isPerishable(inv.getItem(r.itemId)?.category));
+      if (!rows.length) return;
+      const sheet = openSheet({
+        title: '⏳ Tanggal kedaluwarsa',
+        body: `<form class="form" data-exp-form>
+            <p class="muted small">Lihat tanggal di kemasan. Boleh dikosongkan, bisa diisi nanti di keranjang.</p>
+            ${rows.map((r) => {
+              const item = inv.getItem(r.itemId);
+              const old = item.expiry && item.qty > 0 ? `<small class="muted">stok lama: ${dateLabel(item.expiry)}</small>` : '';
+              return `<label class="field"><span>${esc(r.name)}</span><input class="input" type="date" min="${today()}" data-sheet-exp="${r.itemId}" />${old}</label>`;
+            }).join('')}
+            <div class="row gap-sm">
+              <button class="btn btn--soft grow" type="button" data-skip>Nanti saja</button>
+              <button class="btn btn--peach grow" type="submit">💾 Simpan</button>
+            </div>
+          </form>`,
+      });
+      const f = sheet.el.querySelector('[data-exp-form]');
+      f.querySelector('[data-skip]').addEventListener('click', () => sheet.close());
+      setTimeout(() => f.querySelector('input[type=date]')?.focus(), 300);
+      f.addEventListener('submit', (e) => {
+        e.preventDefault();
+        let n = 0;
+        f.querySelectorAll('[data-sheet-exp]').forEach((input) => {
+          if (!input.value) return;
+          shop.setSessionExpiry(input.dataset.sheetExp, input.value);
+          n++;
+        });
+        sheet.close();
+        if (n) toast(`⏳ ${n} tanggal kedaluwarsa tersimpan`);
+        draw();
+      });
     };
 
     /** Cari barang yang sudah ada, atau buat barang baru. */
@@ -215,6 +259,7 @@ export default {
             toast(`🛒 ${item.name} ×${number(row.qty)}`);
             sheet.close();
             draw();
+            setTimeout(() => askExpiry([item.id]), 260);
           })
         );
       };
@@ -251,19 +296,25 @@ export default {
                 .map((l) => `<option value="${esc(l)}">${esc(inv.locationEmoji(l))} ${esc(l)}</option>`)
                 .join('')}</select></label>
             </div>
+            <label class="field" data-new-exp><span>⏳ Tanggal kedaluwarsa</span><input class="input" name="expiry" type="date" min="${today()}" /></label>
             <label class="field"><span>Minimum stok</span><input class="input" name="minStock" type="number" inputmode="decimal" min="0" step="any" value="1" /></label>
             <button class="btn btn--peach btn--block" type="submit">🛒 Masukkan Keranjang</button>
           </form>`,
       });
       const form = sheet.el.querySelector('[data-new-item]');
       bindMoneyInput(form.price);
+      const expBox = sheet.el.querySelector('[data-new-exp]');
+      const toggleExp = () => expBox.classList.toggle('hidden', !inv.isPerishable(form.category.value));
+      form.category.addEventListener('change', toggleExp);
+      toggleExp();
       form.addEventListener('submit', (e) => {
         e.preventDefault();
         const d = formData(form);
         try {
           const price = parseNumber(d.price);
-          const { item } = inv.saveItem({ ...d, barcode, qty: 0, price });
+          const { item } = inv.saveItem({ ...d, barcode, qty: 0, price, expiry: '' }); // tanggal dipakai saat checkout
           shop.addToSession(item, Number(d.qty) || 1, price);
+          if (d.expiry && inv.isPerishable(d.category)) shop.setSessionExpiry(item.id, d.expiry);
           sheet.close();
           toast(`🆕 ${item.name} terdaftar & masuk keranjang`);
           draw();

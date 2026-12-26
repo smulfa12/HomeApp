@@ -104,7 +104,7 @@ export const discardSession = () => localStorage.removeItem(SESSION_KEY);
 /** Barang di Daftar Belanja yang belum masuk keranjang. */
 export function pendingFromList() {
   const inCart = new Set(getSession().items.map((i) => i.itemId));
-  return inv.shoppingList().filter((i) => !inCart.has(i.id));
+  return inv.shoppingList().filter((i) => !(i.memberIds || [i.id]).some((id) => inCart.has(id)));
 }
 
 /* ---------- Checkout ---------- */

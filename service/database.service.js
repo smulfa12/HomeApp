@@ -20,7 +20,7 @@ export const TABLES = {
   },
   'inv.items': {
     table: 'inv_items',
-    columns: ['id', 'name', 'barcode', 'qty', 'unit', 'category', 'minStock', 'location', 'expiry', 'price', 'createdAt', 'updatedAt'],
+    columns: ['id', 'name', 'barcode', 'qty', 'unit', 'category', 'minStock', 'location', 'expiry', 'price', 'stockGroup', 'createdAt', 'updatedAt'],
   },
   'inv.inUse': {
     table: 'inv_in_use',

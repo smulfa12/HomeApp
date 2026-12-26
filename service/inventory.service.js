@@ -183,6 +183,7 @@ export function saveItem(data) {
     location: (data.location || '').trim(),
     expiry: isPerishable(data.category) ? data.expiry || '' : '',
     price: Number(data.price) || 0,
+    stockGroup: cleanGroup(data.stockGroup),
   };
   if (clean.location) ensureLocation(clean.location);
 
@@ -191,6 +192,7 @@ export function saveItem(data) {
     const qty = Number(data.qty) || 0;
     const updated = items.update(data.id, { ...clean, qty });
     if (prev && prev.qty !== qty) logMovement(updated, 'adjust', qty - prev.qty, prev.qty, qty, 'Edit barang');
+    syncGroupMin(updated);
     return { item: updated, mode: 'updated' };
   }
 
@@ -198,14 +200,61 @@ export function saveItem(data) {
   const addQty = Number(data.qty) || 0;
   if (existing) {
     const after = existing.qty + addQty;
-    const updated = items.update(existing.id, { ...clean, qty: after });
+    // kedaluwarsa: kosong = tetap tanggal lama; stok lama yang lebih dulu basi tetap diingatkan
+    const keepOld = !clean.expiry || (existing.qty > 0 && existing.expiry && existing.expiry < clean.expiry);
+    const updated = items.update(existing.id, { ...clean, expiry: keepOld ? existing.expiry || '' : clean.expiry, qty: after });
     logMovement(updated, 'in', addQty, existing.qty, after, 'Tambah stok');
+    syncGroupMin(updated);
     return { item: updated, mode: 'restocked' };
   }
 
   const created = items.add({ ...clean, qty: addQty });
   logMovement(created, 'in', addQty, 0, addQty, 'Barang baru');
+  syncGroupMin(created);
   return { item: created, mode: 'created' };
+}
+
+/* ---------- Kelompok stok ----------
+ * Barang beda merek tapi sama kebutuhan (mis. kantong sampah merk A & B) diberi
+ * nama kelompok yang sama. Minimum stok berlaku untuk TOTAL stok kelompok, jadi
+ * merk A habis tidak masuk daftar belanja selama merk B masih cukup.
+ */
+const cleanGroup = (g) => String(g || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+const groupKey = (g) => cleanGroup(g).toLowerCase();
+
+/** Nama-nama kelompok yang sudah dipakai. */
+export function stockGroups() {
+  const seen = new Map();
+  items.all().forEach((i) => i.stockGroup && !seen.has(groupKey(i.stockGroup)) && seen.set(groupKey(i.stockGroup), cleanGroup(i.stockGroup)));
+  return [...seen.values()].sort((a, b) => a.localeCompare(b));
+}
+
+/** Anggota satu kelompok (urut nama). */
+export const groupMembers = (group) => (group ? listItems().filter((i) => groupKey(i.stockGroup) === groupKey(group)) : []);
+
+/** Minimum kelompok = minimum terbesar di antara anggotanya. */
+export const groupMin = (group) => Math.max(0, ...groupMembers(group).map((i) => Number(i.minStock) || 0));
+
+/** Samakan minimum stok semua anggota kelompok dengan barang yang baru disimpan. */
+function syncGroupMin(item) {
+  if (!item?.stockGroup) return;
+  groupMembers(item.stockGroup).forEach((m) => m.id !== item.id && m.minStock !== item.minStock && items.update(m.id, { minStock: item.minStock }));
+}
+
+/** Stok efektif barang: barang berkelompok memakai total kelompok. */
+export function stockState(item) {
+  const members = item.stockGroup ? groupMembers(item.stockGroup) : [];
+  if (members.length > 1) {
+    const qty = members.reduce((t, m) => t + (Number(m.qty) || 0), 0);
+    return { qty, min: groupMin(item.stockGroup), group: cleanGroup(item.stockGroup), members };
+  }
+  return { qty: Number(item.qty) || 0, min: Number(item.minStock) || 0, group: '', members: [item] };
+}
+
+/** Perlu dibeli? (stok / total kelompok di bawah minimum) */
+export function isLow(item) {
+  const st = stockState(item);
+  return st.min > 0 && st.qty < st.min;
 }
 
 export function deleteItem(id) {
@@ -278,11 +327,29 @@ export function recentMovements(limit = 20, type) {
 
 /* ---------- Turunan: belanja, lokasi, kadaluarsa ---------- */
 
-/** Barang dengan stok di bawah minimum (qty < minStock). */
+/**
+ * Barang dengan stok di bawah minimum (qty < minStock).
+ * Kelompok stok muncul SATU baris: dibandingkan total stoknya, barang yang
+ * disarankan = anggota termurah (yang ada harganya), `alts` = merek lain.
+ */
 export function shoppingList() {
-  return listItems()
-    .filter((i) => i.minStock > 0 && i.qty < i.minStock)
-    .map((i) => ({ ...i, needed: Math.max(i.minStock - i.qty, 1) }));
+  const out = [];
+  const done = new Set();
+  listItems().forEach((i) => {
+    const st = stockState(i);
+    if (st.group) {
+      const key = groupKey(st.group);
+      if (done.has(key)) return;
+      done.add(key);
+      if (!(st.min > 0 && st.qty < st.min)) return;
+      const priced = st.members.filter((m) => Number(m.price) > 0).sort((a, b) => a.price - b.price);
+      const pick = priced[0] || st.members[0];
+      out.push({ ...pick, qty: st.qty, minStock: st.min, needed: Math.max(st.min - st.qty, 1), group: st.group, memberIds: st.members.map((m) => m.id), alts: st.members.filter((m) => m.id !== pick.id).map((m) => m.name) });
+      return;
+    }
+    if (i.minStock > 0 && i.qty < i.minStock) out.push({ ...i, needed: Math.max(i.minStock - i.qty, 1), memberIds: [i.id] });
+  });
+  return out.sort((a, b) => (a.group || a.name).localeCompare(b.group || b.name));
 }
 
 export function groupByLocation() {

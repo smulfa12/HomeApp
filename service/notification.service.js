@@ -259,7 +259,7 @@ export function pending(now = new Date()) {
   if (on('stock')) {
     const low = inv.shoppingList();
     if (low.length) {
-      out.push({ key: `stock:${date}`, title: `🛒 ${low.length} barang stoknya menipis`, body: low.slice(0, 4).map((i) => i.name).join(', ') + (low.length > 4 ? ', …' : ''), url: '#/inventory/belanja' });
+      out.push({ key: `stock:${date}`, title: `🛒 ${low.length} barang stoknya menipis`, body: low.slice(0, 4).map((i) => i.group || i.name).join(', ') + (low.length > 4 ? ', …' : ''), url: '#/inventory/belanja' });
     }
   }
   return out;

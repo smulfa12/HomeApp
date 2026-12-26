@@ -1093,3 +1093,10 @@ li.day-row.is-done .day-row__tx b { text-decoration: line-through; opacity: 0.6;
 /* Status server push (Settings → Notifications) */
 .push-status { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px; border-radius: 14px; background: var(--bg); font-size: 13.5px; font-weight: 700; }
 .push-status small { font-weight: 600; }
+/* Stock Count: progres per lokasi */
+.opname-progress { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: var(--tile); font-size: 13.5px; }
+/* Inventory: tautan cepat di atas daftar barang */
+.quick-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.quick-links a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.06)); color: inherit; font-size: 13px; font-weight: 700; text-decoration: none; text-align: center; }
+.quick-links a span { font-size: 20px; line-height: 1.2; }
+.quick-links a:active { transform: scale(.97); }
