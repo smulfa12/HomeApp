@@ -52,7 +52,7 @@ export default {
       const order = []; // urutan barang yang tampil → dipakai tombol "Simpan & Lanjut" di form edit
       box.innerHTML = shown
         .map((n) => {
-          const rows = groups[n].filter((i) => !query || i.name.toLowerCase().includes(query));
+          const rows = groups[n].filter((i) => !query || [i.name, i.stockGroup].some((v) => String(v || '').toLowerCase().includes(query)));
           if (!rows.length) return '';
           order.push(...rows.map((i) => i.id));
           return `

@@ -54,7 +54,7 @@ export default {
         </div>
       </section>
 
-      <input class="input" type="search" data-q placeholder="🔍 Cari barang…" value="${esc(q)}" aria-label="Cari barang" />
+      <input class="input" type="search" data-q placeholder="🔍 Cari barang / jenis…" value="${esc(q)}" aria-label="Cari barang" />
       ${locations.length > 1 ? `<div class="chips" data-locs>
         <button class="chip ${!loc ? 'chip--on' : ''}" data-loc="">Semua</button>
         ${locations.map((n) => `<button class="chip ${loc === n ? 'chip--on' : ''}" data-loc="${esc(n)}">${inv.locationEmoji(n)} ${esc(n)}</button>`).join('')}
@@ -65,7 +65,7 @@ export default {
       const needle = q.trim().toLowerCase();
       const rows = inv.listItems().filter((i) =>
         (!loc || (i.location || inv.NO_LOCATION) === loc) &&
-        (!needle || [i.name, i.category, i.location, i.barcode].some((v) => String(v || '').toLowerCase().includes(needle)))
+        (!needle || [i.name, i.category, i.location, i.barcode, i.stockGroup].some((v) => String(v || '').toLowerCase().includes(needle)))
       );
       // urutan yang tampil → tombol "Simpan & Lanjut" di form edit
       sessionStorage.setItem('stok-order', JSON.stringify(rows.map((i) => i.id)));
