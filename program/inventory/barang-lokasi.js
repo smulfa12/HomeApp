@@ -41,7 +41,7 @@ export default {
         </div>
         <a class="link small" href="#/inventory/lokasi-atur?from=lokasi">⚙️ Atur lokasi (tambah / ganti nama / urutkan)</a>
         <input class="input" data-search placeholder="🔍 Cari barang…" value="${esc(query)}" />
-        <div data-groups></div>`
+        <div class="card-stack" data-groups></div>`
       }`;
 
     const box = el.querySelector('[data-groups]');
