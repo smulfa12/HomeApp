@@ -29,6 +29,7 @@ import stockKeluar from './program/inventory/stock-keluar.js';
 import stockOpname from './program/inventory/stock-opname.js';
 import daftarBelanja from './program/inventory/daftar-belanja.js';
 import barangLokasi from './program/inventory/barang-lokasi.js';
+import barangJenis from './program/inventory/barang-jenis.js';
 import lokasiAtur from './program/inventory/lokasi-atur.js';
 import modeBelanja from './program/inventory/mode-belanja.js';
 import riwayatBelanja from './program/inventory/riwayat-belanja.js';
@@ -75,7 +76,7 @@ const MODULES = [
   kegiatan,
   kalender, laporanJurnal, diet, olahraga, skincare,
   resep, resepForm, resepDetail, belanjaMingguan,
-  inventoryMenu, inputBarang, stockKeluar, stockOpname, daftarBelanja, modeBelanja, riwayatBelanja, dipakai, kedaluwarsa, barangLokasi, lokasiAtur,
+  inventoryMenu, inputBarang, stockKeluar, stockOpname, daftarBelanja, modeBelanja, riwayatBelanja, dipakai, kedaluwarsa, barangLokasi, barangJenis, lokasiAtur,
   financeMenu, inputIncome, inputExpense, laporanPengeluaran, laporanPemasukan, neracaLabaRugi, budget, akun, transfer, targetTabungan, kategori, tren, tagihan, mutasi, importMutasi, bunga, kpr,
 ];
 

@@ -1096,7 +1096,7 @@ li.day-row.is-done .day-row__tx b { text-decoration: line-through; opacity: 0.6;
 /* Stock Count: progres per lokasi */
 .opname-progress { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: var(--tile); font-size: 13.5px; }
 /* Inventory: tautan cepat di atas daftar barang */
-.quick-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.quick-links { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .quick-links a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.06)); color: inherit; font-size: 13px; font-weight: 700; text-decoration: none; text-align: center; }
 .quick-links a span { font-size: 20px; line-height: 1.2; }
 .quick-links a:active { transform: scale(.97); }
@@ -1106,3 +1106,7 @@ li.day-row.is-done .day-row__tx b { text-decoration: line-through; opacity: 0.6;
 .group-sugg > small { width: 100%; }
 .group-sugg .chip small { opacity: .6; margin-left: 2px; }
 .group-hint { display: block; margin-top: -6px; }
+/* Per jenis: total stok jenis */
+.type-total { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: var(--tile); font-size: 13.5px; margin-bottom: 8px; }
+.type-total b { margin-left: auto; }
+.type-total--low { background: var(--warn-soft, var(--tile)); }
