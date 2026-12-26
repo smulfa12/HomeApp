@@ -1,0 +1,9 @@
+{
+  "name": "rumahku",
+  "private": true,
+  "type": "module",
+  "description": "Tes otomatis Rumahku (tanpa dependensi). Aplikasinya sendiri tidak butuh build.",
+  "scripts": {
+    "test": "node --import ./tests/setup.js --test \"tests/*.test.js\""
+  }
+}

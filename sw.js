@@ -2,7 +2,7 @@
  * Service Worker — supaya aplikasi bisa dibuka tanpa internet.
  * Naikkan VERSION setiap kali ada perubahan file agar cache diperbarui.
  */
-const VERSION = 'rumahku-v78';
+const VERSION = 'rumahku-v79';
 const CORE = [
   './',
   './index.html',
@@ -100,13 +100,35 @@ const CORE = [
   './service/trend.service.js',
 ];
 
+// Library CDN (Supabase, pdf.js, scanner, OCR) & font: alamatnya memuat nomor versi, jadi
+// isinya tidak pernah berubah → disimpan di cache terpisah yang TIDAK dihapus saat aplikasi
+// update. Sekali pernah dipakai online, fitur seperti Import Statement PDF jalan offline.
+const LIB_CACHE = 'rumahku-lib-v1';
+const LIB_HOSTS = /^(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)$/;
+
+async function libFetch(req) {
+  const cache = await caches.open(LIB_CACHE);
+  const hit = await cache.match(req.url);
+  if (hit) return hit;
+  // Minta dengan CORS supaya status respons terbaca: hanya respons sukses (200) yang disimpan,
+  // halaman error CDN tidak ikut tersimpan. Semua host di atas mengirim header CORS.
+  let res;
+  try {
+    res = await fetch(req.url, { mode: 'cors', credentials: 'omit' });
+  } catch {
+    return fetch(req); // CORS ditolak / offline: teruskan permintaan aslinya apa adanya (tidak disimpan)
+  }
+  if (res.ok) await cache.put(req.url, res.clone());
+  return res;
+}
+
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== LIB_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())
   );
 });
 
@@ -140,20 +162,8 @@ self.addEventListener('fetch', (e) => {
         }
       })()
     );
-  } else if (/fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net/.test(url.host)) {
-    e.respondWith(
-      caches.match(req).then(
-        (hit) =>
-          hit ||
-          fetch(req).then((res) => {
-            if (res.ok || res.type === 'opaque') {
-              const copy = res.clone();
-              caches.open(VERSION).then((c) => c.put(req, copy));
-            }
-            return res;
-          })
-      )
-    );
+  } else if (LIB_HOSTS.test(url.host)) {
+    e.respondWith(libFetch(req));
   }
 });
 
