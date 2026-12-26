@@ -322,10 +322,27 @@ export function parseCsv(text) {
 
 /* ---------- Baca file ---------- */
 
+/**
+ * Worker pdf.js sebagai blob URL dari fetch() biasa — lewat service worker, jadi ikut
+ * tersimpan & bisa dipakai offline (worker lintas domain tidak selalu lewat cache).
+ */
+let workerUrl = null;
+async function pdfWorkerUrl() {
+  if (workerUrl) return workerUrl;
+  try {
+    const res = await fetch(PDFJS_WORKER);
+    if (!res.ok) throw new Error(String(res.status));
+    workerUrl = URL.createObjectURL(new Blob([await res.text()], { type: 'text/javascript' }));
+  } catch {
+    workerUrl = PDFJS_WORKER; // biar pdf.js sendiri yang mencoba
+  }
+  return workerUrl;
+}
+
 /** Teks dari PDF (per baris, urut posisi). `password` untuk e-statement yang dikunci. */
 export async function pdfText(file, password = '') {
   const pdfjs = await loadScript(PDFJS_URL, 'pdfjsLib');
-  pdfjs.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+  pdfjs.GlobalWorkerOptions.workerSrc = await pdfWorkerUrl();
   const data = new Uint8Array(await file.arrayBuffer());
   let doc;
   try {

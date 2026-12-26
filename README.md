@@ -72,6 +72,8 @@ HomeApp/
 ├── app.js                # MAIN APP — hanya import & daftarkan modul menu
 ├── manifest.webmanifest  # konfigurasi PWA
 ├── sw.js                 # service worker (offline)
+├── package.json          # hanya untuk `npm test` (aplikasi tidak butuh build)
+├── tests/                # tes otomatis perhitungan (node --test)
 │
 ├── program/              # 📱 SEMUA PROGRAM (tampilan tiap menu)
 │   ├── home.js
@@ -267,8 +269,22 @@ Buka `http://localhost:8080` di browser.
 > **Kamera (scan barcode & nota) wajib HTTPS** di HP. Cara termudah: deploy gratis ke
 > GitHub Pages / Netlify / Vercel, buka link-nya di HP, lalu **Tambahkan ke layar utama**.
 
+### Tes otomatis
+
+Perhitungan penting (saldo akun, tagihan berulang, jadwal cicilan, stok & jenis barang,
+prediksi siklus, baca mutasi bank) punya tes di folder `tests/`. Butuh Node.js 22, tanpa
+install apa pun:
+
+```bash
+npm test
+```
+
+Tes juga berjalan otomatis di GitHub (**Actions → Tes**) setiap ada push ke `main` dan di
+setiap pull request. Kalau tanda ❌ muncul, ada perhitungan yang berubah: cek dulu sebelum merge.
+
 ## 📝 Catatan teknis
 - Data utama di Supabase, cache di HP (localStorage). **Pengaturan → Backup data** tetap bisa dipakai untuk cadangan tambahan.
 - Scan barcode memakai `BarcodeDetector` bawaan Chrome Android; di iPhone otomatis memakai library `html5-qrcode`. Kode juga bisa diketik manual.
 - Scan nota memakai `Tesseract.js` (bahasa Indonesia + Inggris). Hasil total selalu bisa dikoreksi sebelum disimpan.
+- Library dari CDN (pdf.js, scanner, OCR, Supabase) & font disimpan di cache terpisah (`rumahku-lib-v1`) yang tidak terhapus saat update. Sekali pernah dipakai online, fitur seperti **Import Statement PDF** tetap jalan offline. Hanya respons sukses yang disimpan, jadi halaman error tidak ikut tersimpan.
 - Saat mengubah file, **wajib** naikkan `VERSION` di `sw.js`: file aplikasi dilayani dari cache versi yang terpasang (cepat walau sinyal lemah), jadi tanpa `VERSION` baru HP tidak akan mengambil perubahan. Begitu versi baru terpasang, aplikasi memuat ulang sendiri.
