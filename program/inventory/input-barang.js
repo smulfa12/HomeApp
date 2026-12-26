@@ -20,12 +20,12 @@ export default {
     let restockOf = null; // barang yang ditemukan lewat barcode
     // dibuka dari daftar (menu Inventory / Items by Location) → "Simpan & Lanjut" ke barang berikutnya,
     // dan setelah simpan kembali ke daftar asal di posisi barang tadi
-    const from = editing ? (params.from === 'lokasi' ? 'lokasi' : 'stok') : '';
+    const from = editing ? (['lokasi', 'jenis'].includes(params.from) ? params.from : 'stok') : '';
     const hasList = Boolean(from);
     const order = from ? JSON.parse(sessionStorage.getItem(`${from}-order`) || '[]') : [];
     const pos = order.indexOf(editing?.id);
     const nextItem = pos >= 0 ? order.slice(pos + 1).map((id) => inv.getItem(id)).find(Boolean) : null;
-    const backTo = from === 'lokasi' ? '/inventory/lokasi' : '/inventory';
+    const backTo = { lokasi: '/inventory/lokasi', jenis: '/inventory/jenis' }[from] || '/inventory';
     const nextUrl = (id) => `/inventory/input?id=${id}&from=${from}`;
 
     el.innerHTML = `

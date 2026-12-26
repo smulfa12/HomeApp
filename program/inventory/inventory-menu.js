@@ -38,6 +38,7 @@ export default {
       <div class="quick-links">
         <a href="#/inventory/opname"><span>📋</span>Hitung stok</a>
         <a href="#/inventory/lokasi"><span>🗂️</span>Per lokasi</a>
+        <a href="#/inventory/jenis"><span>🔗</span>Per jenis</a>
         <a href="#/inventory/lokasi-atur"><span>📍</span>Atur lokasi</a>
       </div>
 

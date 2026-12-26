@@ -235,6 +235,24 @@ export const groupMembers = (group) => (group ? listItems().filter((i) => groupK
 /** Minimum kelompok = minimum terbesar di antara anggotanya. */
 export const groupMin = (group) => Math.max(0, ...groupMembers(group).map((i) => Number(i.minStock) || 0));
 
+/**
+ * Ganti nama jenis untuk semua anggotanya (mis. betulkan typo).
+ * Nama baru = jenis lain yang sudah ada → digabung, minimum disamakan (ambil yang terbesar).
+ */
+export function renameGroup(oldName, newName) {
+  const name = cleanGroup(newName);
+  const members = groupMembers(oldName);
+  if (!members.length) throw new Error('Jenis tidak ditemukan');
+  const target = name ? groupMembers(name).filter((m) => !members.includes(m)) : [];
+  const finalName = target[0]?.stockGroup ? cleanGroup(target[0].stockGroup) : name;
+  members.forEach((m) => items.update(m.id, { stockGroup: finalName }));
+  if (finalName) {
+    const min = groupMin(finalName);
+    groupMembers(finalName).forEach((m) => m.minStock !== min && items.update(m.id, { minStock: min }));
+  }
+  return { count: members.length, merged: target.length > 0, name: finalName };
+}
+
 /** Samakan minimum stok semua anggota kelompok dengan barang yang baru disimpan. */
 function syncGroupMin(item) {
   if (!item?.stockGroup) return;
