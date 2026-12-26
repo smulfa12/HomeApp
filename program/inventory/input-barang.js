@@ -9,6 +9,7 @@ import { scanBarcode } from '../../service/barcode.service.js';
 import * as inv from '../../service/inventory.service.js';
 import { navigate } from '../../service/router.service.js';
 import { number } from '../../service/format.service.js';
+import { markReturn } from '../shared/item-card.js';
 
 export default {
   path: '/inventory/input',
@@ -17,12 +18,15 @@ export default {
   render(el, params) {
     const editing = params.id ? inv.getItem(params.id) : null;
     let restockOf = null; // barang yang ditemukan lewat barcode
-    // dibuka dari Items by Location → bisa "Simpan & Lanjut" ke barang berikutnya
-    const fromLokasi = editing && params.from === 'lokasi';
-    const order = fromLokasi ? JSON.parse(sessionStorage.getItem('lokasi-order') || '[]') : [];
+    // dibuka dari daftar (menu Inventory / Items by Location) → "Simpan & Lanjut" ke barang berikutnya,
+    // dan setelah simpan kembali ke daftar asal di posisi barang tadi
+    const from = editing ? (params.from === 'lokasi' ? 'lokasi' : 'stok') : '';
+    const hasList = Boolean(from);
+    const order = from ? JSON.parse(sessionStorage.getItem(`${from}-order`) || '[]') : [];
     const pos = order.indexOf(editing?.id);
     const nextItem = pos >= 0 ? order.slice(pos + 1).map((id) => inv.getItem(id)).find(Boolean) : null;
-    const backTo = '/inventory/lokasi';
+    const backTo = from === 'lokasi' ? '/inventory/lokasi' : '/inventory';
+    const nextUrl = (id) => `/inventory/input?id=${id}&from=${from}`;
 
     el.innerHTML = `
       ${pageHeader({
@@ -30,9 +34,9 @@ export default {
         subtitle: editing ? 'Ubah data barang' : 'Scan barcode lalu lengkapi datanya',
         emoji: '📥',
         tone: 'mint',
-        back: fromLokasi ? '#/inventory/lokasi' : '#/inventory',
+        back: `#${editing ? backTo : '/inventory'}`,
       })}
-      ${fromLokasi && pos >= 0 ? `<p class="muted small center">Barang ${pos + 1} dari ${order.length}</p>` : ''}
+      ${hasList && pos >= 0 ? `<p class="muted small center">Barang ${pos + 1} dari ${order.length}</p>` : ''}
 
       ${editing ? '' : `
       <button class="scan-cta tone-mint" data-scan>
@@ -101,7 +105,7 @@ export default {
           <a class="chip chip--link" href="#/inventory/lokasi-atur?from=input">⚙️ Atur lokasi</a>
         </div>
 
-        ${fromLokasi
+        ${hasList
           ? `<div class="row gap-sm">
               <button class="btn btn--soft grow" type="submit" data-then="back">💾 Simpan</button>
               ${nextItem ? `<button class="btn btn--primary grow btn--wrap" type="submit" data-then="next">💾 Simpan & Lanjut ›</button>` : ''}
@@ -195,8 +199,11 @@ export default {
         const { item, mode } = inv.saveItem(data);
         const msg = { created: 'Barang baru tersimpan', restocked: `Stok ${item.name} jadi ${number(item.qty)}`, updated: 'Perubahan tersimpan' }[mode];
         toast(`✅ ${msg}`);
-        if (editing && e.submitter?.dataset.then === 'next' && nextItem) navigate(`/inventory/input?id=${nextItem.id}&from=lokasi`);
-        else if (editing) navigate(backTo);
+        if (editing && e.submitter?.dataset.then === 'next' && nextItem) navigate(nextUrl(nextItem.id));
+        else if (editing) {
+          markReturn(editing.id);
+          navigate(backTo);
+        }
         else {
           form.reset();
           restockOf = null;
@@ -216,7 +223,7 @@ export default {
       if (await confirmDialog(`Hapus "${editing.name}" dari inventory?`, { okText: 'Hapus', danger: true })) {
         inv.deleteItem(editing.id);
         toast('Barang dihapus');
-        navigate(nextItem ? `/inventory/input?id=${nextItem.id}&from=lokasi` : backTo);
+        navigate(nextItem ? nextUrl(nextItem.id) : backTo);
       }
     });
   },
