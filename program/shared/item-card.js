@@ -22,7 +22,7 @@ export function expiryBadge(item) {
   return `<span class="badge badge--${cls}">⏰ ${esc(s.label)}</span>`;
 }
 
-export function itemCard(item, { right = '', showLocation = true, href } = {}) {
+export function itemCard(item, { right = '', showLocation = true, showGroup = true, href } = {}) {
   const cat = categoryInfo(item.category);
   const tag = href ? 'a' : 'div';
   return `
@@ -33,7 +33,7 @@ export function itemCard(item, { right = '', showLocation = true, href } = {}) {
         <div class="item-card__meta">
           ${esc(item.category)}${showLocation && item.location ? ` · 📍 ${esc(item.location)}` : ''}
         </div>
-        <div class="item-card__badges">${stockBadge(item)}${expiryBadge(item)}</div>
+        <div class="item-card__badges">${showGroup && item.stockGroup ? `<span class="badge badge--type">🔗 ${esc(item.stockGroup)}</span>` : ''}${stockBadge(item)}${expiryBadge(item)}</div>
       </div>
       <div class="item-card__right">
         ${right || `<div class="qty"><strong>${number(item.qty)}</strong><small>${esc(item.unit)}</small></div>`}

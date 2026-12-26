@@ -49,7 +49,7 @@ export default {
                 <span class="badge badge--${low ? 'warn' : 'ok'}">${low ? 'Perlu beli' : 'Aman'}</span>
               </div>
               ${units.length > 1 ? `<p class="small text-warn">⚠️ Satuan berbeda (${esc(units.join(', '))}). Samakan satuannya supaya total akurat.</p>` : ''}
-              <div class="list">${g.members.map((i) => itemCard(i, { href: `#/inventory/input?id=${i.id}&from=jenis` })).join('')}</div>
+              <div class="list">${g.members.map((i) => itemCard(i, { showGroup: false, href: `#/inventory/input?id=${i.id}&from=jenis` })).join('')}</div>
             </section>`;
           });
         const rest = loose.filter((i) => hit(i.name));
@@ -61,7 +61,7 @@ export default {
             : cards.join('') || '<p class="muted center">Tidak ada jenis yang cocok.</p>') +
           (rest.length
             ? `<section class="card"><div class="card__head"><h2>Tanpa jenis</h2><span class="muted small">${rest.length} barang</span></div>
-                <div class="list">${rest.map((i) => itemCard(i, { href: `#/inventory/input?id=${i.id}&from=jenis` })).join('')}</div></section>`
+                <div class="list">${rest.map((i) => itemCard(i, { showGroup: false, href: `#/inventory/input?id=${i.id}&from=jenis` })).join('')}</div></section>`
             : '');
         box.querySelectorAll('[data-rename]').forEach((b) => b.addEventListener('click', () => rename(b.dataset.rename)));
       };

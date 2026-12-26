@@ -1113,3 +1113,5 @@ li.day-row.is-done .day-row__tx b { text-decoration: line-through; opacity: 0.6;
 /* Tumpukan kartu (Per lokasi / Per jenis) */
 .card-stack { display: flex; flex-direction: column; gap: 14px; }
 .card-stack:empty { display: none; }
+/* Jenis barang di kartu barang */
+.badge--type { background: var(--tile); color: var(--accent-ink); }
