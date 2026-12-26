@@ -40,3 +40,21 @@ export function itemCard(item, { right = '', showLocation = true, href } = {}) {
       </div>
     </${tag}>`;
 }
+
+/* ---------- Kembali dari edit barang ke posisi semula ---------- */
+const FOCUS_KEY = 'inv-focus';
+/** Dipanggil form edit sebelum kembali: barang ini disorot di daftar. */
+export const markReturn = (id) => id && sessionStorage.setItem(FOCUS_KEY, id);
+/** Dipanggil daftar barang setelah render: gulir ke barang yang baru diedit. */
+export function focusReturned(root) {
+  const id = sessionStorage.getItem(FOCUS_KEY);
+  if (!id) return;
+  sessionStorage.removeItem(FOCUS_KEY);
+  setTimeout(() => {
+    const card = root.querySelector(`.item-card[data-id="${CSS.escape(id)}"]`);
+    if (!card) return;
+    card.scrollIntoView({ block: 'center' });
+    card.classList.add('flash');
+    setTimeout(() => card.classList.remove('flash'), 1600);
+  }, 60); // setelah router menggulir ke atas
+}

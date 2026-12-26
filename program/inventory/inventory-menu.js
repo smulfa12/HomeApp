@@ -8,7 +8,7 @@
 import { esc, emptyState } from '../../service/ui.service.js';
 import * as inv from '../../service/inventory.service.js';
 import { listActive, expiringSoon, status as inUseStatus } from '../../service/inuse.service.js';
-import { itemCard } from '../shared/item-card.js';
+import { itemCard, focusReturned } from '../shared/item-card.js';
 import { inventoryTabs, openScanSheet } from '../shared/section.js';
 
 export default {
@@ -66,13 +66,16 @@ export default {
         (!loc || (i.location || inv.NO_LOCATION) === loc) &&
         (!needle || [i.name, i.category, i.location, i.barcode].some((v) => String(v || '').toLowerCase().includes(needle)))
       );
+      // urutan yang tampil → tombol "Simpan & Lanjut" di form edit
+      sessionStorage.setItem('stok-order', JSON.stringify(rows.map((i) => i.id)));
       el.querySelector('[data-list]').innerHTML = rows.length
-        ? rows.map((i) => itemCard(i, { href: `#/inventory/input?id=${i.id}`, showLocation: !loc })).join('')
+        ? rows.map((i) => itemCard(i, { href: `#/inventory/input?id=${i.id}&from=stok`, showLocation: !loc })).join('')
         : s.totalItems
           ? `<p class="muted small center">Tidak ada barang yang cocok.</p>`
           : `<div class="card">${emptyState('📦', 'Belum ada barang', 'Ketuk Scan untuk menambah barang pertama.')}</div>`;
     };
     drawList();
+    focusReturned(el);
 
     el.querySelector('[data-scan]').addEventListener('click', openScanSheet);
     el.querySelector('[data-q]').addEventListener('input', (e) => {

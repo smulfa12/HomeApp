@@ -4,7 +4,7 @@
  */
 import { pageHeader, esc, emptyState } from '../../service/ui.service.js';
 import * as inv from '../../service/inventory.service.js';
-import { itemCard } from '../shared/item-card.js';
+import { itemCard, focusReturned } from '../shared/item-card.js';
 
 const TONES = ['mint', 'peach', 'sky', 'lavender', 'butter', 'rose'];
 
@@ -78,5 +78,6 @@ export default {
       draw();
     });
     draw();
+    focusReturned(el);
   },
 };
