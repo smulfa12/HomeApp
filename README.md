@@ -152,7 +152,7 @@ Jalankan file yang belum pernah dijalankan, berurutan, di **SQL Editor** Supabas
 
 | File | Isi |
 |---|---|
-| `schema.sql` | skema awal (sudah termasuk migrasi 002–007; project baru: jalankan ini lalu `008` sampai `024` berurutan) |
+| `schema.sql` | skema awal (sudah termasuk migrasi 002–007; project baru: jalankan ini lalu `008` sampai `025` berurutan) |
 | `002_akun_uang.sql` | ikon, nomor rekening, catatan & arsip untuk dompet/rekening |
 | `003_transfer.sql` | transfer antar dompet / rekening (+ biaya admin) |
 | `004_target_tabungan.sql` | target tabungan (dikaitkan ke satu / beberapa rekening) |
@@ -176,6 +176,7 @@ Jalankan file yang belum pernah dijalankan, berurutan, di **SQL Editor** Supabas
 | `022_skincare_rotasi.sql` | jadwal skincare: rotasi, periode, takaran, vitamin |
 | `023_web_push.sql` | **Web Push**: pengingat tetap datang walau aplikasi ditutup (lihat bagian Web Push) |
 | `024_kelompok_stok.sql` | jenis barang: beberapa merek dihitung bersama dengan satu minimum (Inventory) |
+| `025_izin_push.sql` | izin baca untuk server push (project Supabase baru) + status pengecekan server di Settings |
 
 Kalau aplikasi versi baru dipakai sebelum SQL-nya dijalankan, perubahan tetap aman tersimpan di HP
 (menu Atur menampilkan pesan "Database perlu diperbarui") dan otomatis terkirim setelah SQL dijalankan.
@@ -232,14 +233,15 @@ dan (setelah `008`) hanya untuk menu yang boleh dibuka akun tersebut.
 Tanpa ini, pengingat hanya muncul selama aplikasi terbuka. Dengan Web Push, server Supabase
 mengecek tiap 5 menit dan mengirim notifikasi ke HP walau aplikasi ditutup. Gratis di paket free.
 
-1. **SQL Editor** → jalankan `service/database/023_web_push.sql`.
+1. **SQL Editor** → jalankan `service/database/023_web_push.sql`, lalu `025_izin_push.sql`
+   (memberi izin baca ke server; tanpa ini pengecekan gagal "permission denied").
 2. **Edge Functions** → **Deploy a new function** → **Via Editor** → nama: `rumahku-push`.
    Hapus isi contoh, tempel seluruh isi `supabase/functions/rumahku-push/index.ts`, lalu **Deploy**.
    (Cek: membuka `https://<project>.supabase.co/functions/v1/rumahku-push?key` tidak boleh menjawab "Hello" — itu tanda isi contoh belum diganti.)
 3. Di fungsi `rumahku-push` → **Details** → matikan **Verify JWT with legacy secret** → simpan.
    (Fungsi memeriksa sendiri: jadwal memakai kode rahasia di Vault, notifikasi uji memakai login.)
 4. Di aplikasi: **Settings → Notifications** → nyalakan. Status harus
-   "✅ Server push aktif". Tekan **Kirim notifikasi uji**, tutup aplikasi, dan notifikasi tetap datang.
+   "✅ Server push aktif" dan "Server terakhir mengecek … menit lalu". Tekan **Kirim notifikasi uji**, tutup aplikasi, dan notifikasi tetap datang.
    Lakukan di tiap HP anggota keluarga.
 
 Catatan:

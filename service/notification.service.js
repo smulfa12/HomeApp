@@ -161,7 +161,27 @@ export async function pushStatus() {
   const sub = await reg.pushManager.getSubscription();
   if (!sub) return null;
   const [row] = (await db.rpc('push_status', { p_endpoint: sub.endpoint })) || [];
-  return row ? { registered: row.registered, lastOk: row.last_ok, failCount: row.fail_count } : null;
+  if (!row) return null;
+  const st = {
+    registered: row.registered, lastOk: row.last_ok, failCount: row.fail_count,
+    // SQL 025: hasil pengecekan otomatis terakhir di server (undefined = SQL 025 belum dijalankan)
+    serverLastRun: row.server_last_run, serverOk: row.server_ok, serverErrors: row.server_errors || [], hasRunInfo: 'server_last_run' in row,
+  };
+  serverHealth = { at: Date.now(), healthy: serverHealthy(st) };
+  return st;
+}
+
+/** Server mengecek otomatis dalam 15 menit terakhir tanpa error & HP ini terdaftar. */
+export const serverHealthy = (st) =>
+  Boolean(st?.registered && st.serverOk && st.serverLastRun && Date.now() - new Date(st.serverLastRun).getTime() < 15 * 60000);
+
+// Bila server push sehat, notifikasi dikirim server saja (iPhone tidak menggabungkan
+// notifikasi sama dari aplikasi & server → muncul dobel). Dicek ulang tiap 10 menit.
+let serverHealth = { at: 0, healthy: false };
+function refreshServerHealth() {
+  if (!pushSupported() || !localStorage.getItem(PUSH_KEY) || Date.now() - serverHealth.at < 10 * 60000) return;
+  serverHealth.at = Date.now();
+  pushStatus().catch(() => (serverHealth = { at: Date.now(), healthy: false }));
 }
 
 /** Notifikasi uji lewat server (bukti push jalan walau aplikasi ditutup). */
@@ -268,6 +288,8 @@ export function pending(now = new Date()) {
 /** Kirim pengingat yang belum pernah dikirim. */
 export function check() {
   if (!getSettings().enabled || permission() !== 'granted') return [];
+  refreshServerHealth();
+  if (serverHealth.healthy && localStorage.getItem(PUSH_KEY)) return []; // server yang mengirim
   const sent = pending().filter((n) => once(n.key));
   sent.forEach((n) => show(n.title, n.body, { tag: n.key, url: n.url }).catch(() => {}));
   return sent;

@@ -275,36 +275,61 @@ async function send(c: Db, sub: Row, payload: Row) {
   }
 }
 
-async function loadData(c: Db): Promise<Data> {
+/**
+ * Baca data pengingat. Satu tabel gagal (mis. izin belum diberi, SQL 025) tidak
+ * menggagalkan yang lain; pesannya dicatat di `errors`. Data yang tidak lengkap
+ * tidak dipakai supaya tidak ada pengingat palsu (mis. tagihan tanpa transaksi
+ * akan terlihat belum dibayar).
+ */
+async function loadData(c: Db, errors: string[]): Promise<Data> {
+  const safe = async (name: string, p: PromiseLike<{ data: unknown; error: any }>) => {
+    const { data, error } = await p;
+    if (error) {
+      errors.push(`${name}: ${error.message || error}`);
+      return null;
+    }
+    return (data as Row[]) || [];
+  };
   const [todos, bills, deposits, items, inUse] = await Promise.all([
-    must(c.from('act_todos').select('id, title, icon, time, date, repeat, days, done_dates, skip_dates')),
-    must(c.from('fin_bills').select('id, name, icon, amount, loan_account_id, due_day, interval_months, start_month, paid, archived')),
-    must(c.from('fin_accounts').select('id, name, type, archived, maturity_date').not('maturity_date', 'is', null)),
-    must(c.from('inv_items').select('*')), // * : kolom stock_group (SQL 024) boleh belum ada
-    must(c.from('inv_in_use').select('id, name, expiry, finished_on').is('finished_on', null)),
+    safe('act_todos', c.from('act_todos').select('*')),
+    safe('fin_bills', c.from('fin_bills').select('*')),
+    safe('fin_accounts', c.from('fin_accounts').select('*').not('maturity_date', 'is', null)),
+    safe('inv_items', c.from('inv_items').select('*')), // * : kolom baru (mis. stock_group) boleh belum ada
+    safe('inv_in_use', c.from('inv_in_use').select('*').is('finished_on', null)),
   ]);
-  const B = toJs(bills as Row[]);
-  const D = toJs(deposits as Row[]);
+  let B = toJs(bills || []);
+  let D = toJs(deposits || []);
   const ids = paidTxIds(B);
   const [found, interest] = await Promise.all([
-    ids.length ? must(c.from('fin_transactions').select('id').in('id', ids)) : Promise.resolve([]),
-    D.length ? must(c.from('fin_transactions').select('account_id, date').eq('source', 'bunga').in('account_id', D.map((a) => a.id))) : Promise.resolve([]),
+    ids.length ? safe('fin_transactions', c.from('fin_transactions').select('id').in('id', ids)) : Promise.resolve([] as Row[]),
+    D.length ? safe('fin_transactions', c.from('fin_transactions').select('account_id, date').eq('source', 'bunga').in('account_id', D.map((a) => a.id))) : Promise.resolve([] as Row[]),
   ]);
-  return { todos: toJs(todos as Row[]), bills: B, deposits: D, items: toJs(items as Row[]), inUse: toJs(inUse as Row[]), txIds: new Set((found as Row[]).map((t) => t.id)), interest: toJs(interest as Row[]) };
+  if (found === null) B = []; // status bayar tidak bisa dicek → jangan ingatkan tagihan
+  if (interest === null) D = [];
+  return { todos: toJs(todos || []), bills: B, deposits: D, items: toJs(items || []), inUse: toJs(inUse || []), txIds: new Set((found || []).map((t) => t.id)), interest: toJs(interest || []) };
 }
 
-/** Akses menu tiap akun (tabel app_users dari SQL 008; belum ada → semua boleh). */
-async function accessMap(c: Db) {
+/**
+ * Akses menu tiap akun (tabel app_users dari SQL 008).
+ * Tabel belum ada → semua boleh. Gagal dibaca karena hal lain (mis. izin) → tidak
+ * ada yang boleh, supaya pengingat menu terbatas tidak bocor.
+ */
+async function accessMap(c: Db, errors: string[]) {
   const { data, error } = await c.from('app_users').select('user_id, role, menus');
-  if (error) return null;
+  if (error && (error.code === '42P01' || /does not exist|schema cache/i.test(error.message || ''))) return null;
+  if (error) {
+    errors.push(`app_users: ${error.message || error}`);
+    return new Map<string, Row>();
+  }
   return new Map((data as Row[]).map((u) => [u.user_id, u]));
 }
 
 async function runReminders(c: Db) {
   await vapid(c);
   const subs = (await must(c.from('push_subscriptions').select('*'))) as Row[];
-  if (!subs.length) return { subscriptions: 0, sent: 0 };
-  const [data, access] = await Promise.all([loadData(c), accessMap(c)]);
+  const errors: string[] = [];
+  if (!subs.length) return { subscriptions: 0, sent: 0, errors };
+  const [data, access] = await Promise.all([loadData(c, errors), accessMap(c, errors)]);
   let sent = 0;
   for (const sub of subs) {
     const u = access?.get(sub.user_id);
@@ -324,7 +349,12 @@ async function runReminders(c: Db) {
       } else break; // alamat bermasalah → coba lagi di jadwal berikutnya
     }
   }
-  return { subscriptions: subs.length, sent };
+  return { subscriptions: subs.length, sent, errors };
+}
+
+/** Catat hasil pengecekan terakhir (dibaca Settings lewat push_status, SQL 025). */
+async function recordRun(c: Db, result: Row) {
+  await c.from('push_keys').update({ last_run: new Date().toISOString(), last_result: result }).eq('id', 1).then(() => {}, () => {});
 }
 
 export async function handle(req: Request) {
@@ -357,7 +387,14 @@ export async function handle(req: Request) {
   const secret = req.headers.get('x-rumahku-secret') || '';
   const { data: expected } = await c.rpc('push_cron_secret');
   if (!secret || !expected || secret !== expected) return json({ error: 'forbidden' }, 403);
-  return json(await runReminders(c));
+  try {
+    const r = await runReminders(c);
+    await recordRun(c, { ok: !r.errors.length, ...r });
+    return json(r);
+  } catch (err: any) {
+    await recordRun(c, { ok: false, errors: [err?.message || String(err)] });
+    throw err;
+  }
 }
 
 if (!Deno.env.get('RUMAHKU_TEST')) {
