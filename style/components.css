@@ -427,8 +427,9 @@ select.input {
   bottom: 0;
   width: 100%;
   max-width: 520px;
-  max-height: 88vh;
+  max-height: 88%; /* dari tinggi lembar = layar yang terlihat */
   overflow-y: auto;
+  overscroll-behavior: contain;
   transform: translate(-50%, 100%);
   background: var(--surface);
   border-radius: 28px 28px 0 0;
