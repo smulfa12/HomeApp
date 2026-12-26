@@ -59,7 +59,7 @@ export default {
                     <div class="grow">
                       <div class="item-card__title">${i.group ? `🔗 ${esc(i.group)}` : esc(i.name)}</div>
                       ${i.group ? `<div class="small">Saran: <b>${esc(i.name)}</b>${i.alts.length ? ` <span class="muted">· atau ${esc(i.alts.join(' / '))}</span>` : ''}</div>` : ''}
-                      <div class="muted small">${i.group ? 'Total kelompok' : 'Sisa'} ${number(i.qty)} / min ${number(i.minStock)} ${esc(i.unit)}${i.location && !i.group ? ` · 📍${esc(i.location)}` : ''}</div>
+                      <div class="muted small">${i.group ? 'Total semua merek' : 'Sisa'} ${number(i.qty)} / min ${number(i.minStock)} ${esc(i.unit)}${i.location && !i.group ? ` · 📍${esc(i.location)}` : ''}</div>
                       ${i.price
                         ? `<button class="buy-cost" data-price="${i.id}">≈ <b>${rupiah(cost(i))}</b> <small>(@ ${rupiah(i.price)})</small></button>`
                         : `<button class="buy-cost buy-cost--empty" data-price="${i.id}">+ harga</button>`}
