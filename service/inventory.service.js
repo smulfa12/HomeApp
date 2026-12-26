@@ -4,7 +4,7 @@
  * stock opname, daftar belanja, dan pengelompokan per lokasi.
  */
 import { collection, load, save, migrateOnce } from './storage.service.js';
-import { today, daysUntil } from './format.service.js';
+import { today, daysUntil, safeIcon } from './format.service.js';
 
 const items = collection('inv.items');
 const movements = collection('inv.movements');
@@ -71,7 +71,7 @@ export function getLocations() {
   return [...new Set([...saved, ...used])];
 }
 
-export const locationEmoji = (name) => (name === NO_LOCATION ? '❔' : locationIcons()[name] || '📍');
+export const locationEmoji = (name) => (name === NO_LOCATION ? '❔' : safeIcon(locationIcons()[name], '📍'));
 export const locationItemCount = (name) => items.filter((i) => (i.location || NO_LOCATION) === name).length;
 
 /** Tambah baris lokasi di urutan paling akhir (tanpa validasi). */
@@ -154,7 +154,8 @@ export function moveLocation(name, dir) {
 }
 
 export function categoryInfo(name) {
-  return getCategories().find((c) => c.name === name) || { name: name || 'Lainnya', emoji: '📦', perishable: false };
+  const c = getCategories().find((x) => x.name === name) || { name: name || 'Lainnya', emoji: '📦', perishable: false };
+  return { ...c, emoji: safeIcon(c.emoji, '📦') };
 }
 
 export const isPerishable = (category) => categoryInfo(category).perishable;
