@@ -103,6 +103,18 @@ export function openSheet({ title, body, onClose }) {
     </section>`;
   document.body.appendChild(wrap);
   document.body.classList.add('no-scroll');
+  // iPhone: layar yang terlihat (visual viewport) bisa bergeser dari layout saat halaman
+  // di-scroll / keyboard muncul → lembar ikut area yang terlihat supaya tidak terpotong
+  const vv = window.visualViewport;
+  const fit = () => {
+    if (!vv) return;
+    wrap.style.top = `${Math.max(0, vv.offsetTop)}px`;
+    wrap.style.height = `${vv.height}px`;
+    wrap.style.bottom = 'auto';
+  };
+  fit();
+  vv?.addEventListener('resize', fit);
+  vv?.addEventListener('scroll', fit);
   requestAnimationFrame(() => wrap.classList.add('sheet--open'));
 
   let closed = false;
@@ -110,6 +122,8 @@ export function openSheet({ title, body, onClose }) {
   const close = () => {
     if (closed) return;
     closed = true;
+    vv?.removeEventListener('resize', fit);
+    vv?.removeEventListener('scroll', fit);
     openSheets.delete(entry);
     wrap.classList.remove('sheet--open');
     if (!openSheets.size) document.body.classList.remove('no-scroll');
