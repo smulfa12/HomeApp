@@ -22,10 +22,10 @@ Semua halaman lama tetap ada di alamat yang sama (mis. `#/kegiatan`, `#/resep`, 
 ### 📦 Menu Utama Inventory Rumah
 | # | Menu | Isi |
 |---|------|-----|
-| 1 | **Input Barang** | Scan barcode → jumlah stok, satuan, kategori, tanggal kadaluarsa (khusus kategori makanan/minuman/bumbu/susu/obat), minimum stok, harga, penempatan, kelompok stok. Barcode yang sudah terdaftar otomatis menambah stok (tanggal kedaluwarsa stok baru diisi di tempat). |
+| 1 | **Input Barang** | Scan barcode → jumlah stok, satuan, kategori, tanggal kadaluarsa (khusus kategori makanan/minuman/bumbu/susu/obat), minimum stok, harga, penempatan, jenis barang (pilih dari jenis yang sudah ada). Barcode yang sudah terdaftar otomatis menambah stok (tanggal kedaluwarsa stok baru diisi di tempat). |
 | 2 | **Stock Keluar** | Scan barcode (atau cari nama) saat barang dipakai → stok berkurang + riwayat pemakaian. |
 | 3 | **Stock Opname** | Hitung stok fisik per lokasi: simpan → lanjut ke lokasi berikutnya; setelah semua lokasi selesai baru ke daftar belanja. Selisih disesuaikan otomatis. |
-| 4 | **Daftar Belanja** | Barang dengan stok < minimum stok (barang satu **kelompok stok**, mis. kantong sampah merk A & B, dihitung dari total stoknya), jumlah yang perlu dibeli, estimasi biaya, kirim ke WhatsApp / salin, centang = stok bertambah. |
+| 4 | **Daftar Belanja** | Barang dengan stok < minimum stok (barang dengan **jenis barang** sama, mis. kantong sampah merk A & B, dihitung dari total stoknya), jumlah yang perlu dibeli, estimasi biaya, kirim ke WhatsApp / salin, centang = stok bertambah. |
 | 5 | **Barang per Lokasi** | Barang dikelompokkan per tempat (Dapur, Kulkas, Gudang, …) + peringatan kadaluarsa. |
 | 6 | **Atur Lokasi** | Kelola sendiri tempat penyimpanan: tambah, ganti nama & ikon (barang ikut pindah), urutkan, hapus (barang dipindahkan ke lokasi lain). Disimpan di `app_settings` (tidak perlu SQL). |
 | 7 | **Mode Belanja** | Dipakai di supermarket: scan barcode terus-menerus / input manual / ambil dari Daftar Belanja → tanggal kedaluwarsa langsung ditanyakan → keranjang (jumlah, harga, total berjalan) → Selesai & Bayar: stok bertambah, pengeluaran tercatat, tersimpan di Riwayat Belanja. |
@@ -174,7 +174,7 @@ Jalankan file yang belum pernah dijalankan, berurutan, di **SQL Editor** Supabas
 | `021_ritual_skincare.sql` | ritual skincare & body care pagi / malam |
 | `022_skincare_rotasi.sql` | jadwal skincare: rotasi, periode, takaran, vitamin |
 | `023_web_push.sql` | **Web Push**: pengingat tetap datang walau aplikasi ditutup (lihat bagian Web Push) |
-| `024_kelompok_stok.sql` | kelompok stok: beberapa merek dihitung bersama dengan satu minimum (Inventory) |
+| `024_kelompok_stok.sql` | jenis barang: beberapa merek dihitung bersama dengan satu minimum (Inventory) |
 
 Kalau aplikasi versi baru dipakai sebelum SQL-nya dijalankan, perubahan tetap aman tersimpan di HP
 (menu Atur menampilkan pesan "Database perlu diperbarui") dan otomatis terkirim setelah SQL dijalankan.

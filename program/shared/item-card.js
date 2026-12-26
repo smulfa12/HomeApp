@@ -8,7 +8,7 @@ import { categoryInfo, expiryStatus, stockState } from '../../service/inventory.
 export function stockBadge(item) {
   const st = stockState(item);
   const low = st.min > 0 && st.qty < st.min;
-  // kelompok stok: merek ini habis tapi merek lain di kelompoknya masih cukup
+  // jenis barang: merek ini habis tapi merek lain dengan jenis yang sama masih cukup
   if (item.qty <= 0 && st.group && !low && st.qty > 0) return `<span class="badge badge--info">Habis · ada ganti</span>`;
   if (item.qty <= 0) return `<span class="badge badge--danger">Habis</span>`;
   if (low) return `<span class="badge badge--warn">Menipis</span>`;

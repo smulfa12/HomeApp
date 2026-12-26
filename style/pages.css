@@ -1100,3 +1100,9 @@ li.day-row.is-done .day-row__tx b { text-decoration: line-through; opacity: 0.6;
 .quick-links a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.06)); color: inherit; font-size: 13px; font-weight: 700; text-decoration: none; text-align: center; }
 .quick-links a span { font-size: 20px; line-height: 1.2; }
 .quick-links a:active { transform: scale(.97); }
+/* Stock In: saran jenis barang */
+.group-sugg { margin-top: -6px; align-items: center; }
+.group-sugg:empty { display: none; }
+.group-sugg > small { width: 100%; }
+.group-sugg .chip small { opacity: .6; margin-left: 2px; }
+.group-hint { display: block; margin-top: -6px; }

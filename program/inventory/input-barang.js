@@ -80,11 +80,11 @@ export default {
           </select>
         </label>
         <label class="field">
-          <span>Kelompok stok <small class="muted">(opsional)</small></span>
-          <input class="input" name="stockGroup" list="group-list" maxlength="60" placeholder="cth. Kantong Sampah" />
-          <datalist id="group-list">${options(inv.stockGroups())}</datalist>
-          <small class="muted" data-group-hint>Untuk barang beda merek tapi sama kebutuhan. Minimum stok dihitung dari total semua merek di kelompok.</small>
+          <span>Jenis barang <small class="muted">(opsional)</small></span>
+          <input class="input" name="stockGroup" maxlength="60" placeholder="cth. Sabun Cuci Piring, Kantong Sampah" autocomplete="off" />
         </label>
+        <div class="chips chips--wrap group-sugg" data-group-sugg></div>
+        <small class="muted group-hint" data-group-hint>Untuk barang beda merek tapi sama kebutuhan. Minimum stok dihitung dari total semua merek dengan jenis yang sama.</small>
         <div class="grid-2">
           <label class="field">
             <span data-min-label>Minimum stok</span>
@@ -131,7 +131,7 @@ export default {
       groupInfo();
     };
 
-    // Info kelompok: anggota lain, total stok & minimum gabungan
+    // Info jenis barang: anggota lain, total stok & minimum gabungan
     const hint = el.querySelector('[data-group-hint]');
     const minLabel = el.querySelector('[data-min-label]');
     const defaultHint = hint.textContent;
@@ -139,13 +139,71 @@ export default {
       const g = form.stockGroup.value.trim();
       const self = editing?.id || restockOf?.id;
       const others = inv.groupMembers(g).filter((m) => m.id !== self);
-      minLabel.textContent = others.length ? 'Minimum stok kelompok' : 'Minimum stok';
-      if (!g || !others.length) return (hint.textContent = g ? 'Kelompok baru. Beri nama yang sama di merek lain.' : defaultHint);
+      minLabel.textContent = others.length ? 'Minimum stok (total jenis)' : 'Minimum stok';
+      const hasSugg = drawSugg();
+      if (!g || !others.length) return (hint.textContent = !g ? defaultHint : hasSugg ? 'Ketuk jenis di atas bila sama supaya terhubung, atau lanjut ketik untuk jenis baru.' : 'Jenis baru. Pilih jenis yang sama di merek lain supaya terhubung.');
       const total = others.reduce((t, m) => t + (Number(m.qty) || 0), 0);
-      hint.textContent = `Satu kelompok dengan ${others.map((m) => m.name).join(', ')} (stok ${number(total)}). Minimum berlaku untuk total.`;
+      hint.textContent = `✓ Terhubung dengan ${others.map((m) => m.name).join(', ')} (stok ${number(total)}). Minimum berlaku untuk total.`;
       if (!editing && !restockOf && form.minStock.value === '1') form.minStock.value = inv.groupMin(g) || 1;
     };
+
+    // Saran jenis yang sudah ada: ketik "s" → muncul jenis berawalan S, lalu yang mengandung / mirip (typo)
+    const sugg = el.querySelector('[data-group-sugg]');
+    const norm = (v) => String(v || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    const distance = (a, b) => {
+      const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+      for (let i = 1; i <= a.length; i++) {
+        let prev = d[0];
+        d[0] = i;
+        for (let j = 1; j <= b.length; j++) {
+          const tmp = d[j];
+          d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+          prev = tmp;
+        }
+      }
+      return d[b.length];
+    };
+    const drawSugg = () => {
+      const typed = norm(form.stockGroup.value);
+      const all = inv.stockGroups();
+      if (all.some((g) => norm(g) === typed) && typed) return (sugg.innerHTML = ''), false;
+      const rank = (g) => {
+        const n = norm(g);
+        if (!typed) return 1;
+        if (n.startsWith(typed)) return 0;
+        if (n.split(' ').some((w) => w.startsWith(typed)) || n.includes(typed)) return 1;
+        if (typed.length < 3) return -1;
+        // typo: bandingkan dengan tiap kata & awalan sepanjang ketikan (±1 huruf)
+        const limit = typed.length > 5 ? 2 : 1;
+        const L = typed.length;
+        const parts = [n, ...n.split(' '), ...[L - 1, L, L + 1].map((k) => n.slice(0, k))];
+        return parts.some((x) => x && distance(typed, x) <= limit) ? 2 : -1;
+      };
+      const list = all.map((g) => [g, rank(g)]).filter(([, r]) => r >= 0).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])).slice(0, 8);
+      sugg.innerHTML = list.length
+        ? `<small class="muted">${typed ? 'Jenis yang sudah ada:' : 'Pilih jenis yang sudah ada:'}</small>` +
+          list.map(([g, r]) => `<button type="button" class="chip" data-pick-group="${esc(g)}">${r === 2 ? '≈ ' : ''}${esc(g)} <small>${inv.groupMembers(g).length}</small></button>`).join('')
+        : '';
+      sugg.querySelectorAll('[data-pick-group]').forEach((b) =>
+        b.addEventListener('click', () => {
+          form.stockGroup.value = b.dataset.pickGroup;
+          groupInfo();
+        })
+      );
+      return list.length > 0;
+    };
     form.stockGroup.addEventListener('input', groupInfo);
+    form.stockGroup.addEventListener('focus', () => {
+      drawSugg();
+      // geser ke tengah supaya saran tidak tertutup keyboard / tab bawah
+      setTimeout(() => form.stockGroup.scrollIntoView({ block: 'center', behavior: 'smooth' }), 250);
+    });
+    drawSugg();
+    // saat simpan: beda huruf besar/kecil atau spasi → pakai ejaan jenis yang sudah ada
+    form.stockGroup.addEventListener('change', () => {
+      const same = inv.stockGroups().find((g) => norm(g) === norm(form.stockGroup.value));
+      if (same) form.stockGroup.value = same;
+    });
 
     if (editing) {
       fill(editing);
