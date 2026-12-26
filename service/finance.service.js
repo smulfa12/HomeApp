@@ -4,7 +4,7 @@
  * pengeluaran, laporan per periode, neraca, laba-rugi, dan budget.
  */
 import { collection, load, save, migrateOnce } from './storage.service.js';
-import { today, toISODate, rupiah, dateLabel } from './format.service.js';
+import { today, toISODate, rupiah, dateLabel, safeIcon } from './format.service.js';
 
 const accounts = collection('fin.accounts');
 const transactions = collection('fin.transactions');
@@ -97,7 +97,8 @@ function writeCategories(type, list) {
 }
 
 export function categoryEmoji(type, name) {
-  return (findCat(getCategories(type, { includeHidden: true }), name) || { emoji: type === 'income' ? '✨' : '🧾' }).emoji;
+  const fallback = type === 'income' ? '✨' : '🧾';
+  return safeIcon((findCat(getCategories(type, { includeHidden: true }), name) || {}).emoji, fallback);
 }
 
 export const categoryUsage = (type, name) => transactions.filter((t) => t.type === type && t.category === name).length;
@@ -196,7 +197,7 @@ export const ACCOUNT_ICONS = ['👛', '💵', '🏦', '📱', '💳', '🐷', '�
 export const LIQUID_GROUPS = ['Kas / Tunai', 'Bank', 'E-Wallet'];
 
 export function accountIcon(account) {
-  if (account.icon) return account.icon;
+  if (account.icon) return safeIcon(account.icon, '💼');
   const all = [...ACCOUNT_GROUPS.asset, ...ACCOUNT_GROUPS.liability];
   return (all.find((g) => g.name === account.group) || { icon: '💼' }).icon;
 }

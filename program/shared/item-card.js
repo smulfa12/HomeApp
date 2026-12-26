@@ -27,7 +27,7 @@ export function itemCard(item, { right = '', showLocation = true, showGroup = tr
   const tag = href ? 'a' : 'div';
   return `
     <${tag} class="item-card" ${href ? `href="${href}"` : ''} data-id="${item.id}">
-      <div class="item-card__icon">${cat.emoji}</div>
+      <div class="item-card__icon">${esc(cat.emoji)}</div>
       <div class="item-card__body">
         <div class="item-card__title">${esc(item.name)}</div>
         <div class="item-card__meta">
