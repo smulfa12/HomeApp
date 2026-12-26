@@ -245,13 +245,33 @@ export default {
         drawNotif();
       });
       if (on && notif.pushSupported() && !notif.pushInfo().checked) notif.syncPush().then(drawNotif);
+      // status pengecekan otomatis di server
+      const srv = notifBox.querySelector('[data-push-server]');
+      if (srv && notif.pushInfo().ok) {
+        notif.pushStatus().then((st) => (srv.innerHTML = serverLine(st))).catch(() => (srv.textContent = ''));
+      }
+    };
+    const ago = (iso) => {
+      const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+      return m < 1 ? 'baru saja' : m < 60 ? `${m} menit lalu` : m < 1440 ? `${Math.round(m / 60)} jam lalu` : `${Math.round(m / 1440)} hari lalu`;
+    };
+    const serverLine = (st) => {
+      if (!st) return '';
+      if (!st.hasRunInfo) return `<small class="muted">${isAdmin() ? 'Admin: jalankan SQL 025 untuk melihat status pengecekan server.' : ''}</small>`;
+      if (!st.serverLastRun) return '<small class="text-warn">⏳ Server belum pernah mengecek otomatis. Tunggu ±5 menit.</small>';
+      if (!st.serverOk) {
+        const err = (st.serverErrors || []).slice(0, 2).join(' · ');
+        return `<small class="text-warn">⚠️ Pengecekan server gagal (${ago(st.serverLastRun)})${err ? `: ${esc(err)}` : ''}${isAdmin() ? '. Admin: jalankan SQL 025.' : ''}</small>`;
+      }
+      const stale = Date.now() - new Date(st.serverLastRun).getTime() > 15 * 60000;
+      return `<small class="${stale ? 'text-warn' : 'muted'}">${stale ? '⚠️' : '🕒'} Server terakhir mengecek ${ago(st.serverLastRun)}${st.lastOk ? ` · terakhir kirim ke HP ini ${ago(st.lastOk)}` : ''}</small>`;
     };
     // Baris status server push
     const pushLine = () => {
       if (!notif.pushSupported()) return cloudPushHint();
       const p = notif.pushInfo();
       if (!p.checked) return '<span class="muted">⏳ Memeriksa server push…</span>';
-      if (p.ok) return '<span class="text-ok">✅ Server push aktif — pengingat datang walau aplikasi ditutup</span>';
+      if (p.ok) return '<span class="text-ok">✅ Server push aktif — pengingat datang walau aplikasi ditutup</span><span data-push-server></span>';
       return `<span class="text-warn">⚠️ Server push belum aktif: ${esc(p.error)}</span>
         ${isAdmin() ? '<small class="muted">Admin: jalankan SQL 023 & deploy fungsi rumahku-push (README → Web Push).</small>' : ''}
         <button class="btn btn--ghost btn--sm" data-push-retry>Coba lagi</button>`;
