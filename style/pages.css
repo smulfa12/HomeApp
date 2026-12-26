@@ -1110,3 +1110,6 @@ li.day-row.is-done .day-row__tx b { text-decoration: line-through; opacity: 0.6;
 .type-total { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: var(--tile); font-size: 13.5px; margin-bottom: 8px; }
 .type-total b { margin-left: auto; }
 .type-total--low { background: var(--warn-soft, var(--tile)); }
+/* Tumpukan kartu (Per lokasi / Per jenis) */
+.card-stack { display: flex; flex-direction: column; gap: 14px; }
+.card-stack:empty { display: none; }

@@ -22,7 +22,7 @@ export default {
         ${pageHeader({ title: 'Items by Type', subtitle: `${groups.length} jenis barang`, emoji: '🔗', tone: 'lavender', back: '#/inventory' })}
         <p class="muted small">Jenis menghubungkan barang beda merek tapi sama kebutuhan. Minimum stok berlaku untuk total semua merek. Atur jenis di form barang.</p>
         <input class="input" type="search" data-q placeholder="🔍 Cari jenis / barang…" value="${esc(query)}" />
-        <div data-groups></div>`;
+        <div class="card-stack" data-groups></div>`;
 
       const box = el.querySelector('[data-groups]');
       const drawList = () => {
@@ -35,6 +35,7 @@ export default {
             const { qty, min } = g.st;
             const low = min > 0 && qty < min;
             const unit = g.members[0]?.unit || '';
+            const units = [...new Set(g.members.map((m) => String(m.unit || '').trim().toLowerCase()).filter(Boolean))];
             order.push(...g.members.map((m) => m.id));
             return `
             <section class="card">
@@ -47,6 +48,7 @@ export default {
                 <b>${number(qty)}${min ? ` / min ${number(min)}` : ''} ${esc(unit)}</b>
                 <span class="badge badge--${low ? 'warn' : 'ok'}">${low ? 'Perlu beli' : 'Aman'}</span>
               </div>
+              ${units.length > 1 ? `<p class="small text-warn">⚠️ Satuan berbeda (${esc(units.join(', '))}). Samakan satuannya supaya total akurat.</p>` : ''}
               <div class="list">${g.members.map((i) => itemCard(i, { href: `#/inventory/input?id=${i.id}&from=jenis` })).join('')}</div>
             </section>`;
           });
