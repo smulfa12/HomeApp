@@ -16,6 +16,7 @@ import { dietTab } from './diet.js';
 import { exercisesOn, exerciseSheet, editExercise } from './exercise-sheet.js';
 import * as care from '../../service/care.service.js';
 import { careTile, careRows, careSheet } from './care.js';
+import { isLucu, habitCard } from '../shared/lucu.js';
 
 const DOW = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
@@ -79,6 +80,7 @@ export default {
       careOn = care.hasSetup();
 
       box.innerHTML = `
+        ${withActs && isLucu() ? habitCard() : ''}
         <section class="cal-tiles ${withActs ? 'cal-tiles--three' : ''}">
           ${cycleTile(ct)}
           ${withActs ? exerciseTile() : ''}

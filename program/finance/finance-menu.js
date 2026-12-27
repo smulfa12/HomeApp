@@ -14,6 +14,7 @@ import * as bill from '../../service/bill.service.js';
 import { listLoans } from '../../service/loan.service.js';
 import { financeTabs, openCatatSheet } from '../shared/section.js';
 import { openTransactionEditor } from '../shared/transaction-form.js';
+import { isLucu, MASCOT_PIG } from '../shared/lucu.js';
 
 const TABS = ['ringkasan', 'transaksi', 'laporan', 'akun'];
 
@@ -61,7 +62,53 @@ export default {
       const loans = listLoans();
       const goals = fin.listGoals();
       const recent = moneyRows({}).slice(0, 5);
-      body = `
+      const lucu = isLucu();
+      let top;
+      if (lucu) {
+        // Sisa bulan ini + target tabungan (celengan) + pengeluaran per kategori
+        const goal = goals.map((g) => ({ g, p: fin.goalProgress(g) })).find((x) => x.p.pct < 100) || (goals[0] && { g: goals[0], p: fin.goalProgress(goals[0]) });
+        const cats = b.rows.filter((r) => r.spent > 0).sort((x, y) => y.spent - x.spent).slice(0, 4);
+        const maxSpent = Math.max(...cats.map((r) => r.spent), 1);
+        const tones = ['butter', 'sky', 'mint', 'rose'];
+        const mood = s.income === 0 && s.expense === 0 ? 'Belum ada catatan bulan ini' : s.net >= 0 ? (b.totalBudget && b.totalSpent > b.totalBudget ? 'Masih untung, tapi budget kelewat' : 'Masih aman! Pertahankan ya') : 'Pengeluaran lebih besar dari pemasukan';
+        top = `
+        <section class="balance-card balance-card--lucu">
+          <div class="balance-card__label"><span>Sisa bulan ini</span>${eyeButton({ light: true })}</div>
+          <strong>${rupiah(s.net)}</strong>
+          <span class="balance-card__mood">${mood}</span>
+          <div class="balance-card__row">
+            <div><small>Saldo kas</small><b>${rupiahShort(s.cash)}</b></div>
+            <div><small>Masuk</small><b>${rupiahShort(s.income)}</b></div>
+            <div><small>Keluar</small><b>${rupiahShort(s.expense)}</b></div>
+          </div>
+          ${b.totalBudget ? `
+          <a class="balance-card__budget" href="#/finance/budget">
+            <div class="row between small"><span>Budget ${monthLabel(period.month)} terpakai</span><span>${pct}%</span></div>
+            <div class="bar bar--light"><span style="width:${pct}%"></span></div>
+          </a>` : ''}
+        </section>
+
+        <a class="goal-hero" href="#/finance/target">
+          ${MASCOT_PIG}
+          ${goal ? `<span class="goal-hero__tx"><b>${esc(goal.g.name)}</b><small>${rupiahShort(goal.p.saved)} dari ${rupiahShort(goal.g.targetAmount)}</small>
+            <span class="bar"><span style="width:${Math.min(goal.p.pct, 100)}%"></span></span>
+            <em>${goal.p.pct >= 100 ? 'Target tercapai! 🎉' : goal.p.monthsLeft ? `Tinggal ${goal.p.monthsLeft} bulan lagi, semangat!` : `Sudah ${goal.p.pct}%, semangat!`}</em></span>`
+          : '<span class="goal-hero__tx"><b>Target tabungan</b><small>Bikin target dana darurat atau impian keluarga</small><em>Ketuk untuk mulai ›</em></span>'}
+        </a>
+
+        ${cats.length ? `
+        <section class="card">
+          <div class="card__head"><h2>Pengeluaran per kategori</h2><a class="link" href="#/finance/laporan-pengeluaran">Detail</a></div>
+          <ul class="cat-bars">${cats.map((r, i) => `
+            <li class="tone-${tones[i]}"><span class="cat-bars__ic">${fin.categoryEmoji('expense', r.category)}</span>
+              <span class="cat-bars__tx"><span><b>${esc(r.category)}</b><b>${rupiahShort(r.spent)}</b></span>
+              <span class="bar"><span style="width:${Math.round((r.budget ? Math.min(r.spent / r.budget, 1) : r.spent / maxSpent) * 100)}%"></span></span>
+              ${r.budget ? `<small>${r.pct}% dari budget ${rupiahShort(r.budget)}</small>` : ''}</span></li>`).join('')}
+          </ul>
+        </section>` : ''}
+`;
+      } else {
+        top = `
         <section class="balance-card">
           <div class="balance-card__label"><span>Saldo kas, bank & e-wallet</span>${eyeButton({ light: true })}</div>
           <strong>${rupiah(s.cash)}</strong>
@@ -76,7 +123,10 @@ export default {
             <div class="bar bar--light"><span style="width:${pct}%"></span></div>
           </a>` : ''}
         </section>
-
+`;
+      }
+      body = `
+        ${top}
         <section class="card">
           <div class="card__head"><h2>Rencana</h2></div>
           ${row({ href: '#/finance/tagihan', emoji: '📅', title: 'Tagihan', tone: 'butter',

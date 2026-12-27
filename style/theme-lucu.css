@@ -255,3 +255,109 @@
 .accent-pick button.on span { box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--c); }
 .accent-pick button.on span::after { content: '✓'; color: #fff; font-weight: 900; font-size: 18px; }
 .accent-pick button:active span { transform: scale(0.92); }
+
+/* ============================================================
+   Susunan halaman gaya Lucu (Home, Finance, Inventory, Calendar)
+   ============================================================ */
+.week-strip, .section-head, .goal-hero, .stock-hero, .big-tiles, .buy-list, .habit-ring, .habits { display: none; }
+[data-style='lucu'] .section-head { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 2px -4px; }
+[data-style='lucu'] .section-head h2 { font-size: 19px; }
+[data-style='lucu'] .section-head a { font-size: 13px; font-weight: 800; color: var(--a-ink); }
+
+/* strip minggu ini */
+[data-style='lucu'] .week-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: -2px -2px 0; }
+.week-strip a { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--muted); }
+.week-strip small { font-size: 12px; font-weight: 700; }
+.week-strip b { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--ink); font-size: 15px; font-weight: 800; box-shadow: 0 2px 6px rgba(160, 100, 40, 0.08); }
+.week-strip a.on small { color: var(--ink); }
+.week-strip a.on b { background: var(--a-strong); color: #fff; box-shadow: 0 6px 14px rgba(var(--a-rgb), 0.35); }
+.week-strip i { width: 5px; height: 5px; border-radius: 50%; }
+.week-strip i.is-done { background: #22b573; }
+
+/* agenda: tiap baris jadi kartu sendiri */
+[data-style='lucu'] .agenda { background: transparent; box-shadow: none; padding: 0; gap: 10px; }
+[data-style='lucu'] .agenda > .card__head,
+[data-style='lucu'] .agenda > .bar { display: none; }
+[data-style='lucu'] .agenda .todo-list,
+[data-style='lucu'] .agenda .agenda-extra { display: flex; flex-direction: column; gap: 10px; }
+[data-style='lucu'] .agenda .todo,
+[data-style='lucu'] .agenda .agenda-extra > li { background: var(--surface); border-radius: 20px; padding: 10px 12px; box-shadow: var(--shadow); border-bottom: 0; margin: 0; }
+[data-style='lucu'] .agenda .agenda-extra .day-row { padding: 0; }
+[data-style='lucu'] .agenda .todo__check { border-radius: 50%; }
+[data-style='lucu'] .todo--done .todo__check { background: #22b573; border-color: #22b573; }
+[data-style='lucu'] .agenda .link-row,
+[data-style='lucu'] .agenda > p { padding: 0 4px; }
+
+/* Finance: sisa bulan ini, celengan, kategori */
+[data-style='lucu'] .balance-card--lucu { gap: 6px; }
+.balance-card__mood { align-self: flex-start; padding: 5px 12px; border-radius: 99px; background: rgba(255, 255, 255, 0.24); font-size: 13px; font-weight: 800; }
+[data-style='lucu'] .goal-hero { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 26px; background: var(--rose-bg); color: var(--ink); }
+.goal-hero__tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.goal-hero__tx b { font-family: var(--font-head); font-size: 17px; font-weight: 600; }
+.goal-hero__tx small { font-size: 13px; font-weight: 700; color: var(--muted); }
+.goal-hero__tx .bar { background: var(--surface); }
+.goal-hero__tx .bar span { background: var(--rose); }
+.goal-hero__tx em { font-style: normal; font-size: 12.5px; font-weight: 800; color: var(--rose); }
+.mascot.mascot--sm { width: 84px; height: 84px; animation-duration: 3.8s; }
+.cat-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.cat-bars li { display: flex; align-items: center; gap: 12px; }
+.cat-bars__ic { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--t-bg); font-size: 19px; }
+.cat-bars__tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.cat-bars__tx > span:first-child { display: flex; justify-content: space-between; gap: 8px; font-size: 14.5px; }
+.cat-bars .bar { height: 8px; background: var(--line); }
+.cat-bars .bar span { background: var(--t-ink); }
+.cat-bars small { font-size: 12px; color: var(--muted); }
+
+/* Inventory: rumah siap tempur, 2 tombol besar, perlu dibeli */
+[data-style='lucu'] .stock-hero { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 26px; background: var(--mint-bg); color: var(--ink); }
+.stock-hero__tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.stock-hero h2 { font-size: 20px; line-height: 1.15; }
+.stock-hero p { font-size: 13.5px; font-weight: 700; color: var(--muted); }
+[data-style='lucu'] .big-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.big-tile { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 22px; background: var(--t-bg); color: var(--ink); }
+.big-tile span { font-size: 22px; line-height: 1.2; }
+.big-tile b { font-family: var(--font-head); font-size: 16px; font-weight: 600; }
+.big-tile small { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.quick-links.quick-links--three { grid-template-columns: repeat(3, 1fr); }
+[data-style='lucu'] .quick-links a { border-radius: 18px; box-shadow: var(--shadow); }
+[data-style='lucu'] .buy-list { display: flex; flex-direction: column; gap: 10px; }
+.buy-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); color: inherit; }
+.buy-row__ic { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--t-bg); font-size: 20px; }
+.buy-row__tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.buy-row__tx b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.buy-row__tx small { font-size: 12.5px; color: var(--muted); }
+.badge-pill { flex: none; padding: 4px 10px; border-radius: 99px; background: var(--t-bg); color: var(--t-ink); font-size: 12px; font-weight: 800; }
+
+/* Calendar: cincin persen + kebiasaan */
+[data-style='lucu'] .habit-ring { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 26px; background: linear-gradient(140deg, var(--lavender-bg), var(--sky-bg)); color: var(--ink); }
+.habit-ring__ring { position: relative; flex: none; width: 88px; height: 88px; }
+.habit-ring__ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.habit-ring__ring circle { fill: none; stroke: var(--surface); stroke-width: 11; }
+.habit-ring__ring circle.on { stroke: var(--lavender); stroke-linecap: round; }
+.habit-ring__ring b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-head); font-size: 21px; font-weight: 600; }
+.habit-ring h2 { font-size: 18px; }
+.habit-ring p { font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 3px; }
+[data-style='lucu'] .habits { display: flex; gap: 12px; }
+.habits__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.habits__days { flex: none; display: grid; grid-template-columns: repeat(5, 24px); gap: 6px; }
+.habits__head .habits__days span { font-size: 11.5px; font-weight: 800; color: var(--muted); text-align: center; }
+.habits__head .habits__days span.on { color: var(--ink); }
+.habit { display: flex; align-items: center; gap: 10px; }
+.habit__ic { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--t-bg); font-size: 19px; }
+.habit__tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.habit__tx b { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.habit__tx small { font-size: 12px; font-weight: 800; color: var(--a-ink); }
+.hb { width: 24px; height: 24px; border-radius: 8px; display: block; }
+.hb--done { background: var(--t-ink); }
+.hb--miss { background: radial-gradient(circle, var(--t-ink) 0 3.5px, transparent 4px); opacity: 0.4; }
+.hb--off { background: radial-gradient(circle, var(--line-strong) 0 2.5px, transparent 3px); }
+.hb--todo { border: 2px dashed var(--t-ink); opacity: 0.6; }
+
+/* baris kegiatan di agenda: judul + jam di bawahnya, centang di kanan (seperti desain) */
+[data-style='lucu'] .agenda .todo { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'body check' 'time check'; align-items: center; column-gap: 12px; row-gap: 1px; padding: 12px 14px; }
+[data-style='lucu'] .agenda .todo__body { grid-area: body; padding: 0; }
+[data-style='lucu'] .agenda .todo__title { font-size: 15px; font-weight: 800; }
+[data-style='lucu'] .agenda .todo__time { grid-area: time; width: auto; padding: 0; display: flex; gap: 2px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+[data-style='lucu'] .agenda .todo__time small { display: inline; font-size: inherit; }
+[data-style='lucu'] .agenda .todo__check { grid-area: check; width: 30px; height: 30px; }
+[data-style='lucu'] .agenda .todo__meta:empty { display: none; }
