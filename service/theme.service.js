@@ -23,22 +23,50 @@ export function apply(mode = getMode()) {
   const dark = mode === 'dark' || (mode === 'auto' && media.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.dataset.style = getStyle();
-  const vivid = getStyle() === 'vivid';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? (vivid ? '#14152B' : '#1B1D1B') : vivid ? '#F4F5FB' : '#F6F4EF');
+  document.documentElement.dataset.accent = getAccent();
+  const lucu = { oranye: '#FFF1E3', mint: '#E6F8EE', ungu: '#EDE9FF', pink: '#FFE9EF', biru: '#E5F1FF' }[getAccent()];
+  const bar = { sage: ['#F6F4EF', '#1B1D1B'], vivid: ['#F4F5FB', '#14152B'], lucu: [lucu, '#1E1712'] }[getStyle()] || ['#F6F4EF', '#1B1D1B'];
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? bar[1] : bar[0]);
 }
 
-/* ---------- Gaya tampilan: Sage & Pasir (bawaan) atau Vivid ---------- */
+/* ---------- Gaya tampilan: Lucu (bawaan), Sage & Pasir, atau Vivid ---------- */
 const STYLE_KEY = 'rumahku-style';
 export const STYLES = [
-  ['sage', '🌿 Sage & Pasir'],
+  ['lucu', '🧡 Lucu'],
+  ['sage', '🌿 Sage'],
   ['vivid', '🎨 Vivid'],
 ];
 export function getStyle() {
   try {
-    return localStorage.getItem(STYLE_KEY) || 'sage';
+    const s = localStorage.getItem(STYLE_KEY);
+    return STYLES.some(([k]) => k === s) ? s : 'lucu';
   } catch {
-    return 'sage';
+    return 'lucu';
   }
+}
+
+/* ---------- Warna aksen gaya Lucu ---------- */
+const ACCENT_KEY = 'rumahku-accent';
+export const ACCENTS = [
+  ['oranye', 'Oranye', '#FF7A1A'],
+  ['mint', 'Mint', '#1FAA6B'],
+  ['ungu', 'Ungu', '#7B61FF'],
+  ['pink', 'Pink', '#FF5C8A'],
+  ['biru', 'Biru', '#2F8CFF'],
+];
+export function getAccent() {
+  try {
+    const a = localStorage.getItem(ACCENT_KEY);
+    return ACCENTS.some(([k]) => k === a) ? a : 'oranye';
+  } catch {
+    return 'oranye';
+  }
+}
+export function setAccent(accent) {
+  try {
+    localStorage.setItem(ACCENT_KEY, accent);
+  } catch { /* mode privat */ }
+  apply();
 }
 export function setStyle(style) {
   try {

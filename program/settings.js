@@ -83,6 +83,9 @@ export default {
         <div class="segmented" role="radiogroup" aria-label="Gaya tampilan">
           ${theme.STYLES.map(([k, l]) => `<button type="button" data-style-pick="${k}" class="${theme.getStyle() === k ? 'on' : ''}">${l}</button>`).join('')}
         </div>
+        <div class="accent-pick" data-accent-row role="radiogroup" aria-label="Warna tema" ${theme.getStyle() === 'lucu' ? '' : 'hidden'}>
+          ${theme.ACCENTS.map(([k, l, c]) => `<button type="button" role="radio" aria-checked="${theme.getAccent() === k}" data-accent-pick="${k}" class="${theme.getAccent() === k ? 'on' : ''}"><span style="--c:${c}"></span>${l}</button>`).join('')}
+        </div>
         <div class="segmented" role="radiogroup" aria-label="Tema">
           ${theme.MODES.map(([k, l]) => `<button type="button" data-theme-mode="${k}" class="${theme.getMode() === k ? 'on' : ''}">${l}</button>`).join('')}
         </div>
@@ -180,6 +183,16 @@ export default {
       b.addEventListener('click', () => {
         theme.setStyle(b.dataset.stylePick);
         el.querySelectorAll('[data-style-pick]').forEach((x) => x.classList.toggle('on', x === b));
+        el.querySelector('[data-accent-row]').hidden = b.dataset.stylePick !== 'lucu';
+      })
+    );
+    el.querySelectorAll('[data-accent-pick]').forEach((b) =>
+      b.addEventListener('click', () => {
+        theme.setAccent(b.dataset.accentPick);
+        el.querySelectorAll('[data-accent-pick]').forEach((x) => {
+          x.classList.toggle('on', x === b);
+          x.setAttribute('aria-checked', String(x === b));
+        });
       })
     );
     el.querySelectorAll('[data-theme-mode]').forEach((b) =>

@@ -1,0 +1,257 @@
+/* ============================================================
+   THEME — Lucu (hangat, maskot, bikin semangat)
+   Latar krem hangat, kartu putih empuk bersudut bulat, judul
+   font bulat (Fredoka), maskot rumah di Home, dan tab bar kaca
+   mengambang dengan tombol + Catat di tengah.
+   Aktif lewat <html data-style="lucu">. Warna aksen bisa dipilih
+   lewat <html data-accent="oranye|mint|ungu|pink|biru">
+   (service/theme.service.js). Bisa terang & gelap.
+   ============================================================ */
+:root[data-style='lucu'] {
+  /* aksen (default oranye) — ditimpa per data-accent di bawah */
+  --a: #ff7a1a;        /* warna utama tombol / maskot */
+  --a2: #ff9a3d;       /* gradasi terang */
+  --a-ink: #c95500;    /* teks berwarna aksen (kontras ≥ 4.5) */
+  --a-strong: #e0600a; /* lingkaran tanggal, isi kuat */
+  --a-soft: #ffe1c2;   /* latar kartu maskot */
+  --a-soft2: #ffd0a8;
+  --a-rgb: 255, 122, 26;
+  --bg-top: #fff1e3;
+
+  --bg: #fff6ec;
+  --surface: #ffffff;
+  --surface-soft: #fffaf4;
+  --ink: #2b2118;
+  --muted: #7a6a5c;
+  --line: #f3e6d6;
+  --line-strong: #e5d6c6;
+  --tile: #fbefe2;
+
+  --accent: var(--a);
+  --accent-ink: var(--a-ink);
+  --accent-soft: color-mix(in srgb, var(--a) 14%, white);
+  --accent-shadow: rgba(var(--a-rgb), 0.35);
+  --dark-1: var(--a2);
+  --dark-2: var(--a-strong);
+
+  --ok: #1f9d64;
+  --ok-soft: #e2f7ee;
+  --warn: #b07a00;
+  --warn-ink: #8a5f00;
+  --warn-soft: #fff3cc;
+  --danger: #d9435f;
+  --danger-soft: #ffe6ea;
+  --pos: #13804f;
+  --neg: #d9435f;
+
+  --mint-bg: #e2f7ee;     --mint: #1e9e6a;
+  --peach-bg: #ffecdc;    --peach: #c95500;
+  --sky-bg: #e3f1ff;      --sky: #2f7bd9;
+  --lavender-bg: #eeeaff; --lavender: #6c5ce7;
+  --butter-bg: #fff3cc;   --butter: #9a6b00;
+  --rose-bg: #ffe6ea;     --rose: #e2546e;
+
+  --radius-lg: 26px;
+  --radius: 20px;
+  --radius-sm: 14px;
+  --shadow: 0 6px 20px rgba(160, 100, 40, 0.08);
+  --shadow-pop: 0 14px 36px rgba(160, 100, 40, 0.18);
+  --overlay: rgba(43, 33, 24, 0.38);
+
+  --glass: rgba(255, 255, 255, 0.5);
+  --glass-strong: rgba(255, 255, 255, 0.75);
+  --tabbar-bg: rgba(255, 255, 255, 0.55);
+  --tabbar-border: rgba(255, 255, 255, 0.75);
+  --tabbar-shine: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --tabbar-shadow: 0 12px 30px rgba(160, 100, 40, 0.18);
+  --on-accent: #ffffff;
+
+  --font: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-head: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --tabbar-h: 70px;
+}
+
+/* ---------- Pilihan warna aksen ---------- */
+:root[data-style='lucu'][data-accent='mint'] { --a: #1faa6b; --a2: #4cc98e; --a-ink: #0f6b41; --a-strong: #13804f; --a-soft: #d3f3e2; --a-soft2: #bdebd3; --a-rgb: 31, 170, 107; --bg-top: #e6f8ee; --bg: #f1fbf6; --surface-soft: #f6fdf9; --tile: #e4f5ec; --line: #dff0e6; --line-strong: #cbe3d5; }
+:root[data-style='lucu'][data-accent='ungu'] { --a: #7b61ff; --a2: #9c88ff; --a-ink: #4a2fc4; --a-strong: #5b3fe0; --a-soft: #e6e0ff; --a-soft2: #d6ccff; --a-rgb: 123, 97, 255; --bg-top: #ede9ff; --bg: #f5f3ff; --surface-soft: #faf9ff; --tile: #ebe7fb; --line: #e6e2f6; --line-strong: #d6d0ee; }
+:root[data-style='lucu'][data-accent='pink'] { --a: #ff5c8a; --a2: #ff85a6; --a-ink: #b0174f; --a-strong: #d63367; --a-soft: #ffdde6; --a-soft2: #ffc7d6; --a-rgb: 255, 92, 138; --bg-top: #ffe9ef; --bg: #fff4f7; --surface-soft: #fff9fa; --tile: #fbe6ec; --line: #f6e1e7; --line-strong: #eccfd8; }
+:root[data-style='lucu'][data-accent='biru'] { --a: #2f8cff; --a2: #5aa6ff; --a-ink: #1252a8; --a-strong: #1665d0; --a-soft: #d9eaff; --a-soft2: #c4ddff; --a-rgb: 47, 140, 255; --bg-top: #e5f1ff; --bg: #f2f8ff; --surface-soft: #f8fbff; --tile: #e3eefb; --line: #dfe9f6; --line-strong: #cbd9ec; }
+
+/* ---------- Mode gelap: cokelat tua hangat, aksen tetap ---------- */
+:root[data-style='lucu'][data-theme='dark'] {
+  --bg-top: #1e1712;
+  --bg: #18130f;
+  --surface: #2a211a;
+  --surface-soft: #31271f;
+  --ink: #f7eee4;
+  --muted: #c4b19e;
+  --line: #3a2f25;
+  --line-strong: #5a4a3c;
+  --tile: #2f261e;
+  --a-ink: color-mix(in srgb, var(--a) 55%, white);
+  --a-soft: color-mix(in srgb, var(--a) 28%, #2a211a);
+  --a-soft2: color-mix(in srgb, var(--a) 18%, #2a211a);
+  --accent-soft: color-mix(in srgb, var(--a) 22%, #2a211a);
+  --accent-shadow: rgba(0, 0, 0, 0.45);
+
+  --ok: #6fdca8; --ok-soft: #1f3a2e;
+  --warn: #ffd36b; --warn-ink: #ffd36b; --warn-soft: #40351a;
+  --danger: #ff9aae; --danger-soft: #45252c;
+  --pos: #6fdca8; --neg: #ff9aae;
+  --mint-bg: #1f3a2e;     --mint: #6fdca8;
+  --peach-bg: #45301f;    --peach: #ffb067;
+  --sky-bg: #1f3045;      --sky: #8ec0ff;
+  --lavender-bg: #352e52; --lavender: #b3a8ff;
+  --butter-bg: #40351a;   --butter: #ffd36b;
+  --rose-bg: #45252c;     --rose: #ff9aae;
+
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  --shadow-pop: 0 14px 36px rgba(0, 0, 0, 0.5);
+  --overlay: rgba(0, 0, 0, 0.5);
+  --glass: rgba(255, 255, 255, 0.06);
+  --glass-strong: rgba(255, 255, 255, 0.1);
+  --tabbar-bg: rgba(42, 33, 26, 0.6);
+  --tabbar-border: rgba(255, 255, 255, 0.12);
+  --tabbar-shine: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --tabbar-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  --on-accent: #ffffff;
+}
+
+/* ---------- Latar & judul ---------- */
+[data-style='lucu'] body { background: linear-gradient(180deg, var(--bg-top) 0, var(--bg) 360px) var(--bg) no-repeat; }
+[data-style='lucu'] h1,
+[data-style='lucu'] h2,
+[data-style='lucu'] .home-tile b,
+[data-style='lucu'] .hero-num strong,
+[data-style='lucu'] .balance-card strong { font-family: var(--font-head); font-weight: 600; letter-spacing: 0.1px; }
+[data-style='lucu'] .home-head h1 { font-weight: 700; font-size: 30px; }
+[data-style='lucu'] .home-head h1 .accent-word { color: var(--a-ink); }
+
+/* header halaman: polos, tanpa blok warna */
+[data-style='lucu'] .page-head { background: transparent; padding: 10px 4px 4px; }
+[data-style='lucu'] .page-head::after { display: none; }
+[data-style='lucu'] .page-head p { color: var(--muted); }
+[data-style='lucu'] .page-head__emoji { width: 42px; height: 42px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow); font-size: 21px; color: var(--a-ink); }
+
+/* ---------- Kartu: putih empuk ---------- */
+[data-style='lucu'] .card { border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+[data-style='lucu'] .item-card { border-radius: 20px; }
+[data-style='lucu'] .home-tile { border-radius: 24px; min-height: 100px; }
+[data-style='lucu'] .home-tile small { letter-spacing: 0.3px; }
+[data-style='lucu'] .day-row__ic { border-radius: 50%; }
+[data-style='lucu'] .day-rows .cal-check,
+[data-style='lucu'] .wk-list .cal-check { border-color: var(--line-strong); border-width: 2.5px; }
+[data-style='lucu'] .cal-check.is-on { background: #22b573; border-color: #22b573; }
+[data-style='lucu'] .bar { background: var(--line); }
+[data-style='lucu'] .agenda .bar span { background: linear-gradient(90deg, var(--a2), var(--a)); }
+
+/* tombol & pilihan */
+[data-style='lucu'] .btn { border-radius: 16px; }
+[data-style='lucu'] .btn--primary,
+[data-style='lucu'] .btn--peach,
+[data-style='lucu'] .btn--sky { background: linear-gradient(145deg, var(--a2), var(--a)); color: #fff; box-shadow: 0 8px 18px var(--accent-shadow); }
+[data-style='lucu'] .btn--soft { background: var(--accent-soft); color: var(--a-ink); }
+[data-style='lucu'] .segmented { border-radius: 18px; }
+[data-style='lucu'] .segmented button.on { background: var(--surface); color: var(--ink); box-shadow: 0 3px 10px rgba(160, 100, 40, 0.12); }
+[data-style='lucu'] .chip--on { background: var(--a); border-color: transparent; color: #fff; }
+[data-style='lucu'] .link,
+[data-style='lucu'] .link-row a { color: var(--a-ink); }
+
+/* kartu saldo & angka besar: gradasi aksen */
+[data-style='lucu'] .balance-card {
+  background: radial-gradient(60% 80% at 90% 0%, rgba(255, 255, 255, 0.22), transparent 60%), linear-gradient(140deg, var(--a), var(--a-strong));
+  box-shadow: 0 14px 30px var(--accent-shadow);
+}
+
+/* lembar bawah */
+[data-style='lucu'] .sheet__panel { border-radius: 28px 28px 0 0; }
+
+/* ---------- Tab bar kaca mengambang + tombol Catat di tengah ---------- */
+[data-style='lucu'] .tabbar {
+  bottom: calc(14px + var(--safe-bottom));
+  width: calc(100% - 28px);
+  max-width: 492px;
+  height: var(--tabbar-h);
+  padding: 0 6px;
+  align-items: center;
+  border-radius: 28px;
+  background: var(--tabbar-bg);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--tabbar-border);
+  box-shadow: var(--tabbar-shadow), var(--tabbar-shine);
+}
+[data-style='lucu'] .tabbar a { height: 58px; font-weight: 800; }
+[data-style='lucu'] .tabbar a.on { background: transparent; color: var(--a-ink); }
+[data-style='lucu'] .tabbar a span .glyph__line { width: 22px; height: 22px; }
+.tabbar__catat { display: none; }
+[data-style='lucu'] .tabbar__catat:not([hidden]) {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 62px;
+  height: 62px;
+  margin-top: -30px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  background: linear-gradient(145deg, var(--a2), var(--a));
+  border: 4px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 10px 22px rgba(var(--a-rgb), 0.45);
+}
+[data-style='lucu'][data-theme='dark'] .tabbar__catat:not([hidden]) { border-color: rgba(24, 19, 15, 0.9); }
+[data-style='lucu'] .tabbar__catat:active { transform: scale(0.94); }
+/* tombol Catat pindah ke tab bar, FAB di Home disembunyikan */
+[data-style='lucu'] .fab { display: none; }
+[data-style='lucu'] .app { padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 40px); }
+[data-style='lucu'] .bottom-bar { bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 24px); }
+
+/* ikon garis (seperti Vivid) */
+[data-style='lucu'] .glyph--svg .glyph__emoji { display: none; }
+[data-style='lucu'] .glyph--svg .glyph__line { display: block; width: 1em; height: 1em; }
+
+/* ---------- Kartu maskot di Home ---------- */
+.mascot-hero { display: none; }
+[data-style='lucu'] .mascot-hero {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 16px 16px 18px;
+  border-radius: 28px;
+  background: linear-gradient(140deg, var(--a-soft), var(--a-soft2));
+  color: var(--ink);
+}
+.mascot-hero__tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+.mascot-hero h2 { font-size: 21px; line-height: 1.15; }
+.mascot-hero .bar { background: rgba(255, 255, 255, 0.7); }
+[data-theme='dark'] .mascot-hero .bar { background: rgba(255, 255, 255, 0.14); }
+.mascot-hero .bar span { background: linear-gradient(90deg, var(--a2), var(--a)); }
+.mascot-hero__chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 99px; background: var(--surface); font-size: 13px; font-weight: 800; }
+.mascot-hero__chip b { color: var(--a-ink); }
+.mascot { flex: none; width: 96px; height: 96px; }
+.mascot .m-roof { stroke: var(--a); }
+.mascot .m-chim { fill: var(--a2); }
+.mascot .m-body { fill: #fff; }
+.mascot .m-ink { fill: #2b2118; stroke: #2b2118; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-style='lucu'] .mascot { animation: mascot-bob 3.2s ease-in-out infinite; }
+  @keyframes mascot-bob { 50% { transform: translateY(-4px) rotate(-2deg); } }
+}
+
+/* HP yang tidak mendukung blur: tab bar dibuat pekat supaya tetap terbaca */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-style='lucu'] { --tabbar-bg: rgba(255, 255, 255, 0.94); }
+  :root[data-style='lucu'][data-theme='dark'] { --tabbar-bg: rgba(42, 33, 26, 0.96); }
+}
+
+/* ---------- Pilihan warna tema di Settings ---------- */
+.accent-pick { display: flex; justify-content: space-between; gap: 6px; padding: 4px 2px; }
+.accent-pick[hidden] { display: none; }
+.accent-pick button { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: var(--muted); }
+.accent-pick span { width: 42px; height: 42px; border-radius: 50%; background: var(--c); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12); display: grid; place-items: center; transition: transform 0.15s; }
+.accent-pick button.on { color: var(--ink); }
+.accent-pick button.on span { box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--c); }
+.accent-pick button.on span::after { content: '✓'; color: #fff; font-weight: 900; font-size: 18px; }
+.accent-pick button:active span { transform: scale(0.92); }
