@@ -122,3 +122,12 @@ export function periodRange(preset, custom = {}, { startDay = 1 } = {}) {
       return periodRange('this-month', {}, { startDay });
   }
 }
+
+/**
+ * Ikon / emoji dari data (bisa diubah siapa pun yang punya akses tabel) sebelum dipasang
+ * ke HTML: hanya teks pendek tanpa karakter HTML. Selain itu → ikon cadangan.
+ */
+export const safeIcon = (v, fallback = '•') => {
+  const s = String(v ?? '').trim();
+  return s && s.length <= 16 && !/[<>&"'`=\\/]/.test(s) ? s : fallback;
+};

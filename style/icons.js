@@ -53,7 +53,7 @@ const svg = (name) =>
 
 /** Emoji + ikon garis (bila ada). Teks emoji tetap ada untuk gaya Sage & Pasir. */
 export function glyph(emoji) {
-  const e = String(emoji || '');
+  const e = String(emoji || '').replace(/[<>&"'`]/g, ''); // emoji saja, tanpa karakter HTML
   const name = MAP[e.replace(/️/g, '')];
   return name ? `<span class="glyph glyph--svg"><span class="glyph__emoji">${e}</span>${svg(name)}</span>` : `<span class="glyph">${e}</span>`;
 }

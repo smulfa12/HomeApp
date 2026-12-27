@@ -15,6 +15,10 @@
         } catch (e) {}
       })();
     </script>
+    <!-- CSP: hanya script dari aplikasi ini & CDN library yang boleh jalan. Script sisipan
+         (mis. lewat data yang diisi orang lain) ditolak browser. Ubah script inline di atas
+         → hitung ulang hash sha256-nya. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TXhRJu9j0qBp3fB8RFle866gR2/XN8Jj8emx6b970JA=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com blob: 'unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: mediastream:; connect-src 'self' https: wss: blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="color-scheme" content="light" />
     <meta name="description" content="Rumahku — inventory barang & keuangan keluarga dalam satu aplikasi." />
     <meta name="apple-mobile-web-app-capable" content="yes" />

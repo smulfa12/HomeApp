@@ -154,7 +154,7 @@ Jalankan file yang belum pernah dijalankan, berurutan, di **SQL Editor** Supabas
 
 | File | Isi |
 |---|---|
-| `schema.sql` | skema awal (sudah termasuk migrasi 002–007; project baru: jalankan ini lalu `008` sampai `025` berurutan) |
+| `schema.sql` | skema awal (sudah termasuk migrasi 002–007; project baru: jalankan ini lalu `008` sampai `026` berurutan) |
 | `002_akun_uang.sql` | ikon, nomor rekening, catatan & arsip untuk dompet/rekening |
 | `003_transfer.sql` | transfer antar dompet / rekening (+ biaya admin) |
 | `004_target_tabungan.sql` | target tabungan (dikaitkan ke satu / beberapa rekening) |
@@ -179,6 +179,7 @@ Jalankan file yang belum pernah dijalankan, berurutan, di **SQL Editor** Supabas
 | `023_web_push.sql` | **Web Push**: pengingat tetap datang walau aplikasi ditutup (lihat bagian Web Push) |
 | `024_kelompok_stok.sql` | jenis barang: beberapa merek dihitung bersama dengan satu minimum (Inventory) |
 | `025_izin_push.sql` | izin baca untuk server push (project Supabase baru) + status pengecekan server di Settings |
+| `026_akun_baru_tanpa_akses.sql` | akun yang baru mendaftar mulai **tanpa akses menu** sampai admin memberinya |
 
 Kalau aplikasi versi baru dipakai sebelum SQL-nya dijalankan, perubahan tetap aman tersimpan di HP
 (menu Atur menampilkan pesan "Database perlu diperbarui") dan otomatis terkirim setelah SQL dijalankan.
@@ -255,6 +256,22 @@ Catatan:
 - Pengingat harian dikirim jam 07.00–22.00 waktu HP; kegiatan 15 menit sebelum mulai. Pengecekan di HP
   tetap jalan sebagai cadangan; notifikasi yang sama tidak muncul dobel.
 - Project Supabase gratis dijeda setelah ±1 minggu tanpa aktivitas. Selama aplikasi rutin dibuka, aman.
+
+## 🔒 Keamanan
+
+- **Matikan pendaftaran akun baru** di Supabase: **Authentication → Sign In / Providers →
+  Allow new users to sign up = OFF**. Kunci publik Supabase memang tertulis di aplikasi
+  (itu normal), jadi selama pendaftaran terbuka siapa pun bisa membuat akun lewat API.
+  Tambah anggota keluarga lewat **Authentication → Users → Invite user**.
+- Sejak SQL `026`, akun baru mulai **tanpa akses menu**. Admin memberi akses di
+  **Settings → Configure**. Data tetap dijaga di database (RLS), bukan hanya di tampilan.
+- Data Calendar (siklus, jurnal, diet, skincare) hanya bisa dibaca pemiliknya.
+- Jangan pernah menaruh kunci `service_role` / `sb_secret_…` di aplikasi atau repo.
+  Server push memakai kunci yang disediakan Supabase sendiri di Edge Function.
+- `index.html` memasang **Content-Security-Policy**: hanya script dari aplikasi ini dan CDN
+  library yang boleh jalan. Ikon/emoji dari data disaring sebelum ditampilkan. Kalau script
+  inline di `index.html` diubah, hitung ulang hash `sha256-…` di CSP.
+- File **Backup** berisi semua data keluarga. Simpan di tempat aman, jangan dibagikan.
 
 ## 🚀 Menjalankan
 
