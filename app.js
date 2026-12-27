@@ -15,6 +15,7 @@ import { canPath, can } from './service/access.service.js';
 import { glyph } from './style/icons.js';
 import { startNotifications } from './service/notification.service.js';
 import './service/theme.service.js'; // tema terang / gelap
+import { openCatatSheet } from './program/shared/section.js';
 
 // Login, beranda & pengaturan
 import login from './program/login.js';
@@ -103,7 +104,11 @@ function highlightNav(path) {
     a.classList.toggle('hidden', !allowed);
     if (allowed) a.setAttribute('href', allowed[1]);
   });
+  // Tombol + Catat di tengah tab bar (gaya Lucu): hanya untuk akun yang boleh mencatat
+  const catat = document.querySelector('[data-tab-catat]');
+  if (catat) catat.hidden = path === '/login' || !(can('finance') || can('inventory'));
 }
+document.querySelector('[data-tab-catat]')?.addEventListener('click', () => openCatatSheet({ withStock: can('inventory') }));
 
 const router = createRouter({
   outlet: document.getElementById('app'),

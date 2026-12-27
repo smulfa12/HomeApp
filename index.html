@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#F6F4EF" />
+    <meta name="theme-color" content="#FFF1E3" />
     <script>
       // Pasang tema sebelum halaman tampil (hindari kedip putih di mode gelap)
       (function () {
@@ -11,14 +11,16 @@
           var m = localStorage.getItem('rumahku-theme') || 'auto';
           var dark = m === 'dark' || (m === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
           document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-          document.documentElement.dataset.style = localStorage.getItem('rumahku-style') || 'sage';
+          var st = localStorage.getItem('rumahku-style');
+          document.documentElement.dataset.style = st === 'sage' || st === 'vivid' ? st : 'lucu';
+          document.documentElement.dataset.accent = localStorage.getItem('rumahku-accent') || 'oranye';
         } catch (e) {}
       })();
     </script>
     <!-- CSP: hanya script dari aplikasi ini & CDN library yang boleh jalan. Script sisipan
          (mis. lewat data yang diisi orang lain) ditolak browser. Ubah script inline di atas
          → hitung ulang hash sha256-nya. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TXhRJu9j0qBp3fB8RFle866gR2/XN8Jj8emx6b970JA=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com blob: 'unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: mediastream:; connect-src 'self' https: wss: blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RN3yVOaXG+wymQSXNGVnVCduRsE86pCQhcQOrctOMo0=' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com blob: 'unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: mediastream:; connect-src 'self' https: wss: blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="color-scheme" content="light" />
     <meta name="description" content="Rumahku — inventory barang & keuangan keluarga dalam satu aplikasi." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -32,7 +34,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800;900&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
     <link rel="stylesheet" href="style/theme.css" />
     <link rel="stylesheet" href="style/base.css" />
@@ -40,6 +42,7 @@
     <link rel="stylesheet" href="style/components.css" />
     <link rel="stylesheet" href="style/pages.css" />
     <link rel="stylesheet" href="style/theme-vivid.css" />
+    <link rel="stylesheet" href="style/theme-lucu.css" />
   </head>
   <body>
     <main id="app" class="app"></main>
@@ -47,6 +50,7 @@
     <nav class="tabbar" aria-label="Navigasi utama">
       <a href="#/" data-tab="home"><span>🏡</span>Home</a>
       <a href="#/finance" data-tab="finance"><span>💰</span>Finance</a>
+      <button type="button" class="tabbar__catat" data-tab-catat aria-label="Catat" hidden>＋</button>
       <a href="#/inventory" data-tab="inventory"><span>📦</span>Inventory</a>
       <a href="#/kalender" data-tab="kalender"><span>🗓️</span>Calendar</a>
     </nav>
