@@ -20,6 +20,7 @@ import * as care from '../service/care.service.js';
 import { careSheet } from './calendar/care.js';
 import { openCatatSheet } from './shared/section.js';
 import { isLucu, longDate, weekStrip, activityStreak, MASCOT_HOUSE } from './shared/lucu.js';
+import { dayLogCard, bindDayLog } from './shared/daylog.js';
 
 function greeting() {
   const h = new Date().getHours();
@@ -144,6 +145,8 @@ export default {
 
       ${heroHtml}
 
+      ${withCal ? `<section class="dl" data-daylog>${dayLogCard(today())}</section>` : ''}
+
       ${agendaHtml}
 
       ${billsHtml}
@@ -157,6 +160,12 @@ export default {
       ${showFab ? `<button class="fab" data-catat aria-label="Catat"><b>＋</b>Catat</button>` : ''}`;
 
     el.querySelector('[data-catat]')?.addEventListener('click', () => openCatatSheet({ withStock: true }));
+    const logBox = el.querySelector('[data-daylog]');
+    const drawLog = () => {
+      logBox.innerHTML = dayLogCard(today());
+      bindDayLog(logBox, { date: today(), onChange: drawLog });
+    };
+    if (logBox) bindDayLog(logBox, { date: today(), onChange: drawLog });
     el.querySelectorAll('[data-care]').forEach((b) => b.addEventListener('click', () => careSheet(today(), b.dataset.care, { onChange: rerender })));
     el.querySelector('[data-journal]')?.addEventListener('click', () => (location.hash = lucu ? '#/kalender?tab=jurnal' : `#/kalender?d=${today()}`));
 

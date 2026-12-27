@@ -1,7 +1,8 @@
 /**
  * Form resep — tulis resep baru atau edit resep.
  */
-import { pageHeader, esc, toast, options, formData } from '../../service/ui.service.js';
+import { pageHeader, esc, toast, options, formData, openSheet } from '../../service/ui.service.js';
+import { estimateRecipe } from '../../service/daylog.service.js';
 import * as rcp from '../../service/recipe.service.js';
 import { navigate } from '../../service/router.service.js';
 
@@ -38,7 +39,7 @@ export default {
         </label>
 
         <div class="field">
-          <span>Gizi per porsi (perkiraan, opsional)</span>
+          <span class="dl-row-inline dl-row-between">Gizi per porsi (perkiraan, opsional)<button type="button" class="btn btn--soft btn--sm" data-estimate>🧮 Hitung dari bahan</button></span>
           <div class="nutri-grid">
             ${rcp.NUTRIENTS.map((n) => `<label class="nutri-input"><small>${n.label}</small><div><input name="n_${n.key}" type="number" min="0" step="any" inputmode="decimal" value="${esc(r.nutrition?.[n.key] ?? '')}" /><span>${n.unit}</span></div></label>`).join('')}
           </div>
@@ -79,6 +80,30 @@ export default {
         favorite: r.favorite,
       };
     };
+
+    form.querySelector('[data-estimate]').addEventListener('click', () => {
+      const d = formData(form);
+      const ings = rcp.parseIngredients(d.ingredients);
+      if (!ings.length) return toast('Tulis bahan dulu, satu per baris', 'error');
+      const est = estimateRecipe(ings, d.servings);
+      const ICON = { ok: ['✓', 'ok'], est: ['≈', 'est'], none: ['–', 'none'], no: ['?', 'no'] };
+      const fmt = (n) => Math.round(n).toLocaleString('id-ID');
+      const tiles = [['calories', 'Energi', 'kkal'], ['protein_g', 'Protein', 'g'], ['carbs_g', 'Karbo', 'g'], ['fat_g', 'Lemak', 'g'], ['fiber_g', 'Serat', 'g']];
+      const sheet = openSheet({
+        title: '🧮 Gizi dari bahan',
+        body: `
+          <p class="small muted">${est.matched} dari ${est.rows.length} bahan dikenali · dibagi ${Math.max(1, Number(d.servings) || 1)} porsi</p>
+          <ul class="dl-ings">${est.rows.map((r) => `<li class="is-${ICON[r.status][1]}"><i>${ICON[r.status][0]}</i><span><b>${esc(r.name)}</b><small>${esc(rcp.ingredientText(r))}${r.food ? ` → ${esc(r.food.name)}` : ''}${r.status === 'est' ? ' · jumlah diperkirakan' : r.status === 'none' ? ' · tanpa takaran' : r.status === 'no' ? ' · tidak dikenali, tidak dihitung' : ''}</small></span><b>${r.status === 'no' ? '' : `${fmt(r.kcal)} kkal`}</b></li>`).join('')}</ul>
+          <div class="dl-nut dl-nut--show">${tiles.map(([k, l, u]) => `<div><small>${l}</small><b>${fmt(est.perServing[k])}</b><small>${u}</small></div>`).join('')}</div>
+          <p class="small muted">Perkiraan dari daftar bahan umum. Bahan yang tidak dikenali (mis. bumbu racikan) tidak ikut dihitung; angka tetap bisa diubah manual.</p>
+          <button type="button" class="btn btn--primary btn--block" data-use>✅ Pakai angka ini</button>`,
+      });
+      sheet.el.querySelector('[data-use]').addEventListener('click', () => {
+        tiles.forEach(([k]) => (form[`n_${k}`].value = est.perServing[k]));
+        sheet.close();
+        toast('🧮 Gizi per porsi terisi');
+      });
+    });
 
     form.addEventListener('submit', (e) => {
       e.preventDefault();
