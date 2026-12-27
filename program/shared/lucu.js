@@ -3,6 +3,7 @@
  * Semua data diambil dari service yang sudah ada (tanpa tabel baru).
  */
 import * as act from '../../service/activity.service.js';
+import { mascotTalk } from '../../service/agenda.service.js';
 import { esc } from '../../service/ui.service.js';
 import { getStyle } from '../../service/theme.service.js';
 import { toISODate, today } from '../../service/format.service.js';
@@ -190,3 +191,23 @@ export const PROMPTS = [
   { key: 'niat', tag: '🎯 Niat besok', title: 'Niat besok', q: 'Mau fokus ke apa?', tone: 'lavender', chip: 'Diri sendiri' },
   { key: 'cerita', tag: '✨ Cerita kecil', title: 'Cerita kecil', q: 'Momen lucu / berkesan hari ini', tone: 'mint', chip: 'Keluarga' },
 ];
+
+/* ---------- Agenda: maskot ngobrol ---------- */
+export function mascotAgenda(opts, { moreHref = '', doneCount = 0, total = 0, info = '' } = {}) {
+  const talk = mascotTalk(opts);
+  return `
+    <div class="section-head"><h2>Agenda hari ini</h2>${moreHref ? `<a href="${moreHref}">Lihat semua</a>` : ''}</div>
+    <section class="talk">
+      ${MASCOT_HOUSE}
+      <div class="talk__bubble">
+        <p>${talk.text}</p>
+        ${talk.primary || talk.late.length ? `<div class="talk__actions">
+          ${talk.primary ? `<button type="button" class="talk__btn" data-talk="${talk.primary.kind}" data-id="${esc(talk.primary.id || '')}">${talk.primary.label}</button>` : ''}
+          ${talk.late.length ? '<button type="button" class="talk__btn talk__btn--late" data-talk="late">Lihat yang kelewat</button>' : ''}
+        </div>` : ''}
+        ${total ? `<div class="talk__bar" role="img" aria-label="${doneCount} dari ${total} selesai"><span style="width:${Math.round((doneCount / total) * 100)}%"></span></div>` : ''}
+      </div>
+    </section>
+    ${talk.later.length ? `<p class="talk__label">Nanti</p><div class="later-tiles">${talk.later.map((x) => `<button type="button" class="later-tile" data-later="${x.kind}" data-id="${esc(x.id)}"><span>${esc(x.icon)}</span><b>${esc(x.top)}</b><small>${esc(x.label)}</small></button>`).join('')}</div>` : ''}
+    ${info ? `<p class="small muted talk__info">${info}</p>` : ''}`;
+}

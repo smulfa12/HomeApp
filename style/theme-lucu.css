@@ -392,3 +392,22 @@
 [data-style='lucu'] .cal-tabs { grid-template-columns: repeat(3, 1fr); }
 [data-style='lucu'] .cal-tabs button { font-size: 14px; padding: 10px 4px; }
 [data-style='lucu'] .cal-tabs button.on { background: var(--a); color: #fff; }
+
+/* ---------- Home: agenda maskot ngobrol ---------- */
+.talk { display: flex; align-items: flex-end; gap: 8px; }
+.talk > .mascot { flex: none; width: 78px; height: 78px; }
+.talk__bubble { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 22px 22px 22px 6px; background: var(--surface); box-shadow: var(--shadow); }
+.talk__bubble p { font-size: 15px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.talk__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.talk__btn { min-height: 40px; padding: 8px 14px; border-radius: 13px; background: var(--a-strong); color: #fff; font-size: 13.5px; font-weight: 800; }
+.talk__btn--late { background: var(--warn-soft); color: var(--warn-ink); }
+.talk__btn:active { transform: scale(0.96); }
+.talk__bar { height: 6px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; }
+.talk__bar span { display: block; height: 100%; border-radius: 99px; background: var(--a); }
+.talk__label { font-size: 13px; font-weight: 800; color: var(--muted); margin-bottom: -4px; }
+.later-tiles { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 6px; scroll-padding-inline: 16px; scrollbar-width: none; }
+.later-tiles::-webkit-scrollbar { display: none; }
+.later-tile { flex: 1 0 84px; max-width: 130px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 18px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.later-tile > span { font-size: 21px; line-height: 1.2; }
+.later-tile b { font-size: 13px; }
+.later-tile small { max-width: 100%; font-size: 11.5px; font-weight: 700; line-height: 1.25; color: var(--muted); text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
