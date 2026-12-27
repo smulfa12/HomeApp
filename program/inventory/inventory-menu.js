@@ -10,6 +10,8 @@ import * as inv from '../../service/inventory.service.js';
 import { listActive, expiringSoon, status as inUseStatus } from '../../service/inuse.service.js';
 import { itemCard, focusReturned } from '../shared/item-card.js';
 import { inventoryTabs, openScanSheet } from '../shared/section.js';
+import { isLucu, MASCOT_BOX } from '../shared/lucu.js';
+import { rupiahShort } from '../../service/format.service.js';
 
 export default {
   path: '/inventory',
@@ -29,18 +31,52 @@ export default {
       ...opened.map((r) => ({ name: `${r.name} (dibuka)`, sub: inUseStatus(r).label, href: '#/inventory/dipakai', btn: 'Pakai' })),
     ];
 
+    let top = `<div class="quick-links">
+        <a href="#/inventory/opname"><span>📋</span>Hitung stok</a>
+        <a href="#/inventory/lokasi"><span>🗂️</span>Per lokasi</a>
+        <a href="#/inventory/jenis"><span>🔗</span>Per jenis</a>
+        <a href="#/inventory/lokasi-atur"><span>📍</span>Atur lokasi</a>
+      </div>`;
+    if (isLucu()) {
+      // Rumah siap tempur! + Hitung stok / Mode belanja + Perlu dibeli
+      const buy = inv.shoppingList();
+      const est = buy.reduce((sum, i) => sum + (Number(i.price) || 0) * (i.needed || 1), 0);
+      const safe = Math.max(s.totalItems - s.lowStock, 0);
+      const title = !s.totalItems ? 'Yuk, isi stok rumah!' : !buy.length ? 'Rumah siap tempur!' : buy.length <= 3 ? 'Hampir lengkap!' : 'Waktunya belanja!';
+      const badge = (i) => (i.qty <= 0 ? ['Habis', 'rose'] : [`Sisa ${i.qty}${i.unit ? ` ${i.unit}` : ''}`, 'butter']);
+      top = `
+      <section class="stock-hero">
+        <div class="stock-hero__tx">
+          <h2>${title}</h2>
+          <p>${s.totalItems ? `${safe} dari ${s.totalItems} barang aman.${buy.length ? ` Tinggal beli ${buy.length}.` : ''}` : 'Ketuk Scan untuk menambah barang pertama.'}</p>
+          ${s.expiring ? `<a class="mascot-hero__chip" href="#/inventory/kedaluwarsa">⏰ ${s.expiring} hampir kedaluwarsa</a>` : s.totalItems ? '<span class="mascot-hero__chip">👍 Tidak ada yang kedaluwarsa</span>' : ''}
+        </div>
+        ${MASCOT_BOX}
+      </section>
+      <div class="big-tiles">
+        <a class="big-tile tone-lavender" href="#/inventory/opname"><span>✅</span><b>Hitung stok</b><small>Cek jumlah per lokasi</small></a>
+        <a class="big-tile tone-butter" href="#/inventory/mode-belanja"><span>🛒</span><b>Mode belanja</b><small>${est ? `Estimasi ${rupiahShort(est)}` : 'Scan saat di toko'}</small></a>
+      </div>
+      <div class="quick-links quick-links--three">
+        <a href="#/inventory/lokasi"><span>🗂️</span>Per lokasi</a>
+        <a href="#/inventory/jenis"><span>🔗</span>Per jenis</a>
+        <a href="#/inventory/lokasi-atur"><span>📍</span>Atur lokasi</a>
+      </div>
+      ${buy.length ? `
+      <div class="section-head"><h2>Perlu dibeli</h2><a href="#/inventory/belanja">Daftar belanja</a></div>
+      <div class="buy-list">${buy.slice(0, 3).map((i) => {
+        const [lbl, tone] = badge(i);
+        return `<a class="buy-row" href="#/inventory/belanja"><span class="buy-row__ic tone-${tone}">${inv.categoryInfo(i.category).emoji}</span><span class="buy-row__tx"><b>${esc(i.group || i.name)}</b><small>${esc(i.location || '')}</small></span><span class="badge-pill tone-${tone}">${esc(lbl)}</span></a>`;
+      }).join('')}</div>` : ''}`;
+    }
+
     el.innerHTML = `
       <header class="page-head tone-mint">
         <div class="page-head__text"><h1>Inventory</h1><p>${s.totalItems} barang · ${s.locations} lokasi</p></div>
         <button class="head-action" data-scan><b>＋</b>Scan</button>
       </header>
       ${inventoryTabs('stok', { lowStock: s.lowStock })}
-      <div class="quick-links">
-        <a href="#/inventory/opname"><span>📋</span>Hitung stok</a>
-        <a href="#/inventory/lokasi"><span>🗂️</span>Per lokasi</a>
-        <a href="#/inventory/jenis"><span>🔗</span>Per jenis</a>
-        <a href="#/inventory/lokasi-atur"><span>📍</span>Atur lokasi</a>
-      </div>
+      ${top}
 
       <section class="card">
         <div class="card__head"><h2>Perlu perhatian</h2><span class="muted small">${attn.length ? `${attn.length} barang` : 'semua aman'}</span></div>

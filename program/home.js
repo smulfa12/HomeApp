@@ -19,35 +19,7 @@ import { billRow, openPaySheet } from './finance/tagihan.js';
 import * as care from '../service/care.service.js';
 import { careSheet } from './calendar/care.js';
 import { openCatatSheet } from './shared/section.js';
-import { getStyle } from '../service/theme.service.js';
-
-/** Maskot rumah tersenyum (gaya Lucu). Warna atap ikut warna aksen. */
-const MASCOT = `<svg class="mascot" viewBox="0 0 120 120" aria-hidden="true">
-  <rect class="m-body" x="24" y="48" width="72" height="56" rx="16" stroke="#2b2118" stroke-width="3"/>
-  <path class="m-roof" d="M14 56 60 18l46 38" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect class="m-chim" x="78" y="22" width="12" height="20" rx="3"/>
-  <circle class="m-ink" cx="46" cy="72" r="4.5"/><circle class="m-ink" cx="74" cy="72" r="4.5"/>
-  <circle cx="47.5" cy="70.5" r="1.4" fill="#fff"/><circle cx="75.5" cy="70.5" r="1.4" fill="#fff"/>
-  <ellipse cx="38" cy="82" rx="6" ry="3.5" fill="#ffb3a7"/><ellipse cx="82" cy="82" rx="6" ry="3.5" fill="#ffb3a7"/>
-  <path d="M52 84q8 7 16 0" fill="none" stroke="#2b2118" stroke-width="3" stroke-linecap="round"/>
-  <path d="M98 30l3-6 3 6 6 3-6 3-3 6-3-6-6-3Z" fill="#ffd25a"/>
-</svg>`;
-
-/** Hari beruntun semua kegiatan beres (hari tanpa kegiatan dilewati, maks. 90 hari ke belakang). */
-function activityStreak() {
-  const d = new Date();
-  const iso = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
-  const todayP = act.dayProgress(iso(d));
-  let streak = todayP.total && todayP.done === todayP.total ? 1 : 0;
-  for (let i = 0; i < 90; i++) {
-    d.setDate(d.getDate() - 1);
-    const p = act.dayProgress(iso(d));
-    if (!p.total) continue;
-    if (p.done < p.total) break;
-    streak++;
-  }
-  return streak;
-}
+import { isLucu, longDate, weekStrip, activityStreak, MASCOT_HOUSE } from './shared/lucu.js';
 
 function greeting() {
   const h = new Date().getHours();
@@ -94,7 +66,8 @@ export default {
       ].filter(Boolean).join(' · ');
     }
     let heroHtml = '';
-    if (total && getStyle() === 'lucu') {
+    const lucu = isLucu();
+    if (total && lucu) {
       const left = total - done;
       const streak = can('kegiatan') ? activityStreak() : 0;
       const title = !left ? 'Hari ini beres semua! 🎉' : done === 0 ? 'Yuk, mulai hari ini!' : `${left} lagi, hari ini beres!`;
@@ -104,10 +77,11 @@ export default {
           <div class="bar"><span style="width:${Math.round((done / total) * 100)}%"></span></div>
           ${streak ? `<span class="mascot-hero__chip">🔥 ${streak} hari beruntun</span>` : `<span class="mascot-hero__chip"><b>${done}/${total}</b> selesai</span>`}
         </div>
-        ${MASCOT}
+        ${MASCOT_HOUSE}
       </section>`;
     }
     const agendaHtml = !total ? '' : `
+      ${lucu ? `<div class="section-head"><h2>Agenda hari ini</h2>${withCal ? '<a href="#/kalender">Lihat semua</a>' : can('kegiatan') ? '<a href="#/kegiatan">Lihat semua</a>' : ''}</div>` : ''}
       <section class="card agenda todo-home">
         <div class="card__head">
           <h2>Hari ini</h2>
@@ -155,12 +129,13 @@ export default {
     el.innerHTML = `
       <header class="home-head">
         <div>
-          <p class="muted">${hello} ${icon}</p>
-          <h1>Rumah<span class="accent-word">ku</span></h1>
+          ${lucu ? `<p class="muted">${longDate()}</p><h1>Hai, Rumah<span class="accent-word">ku</span>!</h1>` : `<p class="muted">${hello} ${icon}</p>
+          <h1>Rumah<span class="accent-word">ku</span></h1>`}
           ${sync.mode === 'cloud' ? `<a class="sync-pill sync-pill--${sync.status}" href="#/settings" data-sync-pill>${pillHtml(sync)}</a>` : ''}
         </div>
         <div class="row gap-sm">${can('finance') ? eyeButton() : ''}<a class="icon-btn" href="#/settings" aria-label="Settings">${glyph('⚙️')}</a></div>
       </header>
+      ${lucu && (can('kegiatan') || withCal) ? weekStrip({ withDots: can('kegiatan') }) : ''}
 
       ${empty ? `
       <div class="notice tone-lavender">
@@ -183,7 +158,7 @@ export default {
 
     el.querySelector('[data-catat]')?.addEventListener('click', () => openCatatSheet({ withStock: true }));
     el.querySelectorAll('[data-care]').forEach((b) => b.addEventListener('click', () => careSheet(today(), b.dataset.care, { onChange: rerender })));
-    el.querySelector('[data-journal]')?.addEventListener('click', () => (location.hash = `#/kalender?d=${today()}`));
+    el.querySelector('[data-journal]')?.addEventListener('click', () => (location.hash = lucu ? '#/kalender?tab=jurnal' : `#/kalender?d=${today()}`));
 
     el.querySelectorAll('[data-pay]').forEach((b) =>
       b.addEventListener('click', () => openPaySheet(b.dataset.pay, b.dataset.month, () => rerender()))
