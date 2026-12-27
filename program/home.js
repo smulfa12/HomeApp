@@ -2,7 +2,7 @@
  * Beranda — agenda "Hari ini" (kegiatan, ritual, jurnal), tagihan, ringkasan uang
  * & belanja, dan satu tombol Catat untuk semua input.
  */
-import { esc, eyeButton } from '../service/ui.service.js';
+import { esc, eyeButton, isUserBusy, openSheet, toast } from '../service/ui.service.js';
 import { rupiahShort } from '../service/format.service.js';
 import * as inv from '../service/inventory.service.js';
 import * as fin from '../service/finance.service.js';
@@ -19,7 +19,7 @@ import { billRow, openPaySheet } from './finance/tagihan.js';
 import * as care from '../service/care.service.js';
 import { careSheet } from './calendar/care.js';
 import { openCatatSheet } from './shared/section.js';
-import { isLucu, longDate, weekStrip, activityStreak, MASCOT_HOUSE } from './shared/lucu.js';
+import { isLucu, longDate, weekStrip, activityStreak, mascotAgenda } from './shared/lucu.js';
 import { dayLogCard, bindDayLog } from './shared/daylog.js';
 
 function greeting() {
@@ -31,6 +31,29 @@ function greeting() {
 }
 
 const rerender = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
+
+/** Lembar berisi beberapa kegiatan hari ini; ketuk lingkaran untuk mencentang (atau membatalkan). */
+function taskSheet(title, ids) {
+  let changed = false;
+  const sheet = openSheet({ title, body: '<ul class="todo-list" data-list></ul><p class="small muted">Ketuk lingkaran untuk mencentang, ketuk lagi untuk membatalkan.</p>', onClose: () => finish() });
+  const finish = () => {
+    sheet.close();
+    if (changed) rerender();
+  };
+  const list = sheet.el.querySelector('[data-list]');
+  const draw = () => {
+    list.innerHTML = act.tasksForDate(today()).filter((t) => ids.includes(t.id)).map((t) => todoRow(t, today(), { compact: true })).join('');
+    list.querySelectorAll('[data-toggle]').forEach((b) =>
+      b.addEventListener('click', () => {
+        act.toggleDone(b.dataset.toggle, today());
+        changed = true;
+        draw();
+      })
+    );
+    list.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => sheet.close()));
+  };
+  draw();
+}
 
 export default {
   path: '/',
@@ -66,23 +89,15 @@ export default {
         dietPlan ? `🥗 ${esc(dt.homeLine(dietPlan))}` : '',
       ].filter(Boolean).join(' · ');
     }
-    let heroHtml = '';
     const lucu = isLucu();
-    if (total && lucu) {
-      const left = total - done;
-      const streak = can('kegiatan') ? activityStreak() : 0;
-      const title = !left ? 'Hari ini beres semua! 🎉' : done === 0 ? 'Yuk, mulai hari ini!' : `${left} lagi, hari ini beres!`;
-      heroHtml = `<section class="mascot-hero">
-        <div class="mascot-hero__tx">
-          <h2>${title}</h2>
-          <div class="bar"><span style="width:${Math.round((done / total) * 100)}%"></span></div>
-          ${streak ? `<span class="mascot-hero__chip">🔥 ${streak} hari beruntun</span>` : `<span class="mascot-hero__chip"><b>${done}/${total}</b> selesai</span>`}
-        </div>
-        ${MASCOT_HOUSE}
-      </section>`;
-    }
-    const agendaHtml = !total ? '' : `
-      ${lucu ? `<div class="section-head"><h2>Agenda hari ini</h2>${withCal ? '<a href="#/kalender">Lihat semua</a>' : can('kegiatan') ? '<a href="#/kegiatan">Lihat semua</a>' : ''}</div>` : ''}
+    const lateTasks = tasks.filter((t) => act.timeStatus(t, today()) === 'late');
+    const lucuAgenda = lucu && (can('kegiatan') || withCal)
+      ? mascotAgenda(
+          { tasks, slots, journal: jr, withCal, canAdd: can('kegiatan'), streak: can('kegiatan') ? activityStreak() : 0 },
+          { moreHref: withCal ? '#/kalender' : '#/kegiatan', doneCount: done, total, info: infoLine }
+        )
+      : '';
+    const agendaHtml = lucu ? lucuAgenda : !total ? '' : `
       <section class="card agenda todo-home">
         <div class="card__head">
           <h2>Hari ini</h2>
@@ -143,8 +158,6 @@ export default {
         👋 Data masih kosong. <a class="link" href="#/settings">Load Sample Data</a> untuk mencoba, atau langsung mulai input.
       </div>` : ''}
 
-      ${heroHtml}
-
       ${withCal ? `<section class="dl" data-daylog>${dayLogCard(today())}</section>` : ''}
 
       ${agendaHtml}
@@ -169,6 +182,22 @@ export default {
     el.querySelectorAll('[data-care]').forEach((b) => b.addEventListener('click', () => careSheet(today(), b.dataset.care, { onChange: rerender })));
     el.querySelector('[data-journal]')?.addEventListener('click', () => (location.hash = lucu ? '#/kalender?tab=jurnal' : `#/kalender?d=${today()}`));
 
+    // Maskot ngobrol (gaya Lucu)
+    const openAgenda = (kind, id) => {
+      if (kind === 'late') taskSheet('⏳ Yang kelewat', lateTasks.map((t) => t.id));
+      else if (kind === 'task') taskSheet('Kegiatan', [id]);
+      else if (kind === 'care') careSheet(today(), id, { onChange: rerender });
+      else if (kind === 'journal') location.hash = '#/kalender?tab=jurnal';
+      else if (kind === 'add') location.hash = '#/kegiatan';
+      else if (kind === 'done') {
+        act.toggleDone(id, today());
+        toast('✅ Beres!');
+        rerender();
+      }
+    };
+    el.querySelectorAll('[data-talk]').forEach((b) => b.addEventListener('click', () => openAgenda(b.dataset.talk, b.dataset.id)));
+    el.querySelectorAll('[data-later]').forEach((b) => b.addEventListener('click', () => openAgenda(b.dataset.later, b.dataset.id)));
+
     el.querySelectorAll('[data-pay]').forEach((b) =>
       b.addEventListener('click', () => openPaySheet(b.dataset.pay, b.dataset.month, () => rerender()))
     );
@@ -181,10 +210,18 @@ export default {
     );
 
     const pill = el.querySelector('[data-sync-pill]');
-    return onSyncChange((st) => {
+    const stopSync = onSyncChange((st) => {
       if (!pill) return;
       pill.className = `sync-pill sync-pill--${st.status}`;
       pill.textContent = pillHtml(st);
     });
+    // Home dibiarkan terbuka → ucapan maskot diganti saat jamnya lewat
+    const phase = () => `${today()}|${new Date().getHours()}|${tasks.map((t) => act.timeStatus(t, today())).join()}`;
+    const drawnPhase = phase();
+    const timer = lucu ? setInterval(() => phase() !== drawnPhase && !isUserBusy() && rerender(), 30000) : 0;
+    return () => {
+      clearInterval(timer);
+      stopSync();
+    };
   },
 };
