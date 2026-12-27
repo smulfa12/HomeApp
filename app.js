@@ -46,6 +46,7 @@ import laporanJurnal from './program/calendar/laporan-jurnal.js';
 import diet from './program/calendar/diet.js';
 import olahraga from './program/calendar/olahraga.js';
 import skincare from './program/calendar/care.js';
+import makan from './program/calendar/makan.js';
 
 // Menu Utama Resep
 import resep from './program/recipe/resep.js';
@@ -75,7 +76,7 @@ import kpr from './program/finance/kpr.js';
 const MODULES = [
   login, home, settings, configure,
   kegiatan,
-  kalender, laporanJurnal, diet, olahraga, skincare,
+  kalender, laporanJurnal, diet, olahraga, skincare, makan,
   resep, resepForm, resepDetail, belanjaMingguan,
   inventoryMenu, inputBarang, stockKeluar, stockOpname, daftarBelanja, modeBelanja, riwayatBelanja, dipakai, kedaluwarsa, barangLokasi, barangJenis, lokasiAtur,
   financeMenu, inputIncome, inputExpense, laporanPengeluaran, laporanPemasukan, neracaLabaRugi, budget, akun, transfer, targetTabungan, kategori, tren, tagihan, mutasi, importMutasi, bunga, kpr,

@@ -1,0 +1,170 @@
+/* =============================================================
+   Log harian (Home) & halaman Makan
+   ============================================================= */
+:root { --dl-ring: #ff7a1a; --dl-ring-bg: #ffe3cc; --dl-water: #e3f1ff; --dl-water-ink: #1f5fae; --dl-meal: #e2f7ee; --dl-meal-ink: #13804f; --dl-poop: #fff3cc; --dl-poop-ink: #7a5300; --dl-pray: #eeeaff; --dl-pray-ink: #5b4bd5; --dl-card: #fff; }
+:root[data-theme='dark'] { --dl-ring-bg: #3a2c22; --dl-water: #16263b; --dl-water-ink: #9cc8ff; --dl-meal: #12291f; --dl-meal-ink: #7ed3a8; --dl-poop: #2e2612; --dl-poop-ink: #f2cf6b; --dl-pray: #221d3d; --dl-pray-ink: #b9b0ff; --dl-card: #241c17; }
+
+.dl { display: flex; flex-direction: column; gap: 10px; }
+.dl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 2px; }
+.dl-head h2 { font-size: 18px; }
+.dl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dl-card { min-width: 0; border-radius: 22px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; color: var(--ink); }
+.dl-full { grid-column: 1 / -1; }
+.dl-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.dl-row-inline { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dl-row-between { justify-content: space-between; }
+.dl-title { font-family: var(--font-head, inherit); font-size: 16px; font-weight: 700; }
+.dl-sub { font-size: 12px; font-weight: 800; color: var(--muted); }
+.dl-center { text-align: center; }
+.dl-link { font-size: 12.5px; font-weight: 800; color: inherit; background: none; padding: 0; }
+.dl-bar { display: block; height: 6px; border-radius: 99px; background: rgba(0, 0, 0, 0.08); overflow: hidden; }
+.dl-bar > span { display: block; height: 100%; border-radius: 99px; transition: width 0.3s; }
+
+/* Air */
+.dl-water { background: var(--dl-water); flex-direction: row; align-items: center; gap: 12px; }
+.dl-water .dl-sub, .dl-water .dl-link, .dl-water .dl-strong { color: var(--dl-water-ink); }
+.dl-water__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.dl-gauge { flex: none; }
+.dl-gauge__tx { font: 700 19px var(--font-head, sans-serif); fill: #1b2a4a; stroke: #fff; stroke-width: 4px; paint-order: stroke; }
+.dl-gauge__water path { animation: dl-wave 3s linear infinite; }
+.dl-gauge__water path + path { animation-duration: 4.5s; animation-direction: reverse; }
+@keyframes dl-wave { to { transform: translateX(43px); } }
+@media (prefers-reduced-motion: reduce) { .dl-gauge__water path { animation: none; } }
+.dl-cups { display: flex; gap: 6px; }
+.dl-cups button { flex: 1; min-width: 0; padding: 7px 0 6px; border-radius: 14px; background: var(--dl-card); color: var(--dl-water-ink); display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 800; font-size: 12.5px; transition: transform 0.12s; }
+.dl-cups button span { font-size: 19px; line-height: 1; }
+.dl-cups button:active { transform: scale(0.94); background: #2f7bd9; color: #fff; }
+
+/* Makan */
+.dl-meal { background: var(--dl-meal); }
+.dl-meal .dl-link { color: var(--dl-meal-ink); }
+.dl-meal__top { display: flex; align-items: center; gap: 12px; }
+.dl-ring { flex: none; }
+.dl-ring__big { font: 700 19px var(--font-head, sans-serif); fill: var(--ink); }
+.dl-ring__small { font: 800 9.5px var(--font, sans-serif); fill: var(--muted); }
+.dl-macros { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 9px 12px; }
+.dl-macro { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dl-macro > span:first-child { display: flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+.dl-macro i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.dl-macro b { margin-left: auto; color: var(--muted); font-weight: 800; }
+.dl-slots { display: flex; gap: 4px; border-top: 1px dashed rgba(19, 128, 79, 0.3); padding-top: 10px; }
+.dl-slots button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 800; color: var(--muted); }
+.dl-slots button.on { color: var(--ink); }
+.dl-slot__ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; background: rgba(255, 255, 255, 0.6); border: 2px dashed rgba(19, 128, 79, 0.35); color: var(--dl-meal-ink); }
+.dl-slots button.on .dl-slot__ic { background: var(--dl-card); border: 0; box-shadow: 0 0 0 2.5px #1e9e6a; }
+.dl-slots small { font-size: 10.5px; color: var(--muted); }
+.dl-slots button.on small { color: var(--dl-meal-ink); }
+
+/* Pup */
+.dl-poop { background: var(--dl-poop); }
+.dl-poop .dl-sub { color: var(--dl-poop-ink); }
+.dl-count { text-align: center; font-size: 26px; font-weight: 700; font-family: var(--font-head, inherit); }
+.dl-pm { display: flex; gap: 6px; justify-content: center; }
+.dl-pm button { width: 38px; height: 36px; border-radius: 12px; background: var(--dl-card); color: var(--dl-poop-ink); font-size: 18px; font-weight: 900; }
+.dl-pm button:disabled { opacity: 0.4; }
+.dl-pm .dl-plus { width: 60px; background: #a86f00; color: #fff; }
+
+/* Sholat */
+.dl-pray { background: var(--dl-pray); }
+.dl-pray .dl-sub { color: var(--dl-pray-ink); }
+.dl-prayers { display: flex; justify-content: space-between; gap: 2px; }
+.dl-prayers button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.dl-prayers span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 900; background: var(--dl-card); border: 2px dashed #b3a8ff; color: var(--dl-pray-ink); transition: transform 0.15s; }
+.dl-prayers button.on span { background: #6c5ce7; border: 0; color: #fff; }
+.dl-prayers button:active span { transform: scale(0.88); }
+.dl-prayers small { display: none; font-size: 10.5px; font-weight: 800; color: var(--muted); }
+.dl-pray.dl-full .dl-prayers span { width: 40px; height: 40px; }
+.dl-pray.dl-full .dl-prayers small { display: block; }
+
+/* Lembar: tab, cari, daftar */
+.dl-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-soft, rgba(0, 0, 0, 0.04)); margin-bottom: 10px; }
+.dl-tabs button { padding: 9px; border-radius: 10px; font-weight: 800; font-size: 14px; color: var(--muted); }
+.dl-tabs button.on { background: var(--accent); color: var(--on-accent, #fff); }
+.dl-search { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.dl-search .input { flex: 1; }
+.dl-list { display: flex; flex-direction: column; gap: 8px; }
+.dl-label { font-size: 12.5px; font-weight: 800; color: var(--muted); margin-top: 4px; }
+.dl-empty { padding: 6px 2px; }
+.dl-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 16px; background: var(--surface); text-align: left; color: var(--ink); box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.05)); }
+.dl-item__ic { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; background: var(--accent-soft); }
+.dl-item__ic--lg { width: 58px; height: 58px; font-size: 32px; border-radius: 18px; }
+.dl-item__tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dl-item__tx > span, .dl-item__tx > b { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14.5px; }
+.dl-item__tx small { font-size: 12px; font-weight: 700; color: var(--muted); }
+.dl-item__go { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 900; }
+.dl-item--done .dl-item__go { background: none; color: var(--muted); }
+.dl-item--sug { border: 2px dashed var(--line-strong, #e5d6c6); box-shadow: none; background: transparent; }
+.dl-badge { padding: 2px 7px; border-radius: 99px; background: var(--dl-meal); color: var(--dl-meal-ink); font-size: 10.5px; font-weight: 900; }
+.dl-badge--mine { background: var(--dl-pray); color: var(--dl-pray-ink); }
+.dl-badge--sug { background: var(--dl-pray); color: var(--dl-pray-ink); }
+.dl-own { width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 16px; border: 2px dashed var(--accent); background: var(--accent-soft); text-align: left; color: var(--ink); }
+.dl-own > span:first-child { font-size: 22px; }
+.dl-own > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; }
+.dl-own small { font-size: 12px; font-weight: 700; color: var(--muted); }
+.dl-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.dl-chips button { padding: 7px 11px; border-radius: 12px; background: var(--surface); font-size: 13px; font-weight: 800; color: var(--ink); box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.05)); }
+.dl-chips--pick button.on { background: var(--accent); color: var(--on-accent, #fff); }
+
+/* Porsi & gizi */
+.dl-food-head { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 18px; background: var(--surface-soft, rgba(0, 0, 0, 0.03)); }
+.dl-food-head > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dl-food-head b { font-size: 16px; }
+.dl-seg { display: flex; gap: 6px; }
+.dl-seg button { flex: 1; padding: 9px 0; border-radius: 12px; background: var(--surface-soft, rgba(0, 0, 0, 0.04)); font-weight: 800; font-size: 14px; color: var(--ink); }
+.dl-seg button.on { background: var(--accent); color: var(--on-accent, #fff); }
+.dl-seg .input { width: 72px; flex: none; text-align: center; }
+.dl-seg--slots button { font-size: 13px; }
+.dl-nut { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.dl-nut label, .dl-nut > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 14px; background: var(--surface-soft, rgba(0, 0, 0, 0.04)); min-width: 0; }
+.dl-nut small { font-size: 11px; font-weight: 800; color: var(--muted); }
+.dl-nut .input { width: 100%; text-align: center; padding: 6px 2px; font-weight: 800; font-size: 16px; }
+.dl-nut--show { grid-template-columns: repeat(5, 1fr); margin: 10px 0; }
+.dl-nut--show b { font-size: 17px; }
+.dl-total { font-size: 14px; line-height: 1.5; padding: 10px 12px; border-radius: 14px; background: var(--accent-soft); }
+.dl-check { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; }
+.dl-check input { width: 20px; height: 20px; accent-color: var(--accent); }
+.dl-hint { font-size: 13px; font-weight: 700; padding: 10px 12px; border-radius: 14px; background: var(--dl-meal); color: var(--dl-meal-ink); }
+.dl-hint .link { color: inherit; text-decoration: underline; font-size: 13px; }
+.dl-emojis { display: flex; flex-wrap: wrap; gap: 6px; }
+.dl-emojis button { width: 40px; height: 40px; border-radius: 12px; font-size: 21px; background: var(--surface-soft, rgba(0, 0, 0, 0.04)); }
+.dl-emojis button.on { box-shadow: 0 0 0 2.5px var(--accent); background: var(--accent-soft); }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.grid-3 > * { min-width: 0; }
+.dl-switches { display: flex; flex-direction: column; border-radius: 16px; background: var(--surface-soft, rgba(0, 0, 0, 0.03)); padding: 2px 12px; }
+.dl-switch { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; font-weight: 800; font-size: 14px; }
+.dl-switch + .dl-switch { border-top: 1px dashed var(--line); }
+.dl-switch input { width: 22px; height: 22px; accent-color: var(--accent); }
+
+/* Halaman Makan */
+.dl-datenav { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px; border-radius: 16px; background: var(--surface); font-size: 14px; }
+.dl-sum { display: flex; align-items: center; gap: 14px; }
+.dl-donut { flex: none; }
+.dl-donut__big { font: 700 34px var(--font-head, sans-serif); fill: var(--ink); }
+.dl-donut__small { font: 800 12.5px var(--font, sans-serif); fill: var(--muted); }
+.dl-legend { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+.dl-legend > div { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700; }
+.dl-legend i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.dl-legend span { flex: 1; }
+.dl-legend small { color: var(--muted); font-weight: 700; font-size: 12px; }
+.dl-note { font-size: 12.5px; font-weight: 700; color: var(--muted); margin: -4px 4px 0; }
+.dl-note .neg { color: var(--neg, #c0392b); }
+.dl-slot-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 20px; background: var(--surface-soft, rgba(0, 0, 0, 0.03)); }
+.dl-slot-card .dl-row { align-items: center; }
+.dl-slot-card .dl-title { flex: 1; }
+.dl-addbtn { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: var(--on-accent, #fff); font-weight: 900; font-size: 17px; }
+.dl-water--row .dl-water__ic { font-size: 28px; }
+.dl-water--row .dl-bar { background: rgba(255, 255, 255, 0.8); }
+.dl-cups--mini { flex: none; flex-direction: column; gap: 4px; }
+.dl-cups--mini button { flex: none; padding: 5px 10px; font-size: 12px; }
+
+/* Resep: gizi dari bahan */
+.dl-ings { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
+.dl-ings li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.dl-ings li > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dl-ings small { font-size: 12px; color: var(--muted); font-weight: 600; }
+.dl-ings i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: 13px; }
+.dl-ings .is-ok i { background: rgba(30, 158, 106, 0.15); color: #13804f; }
+.dl-ings .is-est i { background: rgba(224, 160, 0, 0.18); color: #8a5f00; }
+.dl-ings .is-none i { background: rgba(0, 0, 0, 0.06); color: var(--muted); }
+.dl-ings .is-no i { background: rgba(226, 84, 110, 0.15); color: #b0303f; }
+.dl-check[hidden], .dl-search[hidden], .dl-hint[hidden] { display: none; }
