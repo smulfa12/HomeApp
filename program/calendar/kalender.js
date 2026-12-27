@@ -16,7 +16,7 @@ import { dietTab } from './diet.js';
 import { exercisesOn, exerciseSheet, editExercise } from './exercise-sheet.js';
 import * as care from '../../service/care.service.js';
 import { careTile, careRows, careSheet } from './care.js';
-import { isLucu, habitCard } from '../shared/lucu.js';
+import { isLucu, habitCard, MOODS, moodFace, SCENE_SUN, SCENE_MOON, PROMPTS } from '../shared/lucu.js';
 
 const DOW = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
@@ -43,7 +43,8 @@ export default {
   render(el, params) {
     let month = /^\d{4}-\d{2}$/.test(params.m || '') ? params.m : sessionStorage.getItem('cal-month') || thisMonth();
     let selected = /^\d{4}-\d{2}-\d{2}$/.test(params.d || '') ? params.d : today();
-    let tab = params.tab === 'diet' || params.tab === 'kalender' ? params.tab : sessionStorage.getItem('cal-tab') || 'kalender';
+    let tab = ['diet', 'kalender', 'jurnal'].includes(params.tab) ? params.tab : sessionStorage.getItem('cal-tab') || 'kalender';
+    if (tab === 'jurnal' && !isLucu()) tab = 'kalender';
     const withActs = can('kegiatan');
 
     const draw = () => {
@@ -52,6 +53,7 @@ export default {
         ${pageHeader({ title: 'Calendar', subtitle: 'Siklus, jurnal, olahraga & diet', emoji: '🗓️', tone: 'rose', back: '' })}
         <div class="cal-tabs" role="tablist">
           <button role="tab" class="${tab === 'kalender' ? 'on' : ''}" aria-selected="${tab === 'kalender'}" data-tab="kalender">🗓️ Kalender</button>
+          ${isLucu() ? `<button role="tab" class="${tab === 'jurnal' ? 'on' : ''}" aria-selected="${tab === 'jurnal'}" data-tab="jurnal">📝 Jurnal</button>` : ''}
           <button role="tab" class="${tab === 'diet' ? 'on' : ''}" aria-selected="${tab === 'diet'}" data-tab="diet">🥗 Diet</button>
         </div>
         <div data-tabbox class="stack"></div>`;
@@ -64,7 +66,129 @@ export default {
       );
       const box = el.querySelector('[data-tabbox]');
       if (tab === 'diet') dietTab(box, { redraw: draw });
+      else if (tab === 'jurnal') drawJournal(box);
       else drawCalendar(box);
+    };
+
+    /* =================== Tab Jurnal (gaya Lucu) =================== */
+    const DOWS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+    const shiftDay = (d, n) => {
+      const x = new Date(`${d}T12:00:00`);
+      x.setDate(x.getDate() + n);
+      return iso(x.getFullYear(), x.getMonth() + 1, x.getDate());
+    };
+    const journalStreak = () => {
+      let d = hl.getJournal(today()) ? today() : shiftDay(today(), -1);
+      let n = 0;
+      while (hl.getJournal(d) && n < 365) {
+        n++;
+        d = shiftDay(d, -1);
+      }
+      return n;
+    };
+    const quickSave = (patch) => {
+      const j = hl.getJournal(selected);
+      hl.saveJournal({ ...(j || {}), id: j?.id, date: selected, ...patch });
+    };
+    const drawJournal = (box) => {
+      if (selected > today()) selected = today();
+      const j = hl.getJournal(selected);
+      const isToday = selected === today();
+      const dow = (new Date(`${selected}T12:00:00`).getDay() + 6) % 7;
+      const monday = shiftDay(selected, -dow);
+      const week = Array.from({ length: 7 }, (_, i) => shiftDay(monday, i));
+      const h = new Date().getHours();
+      const night = isToday && h >= 18;
+      const [title, sub] = !isToday
+        ? [`Jurnal ${dateLabel(selected)}`, j ? 'Sudah diisi. Ketuk untuk lihat atau ubah.' : 'Belum diisi. Masih bisa ditulis sekarang.']
+        : j
+          ? ['Jurnal hari ini sudah diisi! 🎉', 'Mau menambah cerita? Ketuk tombol di bawah.']
+          : h < 11
+            ? ['Ayo mulai harimu!', 'Tulis satu hal kecil untuk pagi ini.']
+            : night
+              ? ['Waktunya refleksi malam', 'Gimana harimu? Ceritakan sedikit ya.']
+              : ['Gimana harimu sejauh ini?', 'Tulis satu hal kecil yang kamu rasakan.'];
+      const streak = journalStreak();
+      const desc = j?.description || '';
+      box.innerHTML = `
+        <nav class="week-strip week-strip--journal" aria-label="Pilih hari">${week.map((d) => {
+          const jj = hl.getJournal(d);
+          const future = d > today();
+          return `<button type="button" data-jday="${d}" class="${d === selected ? 'on' : ''}" ${future ? 'disabled' : ''} ${d === selected ? 'aria-current="date"' : ''}><small>${DOWS[new Date(`${d}T12:00:00`).getDay()]}</small><b>${Number(d.slice(8))}</b><i>${jj ? hl.moodIcon(jj) : ''}</i></button>`;
+        }).join('')}</nav>
+
+        <section class="day-hero ${night ? 'day-hero--night' : ''}">
+          <div class="day-hero__tx"><h2>${title}</h2><p>${sub}</p>
+            <button type="button" class="day-hero__btn" data-jwrite>${j ? '📖 Lihat / ubah jurnal' : '✏️ Tulis jurnal'}</button></div>
+          ${night ? SCENE_MOON : SCENE_SUN}
+        </section>
+
+        <section class="card mood-card">
+          <h2>Perasaanmu ${isToday ? 'hari ini' : 'hari itu'}?</h2>
+          <div class="mood-row" role="radiogroup" aria-label="Suasana hati">${MOODS.map((m) => `
+            <button type="button" role="radio" aria-checked="${Number(j?.mood) === m.v}" class="${Number(j?.mood) === m.v ? 'on' : ''}" data-mood="${m.v}">${moodFace(m)}<span>${m.label}</span></button>`).join('')}
+          </div>
+          ${streak ? `<p class="mood-card__streak">🔥 ${streak} hari berturut-turut nulis jurnal</p>` : ''}
+        </section>
+
+        <div class="section-head"><h2>Jurnal cepat</h2><a href="#/kalender/laporan">Laporan</a></div>
+        <div class="quick-journal">${PROMPTS.map((p) => {
+          const done = desc.includes(`${p.tag}:`);
+          return `<button type="button" class="qj tone-${p.tone}" data-prompt="${p.key}"><b>${p.title}</b><small>${p.q}</small><span>${done ? '✓ Sudah diisi' : p.chip}</span></button>`;
+        }).join('')}</div>`;
+
+      box.querySelectorAll('[data-jday]').forEach((b) => b.addEventListener('click', () => ((selected = b.dataset.jday), draw())));
+      box.querySelector('[data-jwrite]').addEventListener('click', () => (j ? journalSheet(j) : editJournal(null)));
+      box.querySelectorAll('[data-mood]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const v = Number(b.dataset.mood);
+          try {
+            if (Number(j?.mood) === v && j) {
+              // ketuk lagi = batalkan; jurnal yang isinya cuma perasaan ini ikut dihapus
+              try {
+                quickSave({ mood: '' });
+              } catch {
+                hl.deleteJournal(j.id);
+              }
+              toast('Perasaan dibatalkan');
+            } else {
+              quickSave({ mood: v });
+              toast(`${MOODS.find((m) => m.v === v).label}, tercatat di jurnal`);
+            }
+          } catch (err) {
+            toast(err.message, 'error');
+          }
+          draw();
+        })
+      );
+      box.querySelectorAll('[data-prompt]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const p = PROMPTS.find((x) => x.key === b.dataset.prompt);
+          const line = desc.split('\n').find((l) => l.startsWith(`${p.tag}:`)) || '';
+          const sheet = openSheet({
+            title: `${p.tag} · ${dateLabel(selected)}`,
+            body: `<form class="form" data-qj><label class="field"><span>${esc(p.q)}</span>
+              <textarea class="input" name="t" rows="4" maxlength="500" placeholder="Tulis singkat saja…">${esc(line.slice(p.tag.length + 1).trim())}</textarea></label>
+              <button class="btn btn--primary btn--block" type="submit">💾 Simpan</button></form>`,
+          });
+          const f = sheet.el.querySelector('[data-qj]');
+          f.t.focus();
+          f.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = f.t.value.trim();
+            const rest = desc.split('\n').filter((l) => l && !l.startsWith(`${p.tag}:`));
+            const next = [...rest, ...(text ? [`${p.tag}: ${text}`] : [])].join('\n');
+            try {
+              quickSave({ description: next });
+              sheet.close();
+              toast('📝 Tersimpan di jurnal');
+              draw();
+            } catch (err) {
+              toast(err.message, 'error');
+            }
+          });
+        })
+      );
     };
 
     /* =================== Tab Kalender =================== */

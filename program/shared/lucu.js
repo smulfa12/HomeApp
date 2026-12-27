@@ -150,3 +150,43 @@ export function habitCard() {
         </div>`).join('')}
     </section>`;
 }
+
+/* ---------- Jurnal: wajah perasaan, pemandangan pagi/malam ---------- */
+/** 5 wajah → nilai skala "Suasana hati" (1–5) di jurnal. */
+export const MOODS = [
+  { v: 5, label: 'Senang', color: '#ffc93c', mouth: 'M14 26q8 8 16 0' },
+  { v: 4, label: 'Tenang', color: '#7ed3a8', mouth: 'M15 27q7 4 14 0' },
+  { v: 3, label: 'Biasa', color: '#b9b0ff', mouth: 'M15 28h14' },
+  { v: 2, label: 'Capek', color: '#ffb3a7', mouth: 'M15 29q7-3 14 0' },
+  { v: 1, label: 'Sedih', color: '#9cc8ff', mouth: 'M15 30q7-6 14 0' },
+];
+export const moodFace = (m, size = 44) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="${m.color}"/><circle cx="16" cy="19" r="2.4" fill="#2b2118"/><circle cx="28" cy="19" r="2.4" fill="#2b2118"/><path d="${m.mouth}" fill="none" stroke="#2b2118" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+
+export const SCENE_SUN = `<svg class="scene" viewBox="0 0 320 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <circle cx="160" cy="70" r="30" fill="#ff9a3d"/>
+  <g stroke="#ff9a3d" stroke-width="4" stroke-linecap="round"><path d="M160 22v10M160 108v10M112 70h10M198 70h10M126 36l7 7M187 97l7 7M126 104l7-7M187 43l7-7"/></g>
+  <circle cx="150" cy="66" r="3" fill="#2b2118"/><circle cx="170" cy="66" r="3" fill="#2b2118"/>
+  <ellipse cx="143" cy="76" rx="5" ry="3" fill="#ff6b5a" opacity=".55"/><ellipse cx="177" cy="76" rx="5" ry="3" fill="#ff6b5a" opacity=".55"/>
+  <path d="M153 78q7 6 14 0" fill="none" stroke="#2b2118" stroke-width="3" stroke-linecap="round"/>
+  <path d="M0 130q60-40 120-10t120-5 80 0V150H0Z" fill="#8bc34a"/><path d="M0 140q80-30 170-5t150-10V150H0Z" fill="#6ba539"/>
+  <path d="M36 128l10-30 10 30Z" fill="#3e7d2a"/><path d="M270 126l9-26 9 26Z" fill="#3e7d2a"/>
+  <path d="M60 40q8-6 16 0M80 30q6-5 12 0" fill="none" stroke="#7a6a5c" stroke-width="2.5" stroke-linecap="round"/>
+  <ellipse cx="250" cy="40" rx="22" ry="9" fill="#fff" opacity=".9"/><ellipse cx="236" cy="36" rx="12" ry="8" fill="#fff" opacity=".9"/>
+</svg>`;
+
+export const SCENE_MOON = `<svg class="scene" viewBox="0 0 320 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <g fill="#fff"><circle cx="40" cy="30" r="2"/><circle cx="90" cy="55" r="1.5"/><circle cx="230" cy="24" r="2"/><circle cx="285" cy="60" r="1.5"/><circle cx="200" cy="45" r="1.2"/></g>
+  <circle cx="160" cy="66" r="30" fill="#ffe08a"/><circle cx="148" cy="52" r="5" fill="#f5cc5e"/><circle cx="174" cy="82" r="6" fill="#f5cc5e"/>
+  <path d="M146 66q5-5 10 0M164 66q5-5 10 0" fill="none" stroke="#2b2350" stroke-width="3" stroke-linecap="round"/>
+  <path d="M152 76q8 6 16 0" fill="none" stroke="#2b2350" stroke-width="3" stroke-linecap="round"/>
+  <path d="M0 130q60-40 120-10t120-5 80 0V150H0Z" fill="#3b4f7a"/><path d="M0 140q80-30 170-5t150-10V150H0Z" fill="#2d3d63"/>
+  <path d="M36 128l10-30 10 30Z" fill="#1f2b47"/><path d="M270 126l9-26 9 26Z" fill="#1f2b47"/>
+</svg>`;
+
+/** Jurnal cepat: pertanyaan singkat yang ditambahkan ke isi jurnal. */
+export const PROMPTS = [
+  { key: 'syukur', tag: '🙏 Bersyukur', title: 'Bersyukur hari ini', q: 'Apa yang bikin kamu senyum?', tone: 'rose', chip: 'Pribadi' },
+  { key: 'niat', tag: '🎯 Niat besok', title: 'Niat besok', q: 'Mau fokus ke apa?', tone: 'lavender', chip: 'Diri sendiri' },
+  { key: 'cerita', tag: '✨ Cerita kecil', title: 'Cerita kecil', q: 'Momen lucu / berkesan hari ini', tone: 'mint', chip: 'Keluarga' },
+];

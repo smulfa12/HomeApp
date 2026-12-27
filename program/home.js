@@ -158,7 +158,7 @@ export default {
 
     el.querySelector('[data-catat]')?.addEventListener('click', () => openCatatSheet({ withStock: true }));
     el.querySelectorAll('[data-care]').forEach((b) => b.addEventListener('click', () => careSheet(today(), b.dataset.care, { onChange: rerender })));
-    el.querySelector('[data-journal]')?.addEventListener('click', () => (location.hash = `#/kalender?d=${today()}`));
+    el.querySelector('[data-journal]')?.addEventListener('click', () => (location.hash = lucu ? '#/kalender?tab=jurnal' : `#/kalender?d=${today()}`));
 
     el.querySelectorAll('[data-pay]').forEach((b) =>
       b.addEventListener('click', () => openPaySheet(b.dataset.pay, b.dataset.month, () => rerender()))
