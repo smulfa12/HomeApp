@@ -23,15 +23,16 @@ export function apply(mode = getMode()) {
   const dark = mode === 'dark' || (mode === 'auto' && media.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.dataset.style = getStyle();
-  const vivid = getStyle() === 'vivid';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? (vivid ? '#14152B' : '#1B1D1B') : vivid ? '#F4F5FB' : '#F6F4EF');
+  const bar = { sage: ['#F6F4EF', '#1B1D1B'], vivid: ['#F4F5FB', '#14152B'], glass: ['#EEEFFC', '#0F1130'] }[getStyle()] || ['#F6F4EF', '#1B1D1B'];
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? bar[1] : bar[0]);
 }
 
-/* ---------- Gaya tampilan: Sage & Pasir (bawaan) atau Vivid ---------- */
+/* ---------- Gaya tampilan: Sage & Pasir (bawaan), Vivid, atau Glass ---------- */
 const STYLE_KEY = 'rumahku-style';
 export const STYLES = [
   ['sage', '🌿 Sage & Pasir'],
   ['vivid', '🎨 Vivid'],
+  ['glass', '🫧 Glass'],
 ];
 export function getStyle() {
   try {

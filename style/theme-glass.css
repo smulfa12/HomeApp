@@ -1,0 +1,260 @@
+/* ============================================================
+   THEME — Glass (gaya kaca buram ala iOS terbaru)
+   Latar gradasi warna lembut, kartu & menu berupa kaca tembus
+   pandang yang memburamkan latar di belakangnya, tab bar
+   mengambang. Aktif lewat <html data-style="glass">
+   (service/theme.service.js). Bisa dipakai terang & gelap.
+   ============================================================ */
+:root[data-style='glass'] {
+  --bg: #eef0fa;
+  --surface: rgba(255, 255, 255, 0.56);
+  --surface-soft: rgba(255, 255, 255, 0.62);
+  --ink: #1d2140;
+  --muted: #6b7090;
+  --line: rgba(255, 255, 255, 0.7);
+  --line-strong: rgba(29, 33, 64, 0.16);
+  --tile: rgba(255, 255, 255, 0.42);
+
+  --accent: #5a63e8;
+  --accent-ink: #4b54d6;
+  --accent-soft: rgba(90, 99, 232, 0.14);
+  --accent-shadow: rgba(90, 99, 232, 0.3);
+  --dark-1: #5a63e8;
+  --dark-2: #9b6ff0;
+
+  --ok: #1f9d77;
+  --ok-soft: rgba(31, 157, 119, 0.14);
+  --warn: #c27c0e;
+  --warn-ink: #95600a;
+  --warn-soft: rgba(245, 165, 36, 0.18);
+  --danger: #d6455d;
+  --danger-soft: rgba(214, 69, 93, 0.14);
+  --pos: #1f9d77;
+  --neg: #d6455d;
+
+  /* warna menu: kaca berwarna tipis */
+  --mint-bg: rgba(52, 199, 163, 0.18);     --mint: #138a6c;
+  --peach-bg: rgba(255, 149, 92, 0.2);     --peach: #c2581f;
+  --sky-bg: rgba(64, 156, 255, 0.18);      --sky: #2565c7;
+  --lavender-bg: rgba(124, 108, 255, 0.18); --lavender: #5a4fe0;
+  --butter-bg: rgba(255, 196, 61, 0.24);   --butter: #9a6a00;
+  --rose-bg: rgba(255, 99, 132, 0.18);     --rose: #c23a5a;
+
+  --radius-lg: 26px;
+  --radius: 20px;
+  --shadow: 0 8px 28px rgba(40, 46, 120, 0.1);
+  --shadow-pop: 0 14px 40px rgba(40, 46, 120, 0.2);
+  --overlay: rgba(20, 22, 50, 0.32);
+
+  --glass: rgba(255, 255, 255, 0.4);
+  --glass-strong: rgba(255, 255, 255, 0.66);
+  --glass-border: rgba(255, 255, 255, 0.75);
+  --glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(255, 255, 255, 0.25);
+  --glass-blur: blur(22px) saturate(180%);
+  --tabbar-bg: rgba(255, 255, 255, 0.55);
+  --on-accent: #ffffff;
+
+  /* gradasi latar: bulatan warna lembut */
+  --mesh:
+    radial-gradient(40% 35% at 12% 8%, rgba(124, 108, 255, 0.45), transparent 70%),
+    radial-gradient(38% 32% at 92% 18%, rgba(64, 200, 255, 0.4), transparent 70%),
+    radial-gradient(45% 38% at 80% 78%, rgba(255, 140, 180, 0.38), transparent 70%),
+    radial-gradient(40% 35% at 10% 88%, rgba(80, 220, 170, 0.35), transparent 70%),
+    linear-gradient(160deg, #f3f1ff 0%, #eaf3ff 50%, #fff1f6 100%);
+}
+
+:root[data-style='glass'][data-theme='dark'] {
+  --bg: #0d0f22;
+  --surface: rgba(255, 255, 255, 0.08);
+  --surface-soft: rgba(255, 255, 255, 0.07);
+  --ink: #eef0ff;
+  --muted: #9ea3c7;
+  --line: rgba(255, 255, 255, 0.13);
+  --line-strong: rgba(255, 255, 255, 0.22);
+  --tile: rgba(255, 255, 255, 0.07);
+
+  --accent: #8f96ff;
+  --accent-ink: #a9aeff;
+  --accent-soft: rgba(143, 150, 255, 0.18);
+  --accent-shadow: rgba(0, 0, 0, 0.45);
+  --dark-1: #4f57d8;
+  --dark-2: #8a5ee6;
+
+  --ok: #5fd8ae;
+  --ok-soft: rgba(95, 216, 174, 0.15);
+  --warn: #ffc15a;
+  --warn-ink: #ffcf7a;
+  --warn-soft: rgba(255, 193, 90, 0.15);
+  --danger: #ff8197;
+  --danger-soft: rgba(255, 129, 151, 0.15);
+  --pos: #5fd8ae;
+  --neg: #ff8197;
+
+  --mint-bg: rgba(52, 199, 163, 0.16);     --mint: #7be3c4;
+  --peach-bg: rgba(255, 149, 92, 0.16);    --peach: #ffb488;
+  --sky-bg: rgba(64, 156, 255, 0.16);      --sky: #8cc2ff;
+  --lavender-bg: rgba(124, 108, 255, 0.2); --lavender: #b3a9ff;
+  --butter-bg: rgba(255, 196, 61, 0.16);   --butter: #ffd77a;
+  --rose-bg: rgba(255, 99, 132, 0.16);     --rose: #ff9db2;
+
+  --shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+  --shadow-pop: 0 14px 44px rgba(0, 0, 0, 0.55);
+  --overlay: rgba(0, 0, 0, 0.5);
+
+  --glass: rgba(255, 255, 255, 0.07);
+  --glass-strong: rgba(255, 255, 255, 0.12);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --tabbar-bg: rgba(30, 33, 64, 0.5);
+  --on-accent: #101236;
+
+  --mesh:
+    radial-gradient(42% 36% at 10% 6%, rgba(110, 90, 255, 0.5), transparent 70%),
+    radial-gradient(38% 32% at 95% 22%, rgba(0, 170, 255, 0.32), transparent 70%),
+    radial-gradient(45% 40% at 85% 85%, rgba(255, 60, 140, 0.3), transparent 70%),
+    radial-gradient(40% 36% at 5% 92%, rgba(0, 200, 150, 0.25), transparent 70%),
+    linear-gradient(165deg, #0f1130 0%, #0b0d1f 55%, #170c26 100%);
+}
+
+/* ---------- Latar gradasi (diam saat digulir) ---------- */
+[data-style='glass'] body { background: var(--bg); }
+[data-style='glass'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--mesh);
+  pointer-events: none;
+}
+
+/* ---------- Permukaan kaca ---------- */
+[data-style='glass'] .card,
+[data-style='glass'] .menu-tile,
+[data-style='glass'] .big-card,
+[data-style='glass'] .stat,
+[data-style='glass'] .hero-num,
+[data-style='glass'] .bottom-bar,
+[data-style='glass'] .quick-links a,
+[data-style='glass'] .home-head .icon-btn,
+[data-style='glass'] .home-head .eye-btn,
+[data-style='glass'] .page-head .icon-btn,
+[data-style='glass'] .eye-btn {
+  background-color: var(--surface);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow), var(--glass-shine);
+}
+/* kartu berwarna menu: kaca diberi rona warnanya */
+[data-style='glass'] .menu-tile,
+[data-style='glass'] .big-card,
+[data-style='glass'] .stat,
+[data-style='glass'] .hero-num { background: linear-gradient(150deg, var(--glass-strong), transparent 85%), var(--t-bg, var(--surface)); }
+[data-style='glass'] .menu-tile::after,
+[data-style='glass'] .big-card::before { background: var(--glass-strong); filter: blur(2px); }
+
+/* isi di dalam kartu: kaca lebih tipis, tanpa blur ganda (ringan di HP) */
+[data-style='glass'] .item-card,
+[data-style='glass'] .setting-row > span,
+[data-style='glass'] .big-card__stats > div {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+}
+[data-style='glass'] .setting-row:active { background: var(--glass); }
+
+/* kolom isian */
+[data-style='glass'] .input {
+  background: var(--surface-soft);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shine);
+}
+[data-style='glass'] select.input option { background: var(--bg); color: var(--ink); }
+
+/* header halaman tanpa blok warna */
+[data-style='glass'] .page-head { background: transparent; }
+[data-style='glass'] .page-head::after { display: none; }
+
+/* tombol */
+[data-style='glass'] .btn--primary,
+[data-style='glass'] .btn--peach,
+[data-style='glass'] .btn--sky {
+  background: linear-gradient(135deg, var(--dark-1), var(--dark-2));
+  color: #fff;
+  box-shadow: 0 10px 24px var(--accent-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+[data-style='glass'] .btn--soft,
+[data-style='glass'] .btn--ghost,
+[data-style='glass'] .chip,
+[data-style='glass'] .segmented {
+  background: var(--glass);
+  border-color: var(--glass-border);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+[data-style='glass'] .btn--soft { color: var(--accent-ink); }
+[data-style='glass'] .chip--on { background: var(--accent); border-color: transparent; color: #fff; }
+[data-style='glass'] .segmented button.on { background: var(--glass-strong); color: var(--accent-ink); box-shadow: 0 4px 12px rgba(40, 46, 120, 0.12), var(--glass-shine); }
+
+/* kartu saldo: gradasi berkilau */
+[data-style='glass'] .balance-card {
+  background: radial-gradient(60% 80% at 85% 0%, rgba(255, 255, 255, 0.35), transparent 60%), linear-gradient(140deg, var(--dark-1), var(--dark-2));
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 16px 36px var(--accent-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+/* lembar bawah (sheet): kaca tebal supaya tulisan tetap jelas */
+[data-style='glass'] .sheet__panel {
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  border-bottom: 0;
+  box-shadow: 0 -10px 40px rgba(20, 22, 60, 0.18), var(--glass-shine);
+}
+[data-style='glass'] .sheet__backdrop { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+
+/* ---------- Tab bar mengambang ---------- */
+[data-style='glass'] .tabbar {
+  bottom: calc(10px + var(--safe-bottom));
+  width: calc(100% - 24px);
+  max-width: 496px;
+  height: var(--tabbar-h);
+  padding: 6px;
+  border-radius: 26px;
+  background: var(--tabbar-bg);
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  backdrop-filter: blur(26px) saturate(190%);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 12px 36px rgba(30, 34, 90, 0.18), var(--glass-shine);
+}
+[data-style='glass'] .tabbar a { border-radius: 20px; }
+[data-style='glass'] .tabbar a.on {
+  background: var(--glass-strong);
+  color: var(--accent-ink);
+  box-shadow: 0 4px 14px rgba(40, 46, 120, 0.14), var(--glass-shine);
+}
+[data-style='glass'] .app { padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 34px); }
+[data-style='glass'] .bottom-bar { bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 18px); }
+[data-style='glass'] .fab { bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 24px); box-shadow: 0 12px 30px var(--accent-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35); background: linear-gradient(135deg, var(--dark-1), var(--dark-2)); }
+
+/* toast ikut kaca gelap */
+[data-style='glass'] .toast {
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+/* ---------- Ikon garis (sama seperti Vivid) ---------- */
+[data-style='glass'] .glyph--svg .glyph__emoji { display: none; }
+[data-style='glass'] .glyph--svg .glyph__line { display: block; width: 1em; height: 1em; }
+[data-style='glass'] .menu-tile__icon,
+[data-style='glass'] .big-card__icon { background: var(--glass-strong); color: var(--t-ink); border: 1px solid var(--glass-border); box-shadow: var(--glass-shine); }
+[data-style='glass'] .tabbar a span .glyph__line { width: 21px; height: 21px; }
+[data-style='glass'] .page-head__emoji { width: 40px; height: 40px; display: inline-grid; place-items: center; border-radius: 13px; background: var(--glass-strong); border: 1px solid var(--glass-border); color: var(--accent-ink); font-size: 21px; }
+[data-style='glass'] .page-head__emoji:not(:has(.glyph--svg)) { background: transparent; border: 0; font-size: 26px; }
+[data-style='glass'] .home-head h1 .accent-word { color: var(--accent); }
+
+/* HP yang tidak mendukung blur: kaca dibuat lebih pekat supaya tetap terbaca */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-style='glass'] { --surface: rgba(255, 255, 255, 0.88); --tabbar-bg: rgba(255, 255, 255, 0.92); }
+  :root[data-style='glass'][data-theme='dark'] { --surface: rgba(30, 33, 64, 0.92); --tabbar-bg: rgba(30, 33, 64, 0.95); }
+}
